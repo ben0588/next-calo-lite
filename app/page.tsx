@@ -1,80 +1,78 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { get, set } from "idb-keyval";
+import { useState } from "react";
+import { useCalo } from "@/components/providers/calo-provider";
 import { CalorieProgress } from "@/components/calorie-progress";
-
-interface CaloEntry {
-  id: string;
-  name: string;
-  calories: number;
-  createdAt: number;
-}
+import { DateNavigator } from "@/components/date-navigator";
+import { DateRange } from "@/hooks/useFlatpickr";
+import "flatpickr/dist/flatpickr.min.css";
 
 interface CaloFormData {
   name: string;
   calories: string;
 }
 
-const STORAGE_KEY = "calo_lite_today_entries";
-const TARGET_STORAGE_KEY = "calo_lite_target_calories";
-const DEFAULT_TARGET_CALORIES = 2000;
 const INITIAL_FORM_DATA: CaloFormData = { name: "", calories: "" };
 
+// 取得今日日期字串 (YYYY-MM-DD)
+function getTodayDateString(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = (now.getMonth() + 1).toString().padStart(2, "0");
+  const day = now.getDate().toString().padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// 將時間戳轉換為 YYYY-MM-DD
+function formatTimestampToDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const day = date.getDate().toString().padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// 將時間戳轉換為 24 小時制時間字串 (HH:mm)
+function formatTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const hours = date.getHours().toString().padStart(2, "0");
+  const minutes = date.getMinutes().toString().padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
 export default function Home() {
-  const [entries, setEntries] = useState<CaloEntry[]>([]);
-  const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
+  const todayDate = getTodayDateString();
+  const {
+    entries,
+    targetCalories,
+    hasMounted,
+    addEntry,
+    deleteEntry,
+    updateTargetCalories,
+  } = useCalo();
+
+  const [selectedRange, setSelectedRange] = useState<DateRange>({
+    startDate: todayDate,
+    endDate: todayDate,
+  });
   const [formData, setFormData] = useState<CaloFormData>(INITIAL_FORM_DATA);
-  const [hasMounted, setHasMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    let isCurrent = true;
+  // 根據當前選定的日期區間過濾飲食紀錄
+  const filteredEntries = entries.filter(function matchRange(item) {
+    const itemDate = formatTimestampToDate(item.createdAt);
+    return itemDate >= selectedRange.startDate && itemDate <= selectedRange.endDate;
+  });
 
-    // 讀取瀏覽器 IndexedDB 紀錄與還原每日目標設定
-    async function loadInitialData() {
-      try {
-        const [savedEntries, savedTarget] = await Promise.all([
-          get<CaloEntry[]>(STORAGE_KEY),
-          get<number>(TARGET_STORAGE_KEY),
-        ]);
-
-        if (isCurrent) {
-          // 檢驗並載入今日飲食清單
-          if (savedEntries && Array.isArray(savedEntries)) {
-            setEntries(savedEntries);
-          }
-          // 檢驗並載入目標熱量設定
-          if (typeof savedTarget === "number" && savedTarget >= 500 && savedTarget <= 10000) {
-            setTargetCalories(savedTarget);
-          }
-        }
-      } catch (error) {
-        console.error("載入 IndexedDB 失敗", error);
-      } finally {
-        // 解除 Mount Guard，呈現正式畫面
-        if (isCurrent) {
-          setHasMounted(true);
-        }
-      }
-    }
-
-    loadInitialData();
-
-    return function cleanup() {
-      isCurrent = false;
-    };
-  }, []);
-
-  // 累加計算今日總攝取熱量
-  function calculateTotalCalories(items: CaloEntry[]): number {
-    return items.reduce(function sum(total, item) {
+  // 累加所選區間的總攝取熱量
+  function calculateTotalCalories(): number {
+    return filteredEntries.reduce(function sum(total, item) {
       return total + item.calories;
     }, 0);
   }
-  const totalCalories = calculateTotalCalories(entries);
+  const totalCalories = calculateTotalCalories();
 
-  // 通用輸入框處理：依據 input name 與 value 動態更新表單狀態
+  // 通用輸入框處理
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
     setFormData(function update(prev) {
@@ -82,246 +80,183 @@ export default function Home() {
     });
   }
 
-  // 新增飲食紀錄：執行表單檢驗、樂觀更新與非同步持久化 (使用 React 19 SubmitEvent)
+  // 新增飲食紀錄
   async function handleAddEntry(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault(); // 阻止原生表單跳頁刷新
+    e.preventDefault();
 
-    // 去除首尾空白字符，防止純空格輸入
     const trimmedName = formData.name.trim();
-    // 十進位數值轉換
     const parsedCalories = parseInt(formData.calories, 10);
 
-    // 輸入防線校驗：名稱非空、數值非 NaN 且必須為正整數 (> 0)
     if (!trimmedName || isNaN(parsedCalories) || parsedCalories <= 0) {
       return;
     }
 
-    // 鎖定送出狀態，防範連點重送
     setIsSubmitting(true);
 
-    // 生成不可變紀錄實體（含毫秒時間戳與唯一序號）
-    const newEntry: CaloEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      name: trimmedName,
-      calories: parsedCalories,
-      createdAt: Date.now(),
-    };
+    // 若使用者正在查詢過去單日，紀錄日期錨定於該日當前時分
+    let recordTime = Date.now();
+    if (selectedRange.startDate === selectedRange.endDate && selectedRange.startDate !== todayDate) {
+      const parts = selectedRange.startDate.split("-").map(Number);
+      const targetDate = new Date();
+      targetDate.setFullYear(parts[0], parts[1] - 1, parts[2]);
+      recordTime = targetDate.getTime();
+    }
 
-    // 將新紀錄插入清單頂部（最新在前）並重置輸入狀態
-    const nextEntries = [newEntry, ...entries];
-    setEntries(nextEntries);
+    await addEntry(trimmedName, parsedCalories, recordTime);
     setFormData(INITIAL_FORM_DATA);
     setIsSubmitting(false);
-
-    // 非同步同步最新清單至 IndexedDB 本地資料庫
-    try {
-      await set(STORAGE_KEY, nextEntries);
-    } catch (error) {
-      console.error("儲存至 IndexedDB 失敗", error);
-    }
   }
 
-  // 刪除單筆紀錄：以 ID 過濾目標項目並同步至資料庫
+  // 刪除單筆紀錄
   async function handleDeleteEntry(id: string) {
-    const nextEntries = entries.filter(function isNotTarget(entry) {
-      return entry.id !== id;
-    });
-
-    setEntries(nextEntries);
-
-    // 同步刪除結果至 IndexedDB
-    try {
-      await set(STORAGE_KEY, nextEntries);
-    } catch (error) {
-      console.error("自 IndexedDB 刪除失敗", error);
-    }
+    await deleteEntry(id);
   }
 
-  // 更新每日目標熱量：樂觀更新狀態並寫入 IndexedDB
-  async function handleUpdateTarget(newTarget: number) {
-    setTargetCalories(newTarget);
-    try {
-      await set(TARGET_STORAGE_KEY, newTarget);
-    } catch (error) {
-      console.error("儲存目標熱量至 IndexedDB 失敗", error);
-    }
-  }
+  const isSingleDay = selectedRange.startDate === selectedRange.endDate;
+  const isToday = isSingleDay && selectedRange.startDate === todayDate;
 
-  // 將時間戳轉換為 24 小時制時間字串 (HH:mm)
-  function formatTime(timestamp: number): string {
-    const date = new Date(timestamp);
-    const hours = date.getHours().toString().padStart(2, "0");
-    const minutes = date.getMinutes().toString().padStart(2, "0");
-    return `${hours}:${minutes}`;
-  }
-
-  // Mount Guard 水合保護：未掛載前呈現骨架屏，防止 SSR 水合不一致
+  // Mount Guard 水合保護：未掛載完成前呈現主體骨架屏
   if (!hasMounted) {
     return (
-      <main className="min-h-screen bg-background text-foreground flex flex-col items-center px-4 py-8">
-        <div className="w-full max-w-md flex flex-col gap-6 animate-pulse">
-          <header className="flex flex-col gap-2">
-            <div className="h-8 w-40 bg-muted rounded-lg" />
-            <div className="h-4 w-56 bg-muted rounded-md" />
-          </header>
-
-          {/* 進度條骨架 */}
-          <section className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
-            <div className="flex justify-between items-end">
-              <div className="h-8 w-28 bg-muted rounded-lg" />
-              <div className="h-5 w-20 bg-muted rounded-md" />
-            </div>
-            <div className="h-3 w-full bg-muted rounded-full" />
-            <div className="flex justify-between">
-              <div className="h-4 w-16 bg-muted rounded-md" />
-              <div className="h-4 w-24 bg-muted rounded-md" />
-            </div>
-          </section>
-
-          {/* 輸入表單骨架 */}
-          <section className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
-            <div className="h-10 bg-muted rounded-xl" />
-            <div className="h-10 bg-muted rounded-xl" />
-            <div className="h-10 bg-muted rounded-xl" />
-          </section>
-
-          {/* 紀錄清單骨架 */}
-          <section className="flex flex-col gap-3">
-            <div className="h-5 w-28 bg-muted rounded-md" />
-            <div className="h-16 bg-card border border-border rounded-xl" />
-            <div className="h-16 bg-card border border-border rounded-xl" />
-          </section>
-        </div>
-      </main>
+      <div className="h-full flex flex-col gap-3 min-h-0 animate-pulse">
+        <div className="h-14 bg-card border border-border rounded-xl shrink-0" />
+        <div className="h-28 bg-card border border-border rounded-xl shrink-0" />
+        <div className="h-40 bg-card border border-border rounded-xl shrink-0" />
+        <div className="flex-1 bg-card/60 border border-border rounded-xl min-h-0" />
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground flex flex-col items-center px-4 py-8">
-      <div className="w-full max-w-md flex flex-col gap-6">
-        {/* 標題與簡介 */}
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            CaloLite 輕卡日記
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            極簡每日熱量速記，無負擔管理飲食
-          </p>
-        </header>
+    <div className="h-full flex flex-col gap-3 min-h-0">
+      {/* 歷史日期與區間切換導航 (P2 Flatpickr)：固定高度 shrink-0 */}
+      <div className="shrink-0">
+        <DateNavigator
+          selectedRange={selectedRange}
+          todayDate={todayDate}
+          onRangeChange={setSelectedRange}
+        />
+      </div>
 
-        {/* 目標熱量可視化進度條 */}
+      {/* 目標熱量可視化進度條 (P1 核心展示與微型目標設定)：固定高度 shrink-0 */}
+      <div className="shrink-0">
         <CalorieProgress
           currentCalories={totalCalories}
           targetCalories={targetCalories}
-          onUpdateTarget={handleUpdateTarget}
+          onUpdateTarget={updateTargetCalories}
         />
+      </div>
 
-        {/* 食物與熱量輸入表單 */}
-        <section className="bg-card border border-border rounded-2xl p-4 shadow-xs">
-          <form onSubmit={handleAddEntry} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="food-name" className="text-xs font-medium text-muted-foreground">
-                食物名稱
-              </label>
-              <input
-                id="food-name"
-                name="name"
-                type="text"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="例如：茶葉蛋、拿鐵"
-                required
-                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">
-                熱量 (kcal)
-              </label>
-              <input
-                id="food-calories"
-                name="calories"
-                type="number"
-                value={formData.calories}
-                onChange={handleInputChange}
-                placeholder="例如：150"
-                min="1"
-                step="1"
-                required
-                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-1 w-full bg-primary text-primary-foreground font-medium rounded-xl px-4 py-2.5 text-sm transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
-            >
-              記錄
-            </button>
-          </form>
-        </section>
-
-        {/* 今日飲食清單流水帳 */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-semibold text-foreground">
-              今日紀錄
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              共 {entries.length} 筆
-            </span>
+      {/* 食物與熱量輸入表單：固定高度 shrink-0 */}
+      <section className="shrink-0 bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <form onSubmit={handleAddEntry} className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="food-name" className="text-xs font-medium text-muted-foreground">
+              食物名稱
+            </label>
+            <input
+              id="food-name"
+              name="name"
+              type="text"
+              value={formData.name}
+              onChange={handleInputChange}
+              placeholder="例如：茶葉蛋、拿鐵"
+              required
+              className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+            />
           </div>
 
-          {entries.length === 0 ? (
-            <div className="bg-card border border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-1.5">
-              <p className="text-sm font-medium text-card-foreground">
-                尚無飲食紀錄
-              </p>
-              <p className="text-xs text-muted-foreground">
-                在上方輸入食物與熱量，開始今天的第一筆記錄吧！
-              </p>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-2.5">
-              {entries.map(function renderEntry(entry) {
-                return (
-                  <li
-                    key={entry.id}
-                    className="bg-card border border-border rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-xs"
-                  >
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-medium text-card-foreground text-sm truncate">
-                        {entry.name}
-                      </span>
-                      <time className="text-xs text-muted-foreground">
-                        {formatTime(entry.createdAt)}
-                      </time>
-                    </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">
+              熱量 (kcal)
+            </label>
+            <input
+              id="food-calories"
+              name="calories"
+              type="number"
+              value={formData.calories}
+              onChange={handleInputChange}
+              placeholder="例如：150"
+              min="1"
+              step="1"
+              required
+              className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+            />
+          </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-semibold text-foreground text-sm">
-                        {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
-                      </span>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-0.5 h-9.5 w-full bg-primary text-primary-foreground font-semibold rounded-lg text-sm transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+          >
+            記錄
+          </button>
+        </form>
+      </section>
 
-                      <button
-                        type="button"
-                        onClick={function onDeleteClick() {
-                          handleDeleteEntry(entry.id);
-                        }}
-                        className="text-danger hover:bg-muted px-2 py-1 rounded-lg text-xs font-medium transition active:scale-95"
-                      >
-                        刪除
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
-    </main>
+      {/* 今日 / 所選日期清單流水帳：flex-1 自適應高度 + 內部獨立滾軸 */}
+      <section className="flex-1 min-h-0 flex flex-col gap-2">
+        <div className="flex items-center justify-between px-1 shrink-0">
+          <h2 className="text-sm font-semibold text-foreground">
+            {isToday
+              ? "今日紀錄"
+              : isSingleDay
+              ? `${selectedRange.startDate} 紀錄`
+              : `${selectedRange.startDate} ~ ${selectedRange.endDate} 紀錄`}
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            共 {filteredEntries.length} 筆
+          </span>
+        </div>
+
+        {filteredEntries.length === 0 ? (
+          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <p className="text-sm font-medium text-card-foreground">
+              該期間尚無飲食紀錄
+            </p>
+            <p className="text-xs text-muted-foreground">
+              在上方輸入食物與熱量，記錄飲食吧！
+            </p>
+          </div>
+        ) : (
+          /* 核心優化：flex-1 min-h-0 overflow-y-auto 讓長清單只在內部獨立垂直滾動，完全不推擠頁面 Footer */
+          <ul className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2">
+            {filteredEntries.map(function renderEntry(entry) {
+              return (
+                <li
+                  key={entry.id}
+                  className="bg-card border border-border rounded-lg p-2.5 flex items-center justify-between gap-3 shadow-2xs shrink-0"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-medium text-card-foreground text-sm truncate">
+                      {entry.name}
+                    </span>
+                    <time className="text-xs text-muted-foreground">
+                      {formatTimestampToDate(entry.createdAt)} {formatTime(entry.createdAt)}
+                    </time>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="font-semibold text-foreground text-sm">
+                      {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={function onDeleteClick() {
+                        handleDeleteEntry(entry.id);
+                      }}
+                      className="text-danger hover:bg-muted px-2 py-1 rounded-md text-xs font-medium transition active:scale-95"
+                    >
+                      刪除
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { CaloProvider } from "@/components/providers/calo-provider";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,17 +16,40 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'CaloLite 輕卡日記｜極簡每日飲食與熱量速記',
-  description: '專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。',
+  title: "CaloLite 輕卡日記｜極簡每日飲食與熱量速記",
+  description: "專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
-      lang="en"
+      lang="zh-TW"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      {/* App-Shell 視窗高度鎖定：h-dvh max-h-dvh overflow-hidden 確保 Header 頂部與 Footer 永遠貼底 */}
+      <body className="h-dvh max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 py-3 sm:py-5">
+        <CaloProvider>
+          {/* 全域主容器：min-h-0 允許子內容產生內部獨立垂直捲動 */}
+          <div className="w-full max-w-md flex flex-col flex-1 min-h-0 gap-3">
+            <div className="shrink-0">
+              <Header />
+            </div>
+
+            <main className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
+              {children}
+            </main>
+          </div>
+
+          {/* 全域純淨 Footer：永遠固定貼在視窗最底端 */}
+          <div className="w-full max-w-md shrink-0 pt-2">
+            <Footer />
+          </div>
+        </CaloProvider>
+      </body>
     </html>
   );
 }

@@ -68,7 +68,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
   const diffCalories = Math.abs(targetCalories - currentCalories);
 
   return (
-    <section className="bg-card border border-border rounded-2xl p-4 shadow-xs flex flex-col gap-3">
+    <section className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col gap-3">
       {/* 頂部數據列：已攝取熱量與剩餘/超標標籤 */}
       <div className="flex items-end justify-between gap-2">
         <div className="flex flex-col">
@@ -76,7 +76,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
             今日已攝取
           </span>
           <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-bold tracking-tight text-foreground">
+            <span className="text-3xl font-semibold tracking-tight text-foreground">
               {currentCalories}
             </span>
             <span className="text-xs text-muted-foreground">kcal</span>
