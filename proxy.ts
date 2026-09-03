@@ -1,8 +1,4 @@
-import createMiddleware from "next-intl/middleware";
-import { routing } from "@/i18n/routing";
 import { NextRequest, NextResponse } from "next/server";
-
-const intlMiddleware = createMiddleware(routing);
 
 /**
  * 判斷路徑中是否有任一段以 `.` 開頭（例如 /.well-known/...、/.env）。
@@ -43,7 +39,8 @@ export default async function proxy(request: NextRequest) {
   }
 
   // 3. 交給 next-intl 處理語系路由（例如 / → /zh/ 的重導向）
-  return intlMiddleware(request);
+  // return intlMiddleware(request);
+  
 }
 
 export const config = {

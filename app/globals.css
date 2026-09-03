@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
+  /* 預設：淺色模式 (依據 Cal.com 設計規範：純白畫布 + 淺灰卡片 + 曜石黑主字 + 高對比黑按鈕) */
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-background: #ffffff;        /* Canvas 純白畫布 */
+    --color-foreground: #111111;        /* Ink 曜石黑主字 */
+
+    --color-card: #f5f5f5;              /* Surface Card 淺灰卡片 */
+    --color-card-foreground: #111111;   /* Ink 卡片主字 */
+
+    --color-muted: #f8f9fa;             /* Surface Soft 輸入框、次要按鈕底色 */
+    --color-muted-foreground: #6b7280;  /* Muted 次要標題、單位、時間說明 */
+
+    --color-primary: #111111;           /* Primary 純黑主色 (Cal.com 標誌性高對比 CTA) */
+    --color-primary-foreground: #ffffff;/* On Primary 純白文字 */
+
+    --color-border: #e5e7eb;            /* Hairline 細框線 */
+    --color-danger: #ef4444;            /* Error / 警告紅 (超標狀態) */
+    --color-success: #10b981;           /* Success 健康綠 (專供熱量進度條) */
+  }
+
+  /* 深色模式：依據 Cal.com Surface Dark 規範配置 */
+  [data-theme="dark"] {
+    --color-background: #101010;        /* Surface Dark */
+    --color-foreground: #ffffff;        /* On Dark */
+
+    --color-card: #1a1a1a;              /* Surface Dark Elevated */
+    --color-card-foreground: #ffffff;
+
+    --color-muted: #242424;             /* 深色輸入框底色 */
+    --color-muted-foreground: #a1a1aa;  /* On Dark Soft */
+
+    --color-primary: #ffffff;           /* 深色模式下主按鈕反轉為亮白 */
+    --color-primary-foreground: #111111;/* 按鈕黑字 */
+
+    --color-border: #262626;            /* 深色細邊框 */
+    --color-danger: #f87171;            /* 柔和警告紅 */
+    --color-success: #34d399;           /* 柔和健康綠 */
+  }
+
+  body {
+    /* 讓整個網站預設套用設定的背景與文字色 */
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    /* 讓字體渲染更平滑 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 全域按鈕、角色按鈕與連結游標反饋 */
+  button,
+  [role="button"],
+  a {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* 註冊至 Tailwind 樣式系統 */
+@theme inline {
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --color-card: var(--color-card);
+  --color-card-foreground: var(--color-card-foreground);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-border: var(--color-border);
+  --color-danger: var(--color-danger);
+  --color-success: var(--color-success);
 }
