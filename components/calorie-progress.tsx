@@ -1,0 +1,168 @@
+"use client";
+
+import { useState } from "react";
+
+interface CalorieProgressProps {
+  currentCalories: number;
+  targetCalories: number;
+  onUpdateTarget: (newTarget: number) => void;
+}
+
+export function CalorieProgress(props: CalorieProgressProps) {
+  const { currentCalories, targetCalories, onUpdateTarget } = props;
+
+  // 目標熱量行內編輯開關與輸入緩衝值
+  const [isEditing, setIsEditing] = useState(false);
+  const [editValue, setEditValue] = useState(targetCalories.toString());
+
+  // 計算進度百分比（進度條視覺上限為 100%）
+  function calculatePercentage(current: number, target: number): number {
+    if (target <= 0) {
+      return 0;
+    }
+    const ratio = Math.round((current / target) * 100);
+    return Math.min(Math.max(ratio, 0), 100);
+  }
+
+  // 判斷是否超出每日目標
+  function checkIsOver(current: number, target: number): boolean {
+    return current > target;
+  }
+
+  // 開啟目標熱量行內編輯
+  function handleStartEdit() {
+    setEditValue(targetCalories.toString());
+    setIsEditing(true);
+  }
+
+  // 放棄編輯並重置緩衝值
+  function handleCancelEdit() {
+    setIsEditing(false);
+    setEditValue(targetCalories.toString());
+  }
+
+  // 目標熱量輸入綁定
+  function handleEditChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setEditValue(e.target.value);
+  }
+
+  // 保存新目標熱量：執行數值檢驗並觸發外部更新 (使用 React 19 SubmitEvent)
+  function handleSaveTarget(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault(); // 阻止表單跳頁
+
+    // 解析為十進位整數
+    const parsed = parseInt(editValue, 10);
+
+    // 邊界檢查：不可為 NaN 且落在合理的健康範圍 (500 ~ 10000 kcal)
+    if (isNaN(parsed) || parsed < 500 || parsed > 10000) {
+      return;
+    }
+
+    // 觸發外部狀態持久化並關閉編輯模式
+    onUpdateTarget(parsed);
+    setIsEditing(false);
+  }
+
+  const isOver = checkIsOver(currentCalories, targetCalories);
+  const percentage = calculatePercentage(currentCalories, targetCalories);
+  const diffCalories = Math.abs(targetCalories - currentCalories);
+
+  return (
+    <section className="bg-card border border-border rounded-2xl p-4 shadow-xs flex flex-col gap-3">
+      {/* 頂部數據列：已攝取熱量與剩餘/超標標籤 */}
+      <div className="flex items-end justify-between gap-2">
+        <div className="flex flex-col">
+          <span className="text-xs font-medium text-muted-foreground">
+            今日已攝取
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl font-bold tracking-tight text-foreground">
+              {currentCalories}
+            </span>
+            <span className="text-xs text-muted-foreground">kcal</span>
+          </div>
+        </div>
+
+        {/* 剩餘或超標動態提示 */}
+        <div className="text-right">
+          <span className="text-xs font-medium text-muted-foreground block">
+            {isOver ? "超標額度" : "剩餘額度"}
+          </span>
+          <span
+            className={`text-sm font-semibold ${
+              isOver ? "text-danger" : "text-success"
+            }`}
+          >
+            {isOver ? `+${diffCalories}` : diffCalories} kcal
+          </span>
+        </div>
+      </div>
+
+      {/* 可視化進度條 */}
+      <div className="flex flex-col gap-1.5">
+        <div
+          role="progressbar"
+          aria-valuenow={currentCalories}
+          aria-valuemin={0}
+          aria-valuemax={targetCalories}
+          aria-label="今日熱量攝取進度"
+          className="h-3 w-full bg-muted rounded-full overflow-hidden p-0.5"
+        >
+          <div
+            style={{ width: `${percentage}%` }}
+            className={`h-full rounded-full transition-all duration-300 ease-out ${
+              isOver ? "bg-danger" : "bg-success"
+            }`}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>進度 {percentage}%</span>
+
+          {/* 目標熱量設定區域（支援點擊切換行內編輯） */}
+          {isEditing ? (
+            <form onSubmit={handleSaveTarget} className="flex items-center gap-1.5">
+              <input
+                type="number"
+                value={editValue}
+                onChange={handleEditChange}
+                min="500"
+                max="10000"
+                step="50"
+                required
+                autoFocus
+                className="w-20 bg-muted border border-border text-foreground rounded-md px-1.5 py-0.5 text-xs text-right focus:outline-none focus:ring-1 focus:ring-primary/50"
+              />
+              <span className="text-xs">kcal</span>
+              <button
+                type="submit"
+                className="text-primary hover:underline text-xs font-medium px-1"
+              >
+                儲存
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="text-muted-foreground hover:underline text-xs px-1"
+              >
+                取消
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              title="點擊修改每日目標"
+              className="hover:text-foreground transition inline-flex items-center gap-1 group"
+            >
+              <span>目標: {targetCalories} kcal</span>
+              <span className="text-[10px] text-primary underline group-hover:opacity-80">
+                修改
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
