@@ -78,6 +78,8 @@ graph TD
   - 不論是 0 筆、3 筆還是 50 筆紀錄，頁面結構始終緊湊，Footer 絕不被推擠出螢幕。
 - [x] **齒輪設定彈窗 (`SettingsModal`)**：將備份匯出與還原收納於右上角齒輪彈窗，徹底釋放主畫面。
 - [x] **獨立 `/privacy` 隱私權政策頁**：宣示本機優先、零遠端資料庫、零數據傳輸之隱私承諾，支援新分頁開啟。
+- [x] **虛擬鍵盤彈出 (Virtual Keyboard Resizing) 優化**：依 Next.js 16 官方規範於 `app/layout.tsx` 導出 `viewport` 物件，配置 `interactiveWidget: "resizes-content"`，避免手機鍵盤彈起壓縮擠扁 Header。
+- [x] **iOS 底部動態橫條避讓 (Safe Area Insets)**：啟用 `viewportFit: "cover"` 並於外層與 Footer 整合 `env(safe-area-inset-bottom)`，確保 iPhone Home Indicator 小白條不遮擋點擊。
 
 ### 5. Cal.com 現代 SaaS 設計美學 — 已完成驗收
 - [x] **`button-icon-circular` 規範**：Header 右上角齒輪重構為 36 × 36px 完美正圓 (`rounded-full`)、1px 細線框 (`border border-border`) 與細描邊向量圖示 (`stroke-[1.8]`)。

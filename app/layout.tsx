@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CaloProvider } from "@/components/providers/calo-provider";
 import { Header } from "@/components/layout/Header";
@@ -20,6 +20,14 @@ export const metadata: Metadata = {
   description: "專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。",
 };
 
+// Next.js 16 官方標準 Viewport 宣告：配置 interactive-widget 解決手機鍵盤推擠，並啟用 viewport-fit=cover
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -30,8 +38,8 @@ export default function RootLayout({
       lang="zh-TW"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      {/* App-Shell 視窗高度鎖定：h-dvh max-h-dvh overflow-hidden 確保 Header 頂部與 Footer 永遠貼底 */}
-      <body className="h-dvh max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 py-3 sm:py-5">
+      {/* App-Shell 視窗高度鎖定與 iOS 底部 Safe Area Insets 避讓 */}
+      <body className="h-dvh max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">
         <CaloProvider>
           {/* 全域主容器：min-h-0 允許子內容產生內部獨立垂直捲動 */}
           <div className="w-full max-w-md flex flex-col flex-1 min-h-0 gap-3">
