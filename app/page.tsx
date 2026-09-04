@@ -147,7 +147,7 @@ export default function Home() {
         />
       </div>
 
-      {/* 目標熱量可視化進度條 (P1 核心展示與微型目標設定)：固定高度 shrink-0 */}
+      {/* 目標熱量可視化進度條 (P1 核心展示與微型目標設定，右上角支援切換至 7 日趨勢子頁面)：固定高度 shrink-0 */}
       <div className="shrink-0">
         <CalorieProgress
           currentCalories={totalCalories}

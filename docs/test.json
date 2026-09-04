@@ -1,0 +1,22 @@
+{
+  "user_profile": {
+    "weight": 72.5,
+    "height": 175,
+    "age": 28,
+    "gender": "male",
+    "activityLevel": "moderate"
+  },
+  "today_logs": [
+    {
+      "id": "1",
+      "mealType": "早餐",
+      "name": "美式咖啡 + 烤雞生菜沙拉",
+      "calories": 350,
+      "protein": 30,
+      "carbs": 15,
+      "fat": 10,
+      "isCheat": false,
+      "time": "08:30"
+    }
+  ]
+}

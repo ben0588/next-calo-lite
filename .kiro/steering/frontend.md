@@ -51,3 +51,14 @@ fileMatchPattern: 'components/**/*.tsx|app/**/*.tsx|hooks/**/*.ts'
 
 - **函式宣告原則**：元件內部所有 Event Handler 與計算輔助函式，一律使用 `function` 關鍵字宣告，嚴禁宣告為 `const handleClick = () => {}`。
 - **Ref 安全原則**：嚴格遵循 React 19 與 React Compiler 規範，嚴禁在元件 Render 階段讀取或修改 `ref.current`；非同步回調請於 `useEffect` 內部同步 Ref。
+
+## 6. Cal.com 官方圖示與 Icon 規範 (Lucide Icons)
+
+嚴格遵守 `docs/DESIGN.md` 之近單色 (Near-monochrome) 與俐落幾何原則：
+- **唯一指定圖示庫**：全站一律使用 `lucide-react`，**嚴格禁止**原生字元符號（如 `↗`、`←`、`▼`）或彩色 Emoji（如 `🛡️`、`⚙️`）。
+- **尺寸與線寬階層**：
+  - 膠囊按鈕 / 行內微型 Icon：`w-3 h-3` 或 `w-3.5 h-3.5`，線寬一律設定為 `stroke-[1.8]`。
+  - 獨立圓形按鈕 Icon (`button-icon-circular`)：36×36px 圓形容器，Icon 為 `w-4.5 h-4.5 stroke-[1.8]`。
+- **色彩階層 (Near-monochrome)**：
+  - 圖示預設為次級墨水色 `text-muted-foreground`，互動時為 `hover:text-foreground`。
+  - 嚴禁使用非語意的雜色；若需功能性選中或主視覺強調，才套用 `bg-primary text-primary-foreground`（Cal.com 經典黑底白字容器）。
