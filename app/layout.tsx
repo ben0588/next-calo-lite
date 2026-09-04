@@ -18,6 +18,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "CaloLite 輕卡日記｜極簡每日飲食與熱量速記",
   description: "專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。",
+  icons: {
+    icon: "/logo.svg",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 // Next.js 16 官方標準 Viewport 宣告：配置 interactive-widget 解決手機鍵盤推擠，並啟用 viewport-fit=cover
@@ -37,6 +41,7 @@ export default function RootLayout({
     <html
       lang="zh-TW"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       {/* App-Shell 視窗高度鎖定與 iOS 底部 Safe Area Insets 避讓 */}
       <body className="h-dvh max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">

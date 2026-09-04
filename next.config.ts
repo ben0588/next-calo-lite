@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ['192.168.68.54'],   // 測試用接受來源 (從手機連)
   images: {
     // formats: ["image/avif", "image/webp"], // 原本自動轉換 webp 如果要其他格式打開
     dangerouslyAllowSVG: true,
