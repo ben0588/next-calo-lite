@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { createAlternates } from "@/lib/alternatesMetadata";
 
 export const metadata: Metadata = {
-  title: "隱私權承諾｜CaloLite 輕卡日記",
+  title: "隱私權承諾",
   description: "CaloLite 恪守本機優先原則，不收集、不傳輸任何個人飲食與隱私數據。",
+  alternates: createAlternates("/privacy"),
 };
 
 export default function PrivacyPage() {
