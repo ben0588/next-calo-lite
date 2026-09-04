@@ -69,3 +69,18 @@
 1. **極簡輕量優先**：核心速記維持於 `app/page.tsx`，統計分析走輕量專屬路由 `app/trend/page.tsx`，保持 100dvh 手機體驗不被擠壓。
 2. **零過度抽象**：嚴禁建立複雜 DAL、Repository Factory、Redux/Zustand Store。
 3. **客戶端資料持久化**：以 `idb-keyval` 非同步讀寫為主，透過 React 原生 `CaloProvider` 隔離狀態與視圖。
+
+---
+
+## 未來上線與 SEO 擴充備忘 (Future Expansion)
+
+### Google Search Console 接入與隱私權條款啟用指引
+當未來準備正式公開網站並接入 Google Search Console 進行公開索引時，請執行以下步驟：
+
+1. **解開隱私權條款註解**：
+   - 前往 `app/privacy/page.tsx`，將第 4 條「**搜尋引擎診斷與健康監控 (Google Search Console)**」之註解區塊解除註解，正式對訪客公開說明。
+2. **開放搜尋引擎爬蟲**：
+   - 前往 `app/robots.ts`，將 `disallow: "/"` 切換為正式公開模式（`allow: "/"`，排除 `/api/` 與 `/_next/`），並確保 `sitemap.xml` 正確引導 Google 爬蟲。
+   - 前往 `app/layout.tsx`，將 `robots` 由 `index: false, follow: false` 改為 `index: true, follow: true`。
+3. **Vercel Web Analytics 啟用**：
+   - 若在 Vercel 後台啟用 Analytics，安裝 `@vercel/analytics` 並於 `app/layout.tsx` 注入 `<Analytics />` 即可，目前的隱私權政策已 100% 完整涵蓋其無 Cookie 匿名統計規範。
