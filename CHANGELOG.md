@@ -91,16 +91,21 @@ graph TD
 - [x] **Inter 負字距幾何排印**：標題與數字採用 `-0.03em` 負字距 (`tracking-tight`) 與 `font-semibold` (600)，洗鍊俐落。
 - [x] **柔和現代微陰影 (Soft Elevation)**：全面採用 `shadow-[0_1px_2px_rgba(0,0,0,0.04)]` 與 `shadow-2xs`。
 
+### 6. 計畫 1：PWA 封裝與品牌視覺識別 — 已完成驗收
+- [x] **Web App Manifest 規範實作 (`app/manifest.ts`)**：宣告 `display: "standalone"` 達成獨立無網址列原生體驗、配置曜石黑主題背景色 (`#09090b`)，定義標準 192x192 與 512x512 圖示。
+- [x] **全套 PWA 規格圖標資產**：實作 180×180 `apple-touch-icon.png`、192×192 `icon-192.png`、512×512 `icon-512.png` 與幾何向量 `logo.svg`。
+- [x] **全域 Favicon 與 Apple Touch Icon 自動關聯 (`app/layout.tsx`)**：透過 `metadata.icons` 綁定無損向量 Tab 圖示與 iOS 桌面專用圖示。
+- [x] **Header 品牌標頭 Logo 整合 (`Header.tsx`)**：標題左側置入 32×32px 圓角曜石黑幾何火苗 Logo，支援懸停微縮放互動。
+
 ---
 
 ## 未來功能擴充評估備忘 (Future Planning Notes)
 
-依據 [docs/PRIORITY.md](docs/PRIORITY.md) 之紅線防線，未來在規劃新功能時，請先參考以下邊界：
+依據 [docs/PRIORITY.md](docs/PRIORITY.md) 之藍圖規劃，未來在推進新功能時的優先順序：
 
-- **可評估排入的方向**：
-  - 歷史統計視覺化（如近 7 日熱量趨勢折線圖 / 直條圖，純客戶端 SVG / Canvas 繪製）。
-  - 常用食物快捷收藏標籤（本機 IndexedDB 記錄頻繁輸入項目，一鍵帶入）。
-  - PWA 支援（Service Worker + Web App Manifest，離線安裝至手機主畫面）。
+- **當前下一步核心方向**：
+  - ⭐️ **【計畫 2】常用食物快捷標籤 (Quick Chips)**：由 IndexedDB 歷史資料自動挑選高頻前 5 項食物與卡路里，一鍵點擊填入並送出，將速記時間從 3 秒降至 1 秒。
+  - ⭐️ **【計畫 3】近 7 日熱量微型趨勢圖 (Micro Trend)**：純 SVG/Tailwind 刻劃 7 日柱狀圖，零外部圖表庫，點擊柱狀圖快速切換該日檢視。
 - **依舊嚴格禁止的方向 (P3 防線)**：
   - ❌ 引入外部雲端資料庫（Supabase、Firebase 等）。
   - ❌ 使用者帳號登入系統（Auth）。
