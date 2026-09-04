@@ -1,0 +1,99 @@
+"use client";
+
+import { useMemo } from "react";
+import { CaloEntry } from "@/components/providers/calo-provider";
+
+interface QuickChipsProps {
+  entries: CaloEntry[];
+  onSelect: (name: string, calories: number) => void;
+}
+
+interface FrequentFood {
+  name: string;
+  calories: number;
+  count: number;
+  lastRecordedAt: number;
+}
+
+export function QuickChips({ entries, onSelect }: QuickChipsProps) {
+  // 純前端計算歷史出現頻率最高前 5 項食物
+  const frequentFoods = useMemo(
+    function calculateFrequentFoods() {
+      if (!entries || entries.length === 0) {
+        return [];
+      }
+
+      // Key 為正規化小寫字串（如 "latte"），Value 為呈現用物件
+      const foodMap = new Map<string, FrequentFood>();
+
+      for (const entry of entries) {
+        const trimmedName = entry.name.trim();
+        if (!trimmedName) continue;
+
+        const normalizedKey = trimmedName.toLowerCase();
+        const existing = foodMap.get(normalizedKey);
+
+        if (existing) {
+          existing.count += 1;
+          // 若同一食物在歷史上有不同數值，以最近一次記錄的熱量與顯示名稱為準
+          if (entry.createdAt > existing.lastRecordedAt) {
+            existing.name = trimmedName;
+            existing.calories = entry.calories;
+            existing.lastRecordedAt = entry.createdAt;
+          }
+        } else {
+          foodMap.set(normalizedKey, {
+            name: trimmedName,
+            calories: entry.calories,
+            count: 1,
+            lastRecordedAt: entry.createdAt,
+          });
+        }
+      }
+
+      const sorted = Array.from(foodMap.values()).sort(function compare(a, b) {
+        // 1. 出現頻率高者優先
+        if (b.count !== a.count) {
+          return b.count - a.count;
+        }
+        // 2. 頻率相同時，以最近記錄時間較新者優先
+        return b.lastRecordedAt - a.lastRecordedAt;
+      });
+
+      return sorted.slice(0, 5);
+    },
+    [entries]
+  );
+
+  // 冷啟動或無資料時平滑隱藏，保持介面極簡乾淨
+  if (frequentFoods.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-1 pt-0.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium text-muted-foreground">常用速選</span>
+      </div>
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1">
+        {frequentFoods.map(function renderChip(food) {
+          return (
+            <button
+              key={food.name}
+              type="button"
+              onClick={function handleClick() {
+                onSelect(food.name, food.calories);
+              }}
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium bg-muted/40 text-card-foreground border border-border hover:bg-muted active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-2xs"
+            >
+              <span>{food.name}</span>
+              <span className="text-[11px] text-muted-foreground font-normal">
+                {food.calories} kcal
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

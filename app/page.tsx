@@ -5,6 +5,7 @@ import { useCalo } from "@/components/providers/calo-provider";
 import { CalorieProgress } from "@/components/calorie-progress";
 import { DateNavigator } from "@/components/date-navigator";
 import { DateRange } from "@/hooks/useFlatpickr";
+import { QuickChips } from "@/components/quick-chips";
 import "flatpickr/dist/flatpickr.min.css";
 
 interface CaloFormData {
@@ -77,6 +78,14 @@ export default function Home() {
     const { name, value } = e.target;
     setFormData(function update(prev) {
       return { ...prev, [name]: value };
+    });
+  }
+
+  // 點擊快捷標籤自動填入表單
+  function handleQuickSelect(name: string, calories: number) {
+    setFormData({
+      name,
+      calories: calories.toString(),
     });
   }
 
@@ -165,6 +174,9 @@ export default function Home() {
               className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
             />
           </div>
+
+          {/* 常用食物快捷標籤 (Quick Chips) */}
+          <QuickChips entries={entries} onSelect={handleQuickSelect} />
 
           <div className="flex flex-col gap-1">
             <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">

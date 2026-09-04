@@ -1,37 +1,29 @@
 # AI 協作開發規範 (AI_RULES)
 
-你現在是 CaloLite (輕卡日記) 的協同開發助手。在產生或重構代碼時，必須嚴格遵守以下限制：
+> 💡 **單一真相來源 (Single Source of Truth, SSOT) 聲明**：  
+> 本專案的 AI 協作、前端樣式與架構規範已全面由 **[.kiro/steering/](../.kiro/steering/)** 自動化引擎與根目錄 **[AGENTS.md](../AGENTS.md)** 接管。  
+> 具體規範請參閱下列唯一檔案，避免在此維護重複規則造成版本分歧：
+> 
+> - **全域 AI 協作與決策流程**：參見根目錄 [AGENTS.md](../AGENTS.md)
+> - **前端元件、Design Tokens、觸控手感與 React 19 約定**：參見 [.kiro/steering/frontend.md](../.kiro/steering/frontend.md)
+> - **功能優先級與版本演進藍圖**：參見 [docs/PRIORITY.md](./PRIORITY.md)
+> - **行動端 (iOS / Android) 視窗與鍵盤踩坑實戰筆記**：參見 [docs/MOBILE_BROWSER_QUIRKS.md](./MOBILE_BROWSER_QUIRKS.md)
 
-## 1. 專案定位與功能範圍
-- 本專案為「極簡單頁個人熱量速記工具」，專注於快速記錄與低負擔。
-- 請勿主動加入或建議：i18n 多國語言、主題切換元件、使用者登入驗證、三大營養素拆解、Supabase 雲端串接。
-- 若使用者的提問涉及 P3 級別的裝飾性功能，請主動提醒其違背極簡原則。
+---
 
-## 2. 技術棧與套件限制
-- 框架：Next.js 16 (App Router) + React 19 + TypeScript。
-- 樣式：Tailwind CSS（使用語意化 Token：bg-background, bg-card, text-foreground, bg-primary 等）。
-- 儲存：使用 `idb-keyval` 操作 IndexedDB，嚴禁引入 Redux、Zustand、Pinia 等狀態管理套件。
-- 表單驗證：使用原生 HTML5 驗證或簡易函式判斷，禁止引入 React Hook Form 或 Zod。
+## 專案定位與核心原則備忘 (Product Principles)
 
-## 3. 代碼風格約定
-- **函式宣告原則**：React 元件內部的所有事件處理函式（Event Handlers）與輔助函式，一律使用 `function` 關鍵字宣告，嚴禁宣告成 `const handleClick = () => {}`。
-- **水合保護**：涉及 IndexedDB 或瀏覽器 Storage 的讀取，必須透過 Mount Guard (`hasMounted`) 實作骨架屏，徹底杜絕 Next.js SSR 水合不一致警告。
-- **純 Tailwind 優先**：禁止在 CSS 檔內撰寫 `.button`、`.navbar-link` 等自訂 class，所有樣式直接在 JSX 內透過 Utility Classes 組合。
+本文件僅保留為人類開發者與專案需求之核心備忘：
 
-## 4. 色彩與樣式規範 (Design Tokens)
-本專案在 `globals.css` 定義了語意化 CSS Tokens，嚴禁在 JSX 中硬編碼 Tailwind 原生調色盤（如 slate-*, zinc-*, gray-*, emerald-*, red-* 等）。
-所有元件產出必須嚴格使用以下映射 class：
+### 1. 專案定位
+- 本專案為「極簡單頁個人熱量速記工具」(CaloLite)，核心價值在於「低操作負擔、打開 1~3 秒內完成速記」。
+- 客戶端本地優先（Local-First），資料完全存於 IndexedDB (`idb-keyval`)。
 
-| UI 區域 / 用途 | 嚴禁使用的寫法 (❌) | 一律使用的語意 Class (✅) |
-| :--- | :--- | :--- |
-| **頁面主背景 / 畫布** | `bg-slate-50`, `bg-zinc-950` | `bg-background` |
-| **主文字 / 標題** | `text-slate-900`, `text-zinc-100` | `text-foreground` |
-| **卡片 / 清單項目背景** | `bg-white`, `bg-zinc-900` | `bg-card` |
-| **卡片內部文字** | `text-slate-800` | `text-card-foreground` |
-| **輸入框底色 / 次要標籤** | `bg-slate-100`, `bg-zinc-800` | `bg-muted` |
-| **說明文字 / 單位 / 時間** | `text-slate-400`, `text-gray-500` | `text-muted-foreground` |
-| **品牌主色 (按鈕、強調標題)** | `bg-emerald-600`, `text-emerald-500` | `bg-primary`, `text-primary` |
-| **主色按鈕上的文字** | `text-white` | `text-primary-foreground` |
-| **所有邊框 / 分隔線** | `border-slate-200`, `border-zinc-800` | `border-border` |
-| **危險操作 (刪除按鈕 / 超標)** | `text-red-500`, `bg-rose-600` | `text-danger`, `bg-danger` |
-| **健康進度條 (未超標進度)** | `bg-emerald-500`, `text-green-500` | `bg-success`, `text-success` |
+### 2. 嚴格禁止的過度設計 (P3 禁區)
+任何 AI 與協同開發者均嚴禁主動引入或建議以下模組：
+- ❌ **i18n 多國語言**（保持純繁體中文）
+- ❌ **使用者帳號登入與鑑權 (Auth)**
+- ❌ **Supabase / 外部雲端資料庫串接**
+- ❌ **三大營養素 (蛋白質/脂肪/碳水) 計算**
+- ❌ **Redux、Zustand、Pinia 等集中狀態管理**
+- ❌ **React Hook Form 或 Zod 等繁重表單套件**
