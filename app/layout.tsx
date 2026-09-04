@@ -40,11 +40,11 @@ export default function RootLayout({
   return (
     <html
       lang="zh-TW"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full w-full overflow-hidden antialiased`}
       suppressHydrationWarning
     >
-      {/* App-Shell 視窗高度鎖定與 iOS 底部 Safe Area Insets 避讓 */}
-      <body className="h-dvh max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">
+      {/* App-Shell 視窗高度鎖定與 iOS 底部 Safe Area Insets 避讓 (fixed inset-0 徹底鎖定視窗防範 WKWebView 位移) */}
+      <body className="fixed inset-0 w-full h-full max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">
         <CaloProvider>
           {/* 全域主容器：min-h-0 允許子內容產生內部獨立垂直捲動 */}
           <div className="w-full max-w-md flex flex-col flex-1 min-h-0 gap-3">

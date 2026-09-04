@@ -27,11 +27,22 @@ function formatDateToString(date: Date): string {
 export function useFlatpickr(options: UseFlatpickrOptions = {}) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const fpRef = useRef<FlatpickrInstance | null>(null);
+  const initialStartDateRef = useRef(options.defaultStartDate);
+  const initialEndDateRef = useRef(options.defaultEndDate);
+  const onChangeRef = useRef(options.onChange);
+
+  // 在 Effect 中同步最新的 onChange 回調，杜絕在 Render 階段存取/修改 Ref，修正 react-hooks/refs「Cannot access refs during render」錯誤。
+  useEffect(() => {
+    onChangeRef.current = options.onChange;
+  });
 
   useEffect(() => {
     if (!inputRef.current) {
       return;
     }
+
+    const defaultStartDate = initialStartDateRef.current;
+    const defaultEndDate = initialEndDateRef.current;
 
     // 初始化 Flatpickr 實例：啟用 range 模式並綁定繁體中文語系
     const fp = flatpickr(inputRef.current, {
@@ -39,12 +50,12 @@ export function useFlatpickr(options: UseFlatpickrOptions = {}) {
       locale: MandarinTraditional,
       dateFormat: "Y-m-d",
       maxDate: "today", // 禁止選擇未來日期
-      defaultDate: options.defaultStartDate
-        ? [options.defaultStartDate, options.defaultEndDate || options.defaultStartDate]
+      defaultDate: defaultStartDate
+        ? [defaultStartDate, defaultEndDate || defaultStartDate]
         : undefined,
       onChange: function handleFpChange(selectedDates: Date[]) {
-        if (selectedDates.length === 2 && options.onChange) {
-          options.onChange({
+        if (selectedDates.length === 2 && onChangeRef.current) {
+          onChangeRef.current({
             startDate: formatDateToString(selectedDates[0]),
             endDate: formatDateToString(selectedDates[1]),
           });
@@ -66,9 +77,9 @@ export function useFlatpickr(options: UseFlatpickrOptions = {}) {
       },
       onClose: function handleFpClose(selectedDates: Date[]) {
         // 若使用者僅點選一次便關閉面板，自動將起訖設為同一日（貼心單日選擇保護）
-        if (selectedDates.length === 1 && options.onChange) {
+        if (selectedDates.length === 1 && onChangeRef.current) {
           const singleDate = formatDateToString(selectedDates[0]);
-          options.onChange({
+          onChangeRef.current({
             startDate: singleDate,
             endDate: singleDate,
           });
@@ -91,8 +102,8 @@ export function useFlatpickr(options: UseFlatpickrOptions = {}) {
   function clearDate() {
     if (fpRef.current) {
       fpRef.current.clear();
-      if (options.onChange) {
-        options.onChange(null);
+      if (onChangeRef.current) {
+        onChangeRef.current(null);
       }
     }
   }

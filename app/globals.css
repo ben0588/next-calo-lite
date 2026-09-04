@@ -60,6 +60,15 @@
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+
+  /* 解決 iOS Safari 聚焦小於 16px 輸入框時畫面強制自動放大 (Auto-Zoom) 的破版問題 */
+  @media screen and (max-width: 768px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
 }
 
 /* 註冊至 Tailwind 樣式系統 */
@@ -75,4 +84,13 @@
   --color-border: var(--color-border);
   --color-danger: var(--color-danger);
   --color-success: var(--color-success);
+}
+
+/* 常用原子工具類 (Tailwind 4 Utility) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

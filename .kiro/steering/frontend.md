@@ -1,26 +1,53 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: 'components/**/*.tsx|app/**/*.tsx'
+fileMatchPattern: 'components/**/*.tsx|app/**/*.tsx|hooks/**/*.ts'
 ---
 
-# 前端元件規範 (Frontend)
+# 前端元件與介面規範 (Frontend)
 
-## Server / Client 邊界
+本專案為「極簡單頁個人熱量速記工具」(CaloLite)，前端開發必須嚴格遵守以下架構與介面美學約束。
 
-- 預設 Server Component；需互動、事件、hook 時才加 `"use client"`。
-- **禁止**在 `"use client"` 檔直接 import 任何 DAL 函式或後端 API 端點。
-- **禁止**在 `page.tsx` / `layout.tsx` 頂層加 `"use server"`。
+## 1. 架構原則與客戶端邊界
 
-## 元件使用
+- **單頁優先**：核心互動與視圖集中於 `app/page.tsx`，除靜態說明（如 `/privacy`）外禁止任意擴充多層路由。
+- **純前端運算**：嚴禁建立 DAL、Repository Factory、Redux/Zustand Store，表單使用原生 HTML5 驗證，禁止引入 React Hook Form 或 Zod。
+- **水合防護 (Mount Guard)**：涉及 IndexedDB (`idb-keyval`) 或 LocalStorage 讀取之元件，必須透過 `hasMounted` 旗標實作骨架屏防護，杜絕 SSR 水合不一致警告。
 
-- 共用元件優先取用 `components/common`、`components/form`；用法見 `docs/architecture/component-dictionary.md`。
-- 樣式用 Tailwind 4；className 合併用 `clsx` / `tailwind-merge`。
-- 表單用 `react-hook-form` + `@hookform/resolvers` + Zod。
+## 2. Cal.com 現代 SaaS 設計美學 (Design Tokens)
 
-## 多語系
+嚴禁在 JSX 中硬編碼 Tailwind 原生調色盤（如 `slate-*`, `zinc-*`, `emerald-*`, `red-*` 等），所有元件必須使用 `globals.css` 註冊之語意 Token：
 
-- 文案一律走 next-intl，不硬編中文字串於元件；鍵命名見 `docs/spec/guide.md` 多語系約定。
+| 用途 | 嚴禁寫法 (❌) | 一律使用語意 Class (✅) |
+| :--- | :--- | :--- |
+| **主背景 / 畫布** | `bg-slate-50`, `bg-zinc-950` | `bg-background` |
+| **主文字 / 標題** | `text-slate-900`, `text-zinc-100` | `text-foreground` |
+| **卡片 / 清單項目底色** | `bg-white`, `bg-zinc-900` | `bg-card` |
+| **卡片內部主字** | `text-slate-800` | `text-card-foreground` |
+| **輸入框底色 / 次級元素** | `bg-slate-100`, `bg-zinc-800` | `bg-muted` |
+| **輔助說明 / 單位 / 時間** | `text-slate-400`, `text-gray-500` | `text-muted-foreground` |
+| **品牌主色 (高對比按鈕)** | `bg-emerald-600`, `text-emerald-500` | `bg-primary`, `text-primary` |
+| **主色按鈕文字** | `text-white` | `text-primary-foreground` |
+| **細線邊框 / 分隔線** | `border-slate-200`, `border-zinc-800` | `border-border` |
+| **超標警告 / 刪除操作** | `text-red-500`, `bg-rose-600` | `text-danger`, `bg-danger` |
+| **健康進度條 (未超標)** | `bg-emerald-500` | `bg-success`, `text-success` |
 
-## 資料取得
+## 3. 行動端觸控手感與微型膠囊規格 (Mobile Haptics)
 
-- 頁面資料在 Server Component 透過 `lib/dal/**` 讀取，向下以 props 傳遞。
+- **尺寸規格**：微型膠囊 / 快捷標籤等次級互動元素，高度一律維持於 `h-7` (28px) ~ `h-8` (32px)，水平邊距 `px-2.5` ~ `px-3`，圓角採 `rounded-full`，確保單手好點擊且不擠壓清單高度。
+- **微互動反饋**：所有可點擊元素必須具備 `active:scale-95 transition-all`（或 `active:scale-[0.98]`），提供明確按壓收縮感。
+- **次級色彩層次**：膠囊預設底色為 `bg-muted/40 text-card-foreground border border-border`，互動時為 `hover:bg-muted`。
+- **按鈕形態**：表單內部或附近的非送出按鈕，一律強制指定 `type="button"`，杜絕意外送出空白表單。
+- **iOS 輸入框防縮放 (Auto-Zoom)**：為防止 iOS Safari 聚焦小於 16px 輸入框時強制放大 Viewport，全域已於 `globals.css` 配置行動端 `font-size: 16px !important` 保底。
+
+## 4. 全域滾動條工具 (Scrollbar Utility)
+
+- 任何橫向滾動容器（如快捷標籤、日期橫列、微型趨勢圖）一律使用 `globals.css` 之全域原子類別 `no-scrollbar`：
+  ```tsx
+  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+  ```
+- 嚴禁在 JSX 中重複手寫冗長的 Arbitrary Variant。
+
+## 5. 代碼風格與 React 19 規範
+
+- **函式宣告原則**：元件內部所有 Event Handler 與計算輔助函式，一律使用 `function` 關鍵字宣告，嚴禁宣告為 `const handleClick = () => {}`。
+- **Ref 安全原則**：嚴格遵循 React 19 與 React Compiler 規範，嚴禁在元件 Render 階段讀取或修改 `ref.current`；非同步回調請於 `useEffect` 內部同步 Ref。
