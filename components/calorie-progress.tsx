@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { TrendingUp } from "lucide-react";
 
 interface CalorieProgressProps {
   currentCalories: number;
@@ -69,12 +71,21 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
   return (
     <section className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col gap-3">
-      {/* 頂部數據列：已攝取熱量與剩餘/超標標籤 */}
+      {/* 頂部數據列：已攝取熱量、7日趨勢按鈕與剩餘/超標標籤 */}
       <div className="flex items-end justify-between gap-2">
         <div className="flex flex-col">
-          <span className="text-xs font-medium text-muted-foreground">
-            今日已攝取
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              今日已攝取
+            </span>
+            <Link
+              href="/trend"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border border-border/80 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+            >
+              <TrendingUp className="w-3 h-3 stroke-[1.8]" />
+              <span>7 日趨勢</span>
+            </Link>
+          </div>
           <div className="flex items-baseline gap-1">
             <span className="text-3xl font-semibold tracking-tight text-foreground">
               {currentCalories}
