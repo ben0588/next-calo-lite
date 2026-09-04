@@ -4,6 +4,7 @@ import { CaloProvider } from "@/components/providers/calo-provider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getSiteUrl, createAlternates } from "@/lib/alternatesMetadata";
+import { Analytics } from '@vercel/analytics/next';
 import "./globals.css";
 
 const geistSans = Geist({
@@ -120,6 +121,7 @@ export default function RootLayout({
 
             <main className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
               {children}
+              <Analytics />
             </main>
           </div>
 
