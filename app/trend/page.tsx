@@ -252,9 +252,16 @@ export default function TrendPage() {
                         {itemTime}
                       </span>
                     </div>
-                    <span className="font-semibold text-foreground font-mono">
-                      {item.calories} kcal
-                    </span>
+                    <div className="flex flex-col items-end">
+                      <span className="font-semibold text-foreground font-mono">
+                        {item.calories} kcal
+                      </span>
+                      {typeof item.protein === "number" && item.protein > 0 ? (
+                        <span className="text-[11px] font-medium text-muted-foreground font-mono">
+                          P: {item.protein}g
+                        </span>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}

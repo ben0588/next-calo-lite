@@ -6,6 +6,7 @@ interface CaloEntry {
   id: string;
   name: string;
   calories: number;
+  protein?: number;
   createdAt: number;
 }
 
@@ -97,12 +98,16 @@ export function DataBackup(props: DataBackupProps) {
             typeof item.calories === "number" &&
             typeof item.createdAt === "number"
           ) {
-            validEntries.push({
+            const validItem: CaloEntry = {
               id: item.id,
               name: item.name,
               calories: item.calories,
               createdAt: item.createdAt,
-            });
+            };
+            if (typeof item.protein === "number" && !isNaN(item.protein) && item.protein >= 0) {
+              validItem.protein = item.protein;
+            }
+            validEntries.push(validItem);
           }
         }
 
