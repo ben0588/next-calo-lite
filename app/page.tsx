@@ -125,11 +125,11 @@ export default function Home() {
     const parsedCalories = parseInt(formData.calories, 10);
     const parsedProtein = formData.protein.trim() ? parseFloat(formData.protein) : undefined;
     const validProtein =
-      parsedProtein !== undefined && !isNaN(parsedProtein) && parsedProtein >= 0
+      parsedProtein !== undefined && !isNaN(parsedProtein) && parsedProtein >= 0 && parsedProtein <= 500
         ? Math.round(parsedProtein)
         : undefined;
 
-    if (!trimmedName || isNaN(parsedCalories) || parsedCalories <= 0) {
+    if (!trimmedName || isNaN(parsedCalories) || parsedCalories <= 0 || parsedCalories > 10000) {
       return;
     }
 
@@ -228,6 +228,7 @@ export default function Home() {
                 onChange={handleInputChange}
                 placeholder="例如：150"
                 min="1"
+                max="10000"
                 step="1"
                 required
                 className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
@@ -246,6 +247,7 @@ export default function Home() {
                 onChange={handleInputChange}
                 placeholder="例如：20"
                 min="0"
+                max="500"
                 step="1"
                 className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
               />
