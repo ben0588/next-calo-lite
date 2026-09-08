@@ -4,6 +4,8 @@ import { useState, useMemo } from "react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { MicroTrend } from "@/components/micro-trend";
 import { PageHeader } from "@/components/page-header";
+import { TrendSummaryCard } from "@/components/trend-summary-card";
+import { calculateProteinRange } from "@/lib/tdee";
 
 // 將時間戳轉換為 YYYY-MM-DD
 function formatTimestampToDate(timestamp: number): string {
@@ -20,22 +22,36 @@ function getTodayDateString(): string {
 }
 
 export default function TrendPage() {
-  const { entries, targetCalories, hasMounted } = useCalo();
+  const { entries, targetCalories, userProfile, hasMounted } = useCalo();
   const todayDate = useMemo(getTodayDateString, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayDate);
+
+  // 取得使用者身體參數之蛋白質建議範圍
+  const targetProteinRange = useMemo(
+    function getProteinRange() {
+      if (!userProfile) return null;
+      return calculateProteinRange(userProfile.weight, userProfile.activityLevel);
+    },
+    [userProfile]
+  );
 
   // 計算近 7 日綜合統計數據
   const stats = useMemo(
     function calculateStats() {
       const now = new Date();
       const caloriesByDate = new Map<string, number>();
+      const proteinByDate = new Map<string, number>();
 
       for (const entry of entries) {
         const dateKey = formatTimestampToDate(entry.createdAt);
         caloriesByDate.set(dateKey, (caloriesByDate.get(dateKey) || 0) + entry.calories);
+        if (typeof entry.protein === "number" && entry.protein > 0) {
+          proteinByDate.set(dateKey, (proteinByDate.get(dateKey) || 0) + entry.protein);
+        }
       }
 
       let totalActiveCalories = 0;
+      let totalActiveProtein = 0;
       let activeDaysCount = 0;
       let onTrackDaysCount = 0;
 
@@ -48,11 +64,13 @@ export default function TrendPage() {
         const dateStr = `${year}-${month}-${day}`;
 
         const cals = caloriesByDate.get(dateStr) || 0;
+        const protein = proteinByDate.get(dateStr) || 0;
 
         // 僅統計有實際進食記錄的天數
         if (cals > 0) {
           activeDaysCount++;
           totalActiveCalories += cals;
+          totalActiveProtein += protein;
           if (cals <= targetCalories) {
             onTrackDaysCount++;
           }
@@ -64,6 +82,11 @@ export default function TrendPage() {
         ? Math.round(totalActiveCalories / activeDaysCount)
         : 0;
 
+      // 紀錄日平均攝取蛋白質 (P2 整合)
+      const avgProtein = activeDaysCount > 0 && totalActiveProtein > 0
+        ? Math.round(totalActiveProtein / activeDaysCount)
+        : 0;
+
       // 實際記錄日總攝取與該日數對應目標總額之差距
       const targetActiveTotal = targetCalories * activeDaysCount;
       const totalDiff = activeDaysCount > 0
@@ -72,6 +95,7 @@ export default function TrendPage() {
 
       return {
         avgCalories,
+        avgProtein,
         activeDaysCount,
         onTrackDaysCount,
         totalDiff,
@@ -104,6 +128,16 @@ export default function TrendPage() {
     [selectedDayEntries]
   );
 
+  // 選取日期的總蛋白質 (P2/P3 雙指標整合)
+  const selectedDayTotalProtein = useMemo(
+    function calculateDayTotalProtein() {
+      return selectedDayEntries.reduce(function sum(total, item) {
+        return total + (item.protein || 0);
+      }, 0);
+    },
+    [selectedDayEntries]
+  );
+
   // 選擇趨勢圖特定日期
   function handleSelectDate(dateStr: string) {
     setSelectedDate(dateStr);
@@ -131,62 +165,15 @@ export default function TrendPage() {
         backLabel="返回紀錄"
       />
 
-      {/* 3 欄極簡週統計指標：嚴格遵循 DESIGN.md 資訊減法，大數字 + 充足呼吸感 */}
-      <section className="grid grid-cols-3 gap-2.5 shrink-0">
-        {/* 指標 1：紀錄日平均 */}
-        <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <span className="text-2xs text-muted-foreground font-medium">日均攝取</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-xl font-semibold text-foreground font-mono tracking-tight">
-              {stats.activeDaysCount > 0 ? stats.avgCalories : "-"}
-            </span>
-            {stats.activeDaysCount > 0 && (
-              <span className="text-3xs text-muted-foreground font-mono">kcal</span>
-            )}
-          </div>
-        </div>
-
-        {/* 指標 2：達標表現 */}
-        <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <span className="text-2xs text-muted-foreground font-medium">達標天數</span>
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-xl font-semibold text-success font-mono tracking-tight">
-              {stats.activeDaysCount > 0 ? stats.onTrackDaysCount : "-"}
-            </span>
-            <span className="text-xs text-muted-foreground font-mono">
-              {stats.activeDaysCount > 0 ? `/${stats.activeDaysCount}` : ""}
-            </span>
-            {stats.activeDaysCount > 0 && (
-              <span className="text-3xs text-muted-foreground font-mono ml-0.5">天</span>
-            )}
-          </div>
-        </div>
-
-        {/* 指標 3：有效日差額 */}
-        <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-          <span className="text-2xs text-muted-foreground font-medium">累積差額</span>
-          <div className="flex items-baseline gap-1">
-            <span
-              className={`text-xl font-semibold font-mono tracking-tight ${
-                stats.activeDaysCount === 0
-                  ? "text-muted-foreground"
-                  : stats.totalDiff > 0
-                  ? "text-danger"
-                  : "text-success"
-              }`}
-            >
-              {stats.activeDaysCount === 0
-                ? "-"
-                : stats.totalDiff > 0
-                ? `+${stats.totalDiff}`
-                : stats.totalDiff}
-            </span>
-            {stats.activeDaysCount > 0 && (
-              <span className="text-3xs text-muted-foreground font-mono">kcal</span>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* 近 7 日動態成果與體脂代謝激勵主卡片 (P3: 整合累計赤字、體脂推估、日均熱量/蛋白) */}
+      <TrendSummaryCard
+        activeDaysCount={stats.activeDaysCount}
+        totalDiff={stats.totalDiff}
+        avgCalories={stats.avgCalories}
+        onTrackDaysCount={stats.onTrackDaysCount}
+        avgProtein={stats.avgProtein}
+        targetProteinRange={targetProteinRange}
+      />
 
       {/* 核心趨勢長條圖卡片：純原生 SVG 幾何繪製 */}
       <section className="shrink-0">
@@ -200,27 +187,33 @@ export default function TrendPage() {
 
       {/* 當日飲食紀錄明細：彈性填充 flex-1，支援滾動 */}
       <section className="flex-1 bg-card border border-border rounded-xl p-3.5 flex flex-col min-h-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        {/* 明細標題與選取日總結 */}
+        {/* 明細標題與選取日總結 (去重標題、支援熱量與蛋白質雙指標合計) */}
         <div className="flex items-center justify-between pb-2 border-b border-border/70 mb-2">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-card-foreground">
-              {selectedDate === todayDate ? "今日明細" : `${selectedDate} 明細`}
+              {selectedDate === todayDate ? "今日飲食明細" : `${selectedDate} 飲食明細`}
             </span>
-            {selectedDate === todayDate && (
-              <span className="text-3xs bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
-                今日
-              </span>
-            )}
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-mono">
-            <span className="text-muted-foreground">合計:</span>
-            <span
-              className={`font-semibold ${
-                isSelectedDateOver ? "text-danger" : "text-foreground"
-              }`}
-            >
-              {selectedDayTotalCalories} kcal
-            </span>
+
+          <div className="flex items-center gap-2 text-xs font-mono">
+            <div className="flex items-center gap-1">
+              <span className="text-muted-foreground">合計:</span>
+              <span
+                className={`font-semibold ${
+                  isSelectedDateOver ? "text-danger" : "text-foreground"
+                }`}
+              >
+                {selectedDayTotalCalories} <span className="text-[10px] font-normal text-muted-foreground">kcal</span>
+              </span>
+            </div>
+            {selectedDayTotalProtein > 0 && (
+              <div className="flex items-center gap-1 border-l border-border/80 pl-2">
+                <span className="text-muted-foreground">P:</span>
+                <span className="font-semibold text-foreground">
+                  {selectedDayTotalProtein} <span className="text-[10px] font-normal text-muted-foreground">g</span>
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
