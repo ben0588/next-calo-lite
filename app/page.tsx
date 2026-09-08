@@ -222,7 +222,7 @@ export default function Home() {
         </div>
 
         {filteredEntries.length === 0 ? (
-          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)] h-full">
             <p className="text-sm font-medium text-card-foreground">
               該期間尚無飲食紀錄
             </p>
