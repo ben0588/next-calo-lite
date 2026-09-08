@@ -5,12 +5,13 @@ import { CaloEntry } from "@/components/providers/calo-provider";
 
 interface QuickChipsProps {
   entries: CaloEntry[];
-  onSelect: (name: string, calories: number) => void;
+  onSelect: (name: string, calories: number, protein?: number) => void;
 }
 
 interface FrequentFood {
   name: string;
   calories: number;
+  protein?: number;
   count: number;
   lastRecordedAt: number;
 }
@@ -35,16 +36,18 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
 
         if (existing) {
           existing.count += 1;
-          // 若同一食物在歷史上有不同數值，以最近一次記錄的熱量與顯示名稱為準
+          // 若同一食物在歷史上有不同數值，以最近一次記錄的熱量、蛋白質與顯示名稱為準
           if (entry.createdAt > existing.lastRecordedAt) {
             existing.name = trimmedName;
             existing.calories = entry.calories;
+            existing.protein = entry.protein;
             existing.lastRecordedAt = entry.createdAt;
           }
         } else {
           foodMap.set(normalizedKey, {
             name: trimmedName,
             calories: entry.calories,
+            protein: entry.protein,
             count: 1,
             lastRecordedAt: entry.createdAt,
           });
@@ -82,7 +85,7 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
               key={food.name}
               type="button"
               onClick={function handleClick() {
-                onSelect(food.name, food.calories);
+                onSelect(food.name, food.calories, food.protein);
               }}
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium bg-muted/40 text-card-foreground border border-border hover:bg-muted active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-2xs"
             >

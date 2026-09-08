@@ -7,11 +7,19 @@ import { TrendingUp } from "lucide-react";
 interface CalorieProgressProps {
   currentCalories: number;
   targetCalories: number;
+  currentProtein?: number;
+  targetProteinRange?: { min: number; max: number } | null;
   onUpdateTarget: (newTarget: number) => void;
 }
 
 export function CalorieProgress(props: CalorieProgressProps) {
-  const { currentCalories, targetCalories, onUpdateTarget } = props;
+  const {
+    currentCalories,
+    targetCalories,
+    currentProtein = 0,
+    targetProteinRange,
+    onUpdateTarget,
+  } = props;
 
   // 目標熱量行內編輯開關與輸入緩衝值
   const [isEditing, setIsEditing] = useState(false);
@@ -173,6 +181,19 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </button>
           )}
         </div>
+      </div>
+
+      {/* 蛋白質簡潔指標列 (P2 雙指標聯動展示) */}
+      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs">
+        <div className="flex items-center gap-1.5">
+          <span className="text-muted-foreground">今日蛋白</span>
+          <span className="font-semibold text-foreground">{currentProtein} g</span>
+        </div>
+        {targetProteinRange && targetProteinRange.min > 0 ? (
+          <span className="text-[11px] text-muted-foreground">
+            建議 {targetProteinRange.min}~{targetProteinRange.max} g
+          </span>
+        ) : null}
       </div>
     </section>
   );

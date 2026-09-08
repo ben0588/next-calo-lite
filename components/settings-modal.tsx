@@ -108,12 +108,16 @@ export function SettingsModal(props: SettingsModalProps) {
             typeof item.calories === "number" &&
             typeof item.createdAt === "number"
           ) {
-            validEntries.push({
+            const validEntry: CaloEntry = {
               id: item.id,
               name: item.name,
               calories: item.calories,
               createdAt: item.createdAt,
-            });
+            };
+            if (typeof item.protein === "number" && !isNaN(item.protein) && item.protein >= 0) {
+              validEntry.protein = item.protein;
+            }
+            validEntries.push(validEntry);
           }
         }
 

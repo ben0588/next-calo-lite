@@ -8,6 +8,7 @@ export interface CaloEntry {
   id: string;
   name: string;
   calories: number;
+  protein?: number;
   createdAt: number;
 }
 
@@ -24,7 +25,12 @@ interface CaloContextValue {
   targetCalories: number;
   userProfile: UserProfile | null;
   hasMounted: boolean;
-  addEntry: (name: string, calories: number, recordTimestamp?: number) => Promise<void>;
+  addEntry: (
+    name: string,
+    calories: number,
+    protein?: number,
+    recordTimestamp?: number
+  ) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
   saveUserProfile: (profile: UserProfile) => Promise<void>;
@@ -200,12 +206,18 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 新增飲食紀錄
-  async function addEntry(name: string, calories: number, recordTimestamp?: number) {
+  // 新增飲食紀錄（支援選填蛋白質）
+  async function addEntry(
+    name: string,
+    calories: number,
+    protein?: number,
+    recordTimestamp?: number
+  ) {
     const newEntry: CaloEntry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name,
       calories,
+      ...(typeof protein === "number" && !isNaN(protein) && protein > 0 ? { protein } : {}),
       createdAt: recordTimestamp || Date.now(),
     };
 

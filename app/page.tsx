@@ -6,14 +6,16 @@ import { CalorieProgress } from "@/components/calorie-progress";
 import { DateNavigator } from "@/components/date-navigator";
 import { DateRange } from "@/hooks/useFlatpickr";
 import { QuickChips } from "@/components/quick-chips";
+import { calculateProteinRange } from "@/lib/tdee";
 import "flatpickr/dist/flatpickr.min.css";
 
 interface CaloFormData {
   name: string;
   calories: string;
+  protein: string;
 }
 
-const INITIAL_FORM_DATA: CaloFormData = { name: "", calories: "" };
+const INITIAL_FORM_DATA: CaloFormData = { name: "", calories: "", protein: "" };
 
 // 取得今日日期字串 (YYYY-MM-DD)
 function getTodayDateString(): string {
@@ -46,6 +48,7 @@ export default function Home() {
   const {
     entries,
     targetCalories,
+    userProfile,
     hasMounted,
     addEntry,
     deleteEntry,
@@ -73,6 +76,19 @@ export default function Home() {
   }
   const totalCalories = calculateTotalCalories();
 
+  // 累加所選區間的總蛋白質攝取量 (P2)
+  function calculateTotalProtein(): number {
+    return filteredEntries.reduce(function sum(total, item) {
+      return total + (item.protein || 0);
+    }, 0);
+  }
+  const totalProtein = calculateTotalProtein();
+
+  // 根據使用者個人資料計算建議蛋白質範圍
+  const targetProteinRange = userProfile
+    ? calculateProteinRange(userProfile.weight, userProfile.activityLevel)
+    : null;
+
   // 通用輸入框處理
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
@@ -81,11 +97,23 @@ export default function Home() {
     });
   }
 
-  // 點擊快捷標籤自動填入表單
-  function handleQuickSelect(name: string, calories: number) {
+  // 食物名稱按下 Enter 自動將焦點移至熱量輸入框 (維持 3 秒速記流暢度)
+  function handleNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
+      if (caloriesInput) {
+        caloriesInput.focus();
+      }
+    }
+  }
+
+  // 點擊快捷標籤自動填入表單 (若曾記錄過蛋白質亦智慧帶入)
+  function handleQuickSelect(name: string, calories: number, protein?: number) {
     setFormData({
       name,
       calories: calories.toString(),
+      protein: protein && protein > 0 ? protein.toString() : "",
     });
   }
 
@@ -95,6 +123,11 @@ export default function Home() {
 
     const trimmedName = formData.name.trim();
     const parsedCalories = parseInt(formData.calories, 10);
+    const parsedProtein = formData.protein.trim() ? parseFloat(formData.protein) : undefined;
+    const validProtein =
+      parsedProtein !== undefined && !isNaN(parsedProtein) && parsedProtein >= 0
+        ? Math.round(parsedProtein)
+        : undefined;
 
     if (!trimmedName || isNaN(parsedCalories) || parsedCalories <= 0) {
       return;
@@ -111,7 +144,7 @@ export default function Home() {
       recordTime = targetDate.getTime();
     }
 
-    await addEntry(trimmedName, parsedCalories, recordTime);
+    await addEntry(trimmedName, parsedCalories, validProtein, recordTime);
     setFormData(INITIAL_FORM_DATA);
     setIsSubmitting(false);
   }
@@ -147,16 +180,18 @@ export default function Home() {
         />
       </div>
 
-      {/* 目標熱量可視化進度條 (P1 核心展示與微型目標設定，右上角支援切換至 7 日趨勢子頁面)：固定高度 shrink-0 */}
+      {/* 目標熱量可視化進度條 (P1 核心展示與 P2 蛋白質雙指標聯動)：固定高度 shrink-0 */}
       <div className="shrink-0">
         <CalorieProgress
           currentCalories={totalCalories}
           targetCalories={targetCalories}
+          currentProtein={totalProtein}
+          targetProteinRange={targetProteinRange}
           onUpdateTarget={updateTargetCalories}
         />
       </div>
 
-      {/* 食物與熱量輸入表單：固定高度 shrink-0 */}
+      {/* 食物與熱量/蛋白質輸入表單：對稱雙數值 + 全寬 CTA 佈局 */}
       <section className="shrink-0 bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
         <form onSubmit={handleAddEntry} className="flex flex-col gap-2.5">
           <div className="flex flex-col gap-1">
@@ -169,6 +204,7 @@ export default function Home() {
               type="text"
               value={formData.name}
               onChange={handleInputChange}
+              onKeyDown={handleNameKeyDown}
               placeholder="例如：茶葉蛋、拿鐵"
               required
               className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
@@ -178,24 +214,45 @@ export default function Home() {
           {/* 常用食物快捷標籤 (Quick Chips) */}
           <QuickChips entries={entries} onSelect={handleQuickSelect} />
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">
-              熱量 (kcal)
-            </label>
-            <input
-              id="food-calories"
-              name="calories"
-              type="number"
-              value={formData.calories}
-              onChange={handleInputChange}
-              placeholder="例如：150"
-              min="1"
-              step="1"
-              required
-              className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
-            />
+          {/* 第二排：熱量 (50%) + 蛋白質 (50%) 左右對稱並排 */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">
+                熱量 (kcal)
+              </label>
+              <input
+                id="food-calories"
+                name="calories"
+                type="number"
+                value={formData.calories}
+                onChange={handleInputChange}
+                placeholder="例如：150"
+                min="1"
+                step="1"
+                required
+                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="food-protein" className="text-xs font-medium text-muted-foreground">
+                蛋白質 (g) <span className="text-[10px] text-muted-foreground font-normal">(選填)</span>
+              </label>
+              <input
+                id="food-protein"
+                name="protein"
+                type="number"
+                value={formData.protein}
+                onChange={handleInputChange}
+                placeholder="例如：20"
+                min="0"
+                step="1"
+                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+              />
+            </div>
           </div>
 
+          {/* 第三排：全寬記錄按鈕 (單手大拇指盲按黃金熱區) */}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -249,9 +306,16 @@ export default function Home() {
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="font-semibold text-foreground text-sm">
-                      {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
-                    </span>
+                    <div className="flex flex-col items-end">
+                      <span className="font-semibold text-foreground text-sm leading-tight">
+                        {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
+                      </span>
+                      {typeof entry.protein === "number" && entry.protein > 0 ? (
+                        <span className="text-[11px] font-medium text-muted-foreground leading-tight">
+                          P: {entry.protein}g
+                        </span>
+                      ) : null}
+                    </div>
 
                     <button
                       type="button"
