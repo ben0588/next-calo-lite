@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { get, set } from "idb-keyval";
+import { UserProfile } from "@/lib/tdee";
 
 export interface CaloEntry {
   id: string;
@@ -15,22 +16,30 @@ interface BackupPayload {
   exportedAt: number;
   targetCalories: number;
   entries: CaloEntry[];
+  userProfile?: UserProfile;
 }
 
 interface CaloContextValue {
   entries: CaloEntry[];
   targetCalories: number;
+  userProfile: UserProfile | null;
   hasMounted: boolean;
   addEntry: (name: string, calories: number, recordTimestamp?: number) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
+  saveUserProfile: (profile: UserProfile) => Promise<void>;
   exportBackup: () => void;
-  restoreBackup: (importedEntries: CaloEntry[], importedTarget: number) => Promise<void>;
+  restoreBackup: (
+    importedEntries: CaloEntry[],
+    importedTarget: number,
+    importedProfile?: UserProfile | null
+  ) => Promise<void>;
 }
 
 const ALL_ENTRIES_KEY = "calo_lite_all_entries";
 const LEGACY_TODAY_KEY = "calo_lite_today_entries";
 const TARGET_STORAGE_KEY = "calo_lite_target_calories";
+const USER_PROFILE_KEY = "calo_lite_user_profile";
 const DEFAULT_TARGET_CALORIES = 2000;
 
 const CaloContext = createContext<CaloContextValue | null>(null);
@@ -38,18 +47,20 @@ const CaloContext = createContext<CaloContextValue | null>(null);
 export function CaloProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<CaloEntry[]>([]);
   const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
 
-    // 瀏覽器端非同步載入 IndexedDB 全量資料與目標設定
+    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定與個人身體參數
     async function loadData() {
       try {
-        const [savedAll, savedLegacy, savedTarget] = await Promise.all([
+        const [savedAll, savedLegacy, savedTarget, savedProfile] = await Promise.all([
           get<CaloEntry[]>(ALL_ENTRIES_KEY),
           get<CaloEntry[]>(LEGACY_TODAY_KEY),
           get<number>(TARGET_STORAGE_KEY),
+          get<UserProfile>(USER_PROFILE_KEY),
         ]);
 
         if (isCurrent) {
@@ -68,6 +79,35 @@ export function CaloProvider({ children }: { children: ReactNode }) {
           if (typeof savedTarget === "number" && savedTarget >= 500 && savedTarget <= 10000) {
             setTargetCalories(savedTarget);
           }
+
+          if (
+            savedProfile &&
+            typeof savedProfile === "object" &&
+            (savedProfile.gender === "male" || savedProfile.gender === "female") &&
+            typeof savedProfile.age === "number" &&
+            typeof savedProfile.height === "number" &&
+            typeof savedProfile.weight === "number" &&
+            typeof savedProfile.activityLevel === "number"
+          ) {
+            setUserProfile(savedProfile);
+          }
+        }
+        // 請求瀏覽器將儲存模式設為永久保留 (Persistent Storage)
+        // 防範機制說明：
+        // 現代行動瀏覽器（特別是 iOS Safari / WebKit 與 Android Chrome）預設將網站 IndexedDB 視為「最佳努力 (Best-Effort)」儲存。
+        // 當使用者裝置磁碟空間吃緊（如剩餘空間不足）、或依據 Safari ITP 規則時，瀏覽器可能會在背景自動執行 Storage Eviction（自動清除網站暫存）。
+        // 透過呼叫 navigator.storage.persist()，可請求瀏覽器將儲存模式提升為 Persistent，
+        // 確保只要使用者不主動在瀏覽器設定中清除該站紀錄，IndexedDB 飲食紀錄絕不會因系統磁碟空間吃緊而遭到無預警抹除。
+        if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) {
+          navigator.storage.persisted().then((persisted) => {
+            if (!persisted) {
+              navigator.storage.persist().catch((err) => {
+                console.warn("申請 Persistent Storage 失敗或遭拒絕:", err);
+              });
+            }
+          }).catch((err) => {
+            console.warn("檢查 Persistent Storage 狀態失敗:", err);
+          });
         }
       } catch (error) {
         console.error("載入 IndexedDB 失敗", error);
@@ -204,6 +244,16 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // 儲存個人身體試算參數
+  async function saveUserProfile(profile: UserProfile) {
+    setUserProfile(profile);
+    try {
+      await set(USER_PROFILE_KEY, profile);
+    } catch (error) {
+      console.error("儲存個人身體參數失敗", error);
+    }
+  }
+
   // 一鍵匯出備份 JSON 檔案
   function exportBackup() {
     const payload: BackupPayload = {
@@ -211,6 +261,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       exportedAt: Date.now(),
       targetCalories,
       entries,
+      userProfile: userProfile || undefined,
     };
 
     const dataString = JSON.stringify(payload, null, 2);
@@ -228,16 +279,27 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(url);
   }
 
-  // 一鍵還原備份資料
-  async function restoreBackup(importedEntries: CaloEntry[], importedTarget: number) {
+  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile 之情況）
+  async function restoreBackup(
+    importedEntries: CaloEntry[],
+    importedTarget: number,
+    importedProfile?: UserProfile | null
+  ) {
     setEntries(importedEntries);
     setTargetCalories(importedTarget);
+    if (importedProfile) {
+      setUserProfile(importedProfile);
+    }
 
     try {
-      await Promise.all([
+      const promises: Promise<void>[] = [
         set(ALL_ENTRIES_KEY, importedEntries),
         set(TARGET_STORAGE_KEY, importedTarget),
-      ]);
+      ];
+      if (importedProfile) {
+        promises.push(set(USER_PROFILE_KEY, importedProfile));
+      }
+      await Promise.all(promises);
     } catch (error) {
       console.error("還原寫入 IndexedDB 失敗", error);
     }
@@ -246,10 +308,12 @@ export function CaloProvider({ children }: { children: ReactNode }) {
   const value: CaloContextValue = {
     entries,
     targetCalories,
+    userProfile,
     hasMounted,
     addEntry,
     deleteEntry,
     updateTargetCalories,
+    saveUserProfile,
     exportBackup,
     restoreBackup,
   };
