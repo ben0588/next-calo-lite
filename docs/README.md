@@ -13,7 +13,7 @@
 | **[`docs/DESIGN.md`](DESIGN.md)** | **Cal.com 現代 SaaS 介面設計規範**<br>定義全站排印 (Typography)、設計 Token、色彩階層、圓角節奏與微互動觸感。 | 調整 UI 元件、新增視覺元素、檢查樣式一致性時。 |
 | **[`docs/AI_RULES.md`](AI_RULES.md)** | **AI 協作原則與高風險技術禁令**<br>明定單頁優先、零過度抽象、嚴禁引入 Redux/Zustand、嚴禁引入外部雲端資料庫等核心鐵律。 | AI 啟動開發、評估技術棧選型與客戶端邊界時。 |
 | **[`docs/MOBILE_BROWSER_QUIRKS.md`](MOBILE_BROWSER_QUIRKS.md)** | **行動端踩坑與排版防禦經驗庫**<br>記錄 iOS Safari / Chrome 虛擬鍵盤彈出收合破版、滾動位移、Safe Area 與持久儲存修復方案。 | 處理行動端鍵盤排版異常、排查 Safari 偶發破版時。 |
-| **[`docs/SYNC_PLANS.md`](SYNC_PLANS.md)** | **跨裝置同步方案評估書 (Cross-Device Sync Architecture)**<br>探討「個人同步金鑰 (Sync Passkey)」、「Google Drive」與「WebRTC」三大極簡同步架構與免會員系統技術細節。 | 評估多裝置資料漫遊、規劃雲端同步擴充時。 |
+| **[`docs/plans/`](plans/)** | **未來功能與架構演進規劃專區 (Future Plans)**<br>收納「方案 A 個人同步金鑰規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)」、「跨裝置同步架構評估書 (`SYNC_PLANS.md`)」與「身體指標追蹤規劃書 (`BODY_METRICS_TRACKING_PLAN.md`)」。 | 評估未來新功能架構、設定多裝置漫遊或身體數據擴充時。 |
 | **[`docs/execution-records/`](execution-records/)** | **歷史執行軌跡存檔與架構決策 (ADR)**<br>存放各階段執行脈絡與重大架構決策記錄（`decisions/`，如儲存策略、拒絕飲水功能決策）。 | 回溯過往重大決策推導脈絡、查閱技術定案理由時。 |
 
 ---
