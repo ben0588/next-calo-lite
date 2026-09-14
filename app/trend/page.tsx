@@ -23,7 +23,7 @@ function getTodayDateString(): string {
 
 export default function TrendPage() {
   const { entries, targetCalories, userProfile, hasMounted } = useCalo();
-  const todayDate = useMemo(getTodayDateString, []);
+  const todayDate = useMemo(() => getTodayDateString(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayDate);
 
   // 取得使用者身體參數之蛋白質建議範圍

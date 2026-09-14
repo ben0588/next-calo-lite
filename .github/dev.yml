@@ -1,0 +1,36 @@
+name: 🚀 Dev > Main CI # 開發環境
+
+on:
+  pull_request:
+    branches: [main] # 從 dev 新功能發 PR 到 main 時：只觸發 CI 測試把關
+  workflow_dispatch: # 支援手動觸發
+  
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true # 併發限制：當有新的 commit 進來，就取消正在跑的舊任務
+
+jobs:
+  ci-check:
+    name: 🛠️ Code Quality & Build
+    # 防呆：確保即使是手動觸發，也只能在 dev 分支上執行
+    if: github.base_ref == 'dev' || github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Code # 複製 github 專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node 20 # 安裝 Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm" # 自動快取 node_modules
+
+      - name: 📦 Clean Install Dependencies
+        run: npm ci # 確保 package-lock.json 一致性
+
+      - name: 🔍 Lint Check
+        run: npm run lint # 執行 ESLint 檢查潛在的邏輯錯誤 & Prettier 程式碼格式化設定
+
+      - name: 🏗️ Production Build # 打包專案測試
+        run: npm run build

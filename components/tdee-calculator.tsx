@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Calculator,
   Flame,
@@ -39,8 +39,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
     initialProfile?.activityLevel || 1.2
   );
 
-  // 同步來自 Provider 的 initialProfile
-  useEffect(() => {
+  // 同步來自 Provider 的 initialProfile（Render 階段比對並更新，消除 Effect Cascading Renders）
+  const [prevInitialProfile, setPrevInitialProfile] = useState<UserProfile | null>(initialProfile);
+  if (initialProfile !== prevInitialProfile) {
+    setPrevInitialProfile(initialProfile);
     if (initialProfile) {
       setGender(initialProfile.gender);
       setAge(initialProfile.age.toString());
@@ -48,7 +50,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
       setWeight(initialProfile.weight.toString());
       setActivityLevel(initialProfile.activityLevel);
     }
-  }, [initialProfile]);
+  }
 
   function handleGenderChange(nextGender: Gender) {
     setGender(nextGender);

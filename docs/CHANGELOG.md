@@ -156,6 +156,12 @@ graph TD
 - [x] **明定非目標防線 (Out of Scope)**：
   - 堅決不實作手機窄螢幕體驗極差之「月趨勢 30 日圖表」，零引入大型圖表庫，保持純 SVG/HTML 極簡體系。
 
+### 12. 程式碼品質與 React 19 Lint 規範修正 — ✅ 已完成
+- [x] **Trend 頁面 `useMemo` 行內表達式修復 (`app/trend/page.tsx`)**：
+  - 將傳入 `useMemo` 之靜態函式識別字重構為行內箭頭函式表達式，完全相容 React Compiler 與 `react-hooks/use-memo` 靜態檢驗。
+- [x] **TDEE 試算器狀態同步效能修復 (`components/tdee-calculator.tsx`)**：
+  - 徹底移除 `useEffect` 同步內部表單狀態之 Anti-pattern，轉採 React 官方推薦之 Render 階段比對更新模式（`Adjusting state during rendering`），徹底杜絕 Cascading Renders。
+
 ---
 
 ## 藍圖現況：雙階段全數交付完成 (Milestones Completed)
