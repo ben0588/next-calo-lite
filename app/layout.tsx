@@ -40,9 +40,9 @@ export const metadata: Metadata = {
   creator: "ben0588",
   // 當前模式：禁止搜尋引擎爬蟲索引
   robots: {
-    index: false,
-    follow: false,
-    nocache: true,
+      index: true, // false=禁止搜尋引擎索引
+      follow: true, // false=禁止搜尋引擎跟隨鏈接
+      nocache: false, // true=禁止搜尋引擎將此頁面存儲在其暫存中
   },
   openGraph: {
     title: "CaloLite 輕卡日記｜極簡每日飲食與熱量速記",
