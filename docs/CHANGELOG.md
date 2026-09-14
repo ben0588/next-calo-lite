@@ -162,6 +162,11 @@ graph TD
 - [x] **TDEE 試算器狀態同步效能修復 (`components/tdee-calculator.tsx`)**：
   - 徹底移除 `useEffect` 同步內部表單狀態之 Anti-pattern，轉採 React 官方推薦之 Render 階段比對更新模式（`Adjusting state during rendering`），徹底杜絕 Cascading Renders。
 
+### 13. 隱私權條款更新：Vercel Analytics 合規規範整合 — ✅ 已完成
+- [x] **隱私規範透明化 (`app/privacy/page.tsx`)**：
+  - 更新條款 2「匿名造訪人次統計」，完整列明 Vercel Web Analytics 4 大官方隱私原則（完全無第三方 Cookie、不記錄 IP/個人身份、24 小時自動捨棄、遵循歐盟 GDPR 標準）。
+  - 新增 `Vercel Analytics` 語意標籤與官方政策查閱外部連結 (`ExternalLink`)，維持 Cal.com 近單色 (Near-monochrome) 極簡設計風格。
+
 ---
 
 ## 藍圖現況：雙階段全數交付完成 (Milestones Completed)
@@ -169,3 +174,4 @@ graph TD
 - 🎉 **第一階段 (P0 ~ P2、PWA、Quick Chips、Micro Trend)**：全量驗收完成。
 - 🎉 **第二階段 (P1 TDEE 試算、P2 蛋白質速記、P3 近 7 日成果激勵)**：全量驗收完成。
 - 🛡️ **目前全站體系健全穩定，恪守 Local-First 與極簡速記之最高品質邊界。**
+
