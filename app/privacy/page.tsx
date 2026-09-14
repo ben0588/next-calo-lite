@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { createAlternates } from "@/lib/alternatesMetadata";
 
@@ -53,19 +53,56 @@ export default function PrivacyPage() {
           </p>
         </div>
 
-        {/* 條款 2：隱私友善之匿名統計 (對照 Vercel Web Analytics 規範) */}
-        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">
-              2
+        {/* 條款 2：隱私友善之匿名統計 (依據 Vercel Web Analytics 規範) */}
+        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">
+                2
+              </span>
+              <h3 className="text-xs font-semibold text-card-foreground">
+                匿名造訪人次統計 (Privacy-Friendly Analytics)
+              </h3>
+            </div>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">
+              Vercel Analytics
             </span>
-            <h3 className="text-xs font-semibold text-card-foreground">
-              隱私友善之匿名統計 (Privacy-Friendly Analytics)
-            </h3>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed pl-7">
-            為了解訪客總覽次數與熱門功能以持續改善產品體驗，本站可能採用隱私友善的分析工具（如 Vercel Web Analytics）。此技術<strong>完全無 Cookie (Cookie-free)</strong>、不收集 IP 位址、不蒐集個人識別身分 (No PII)，符合歐盟 GDPR 隱私標準。您的具體飲食生活內容永遠保持 100% 私密，絕不包含在任何統計數據中。
-          </p>
+
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
+            <p>
+              為了瞭解網站的總造訪人數與瀏覽量，我們導入了 <strong>Vercel Web Analytics</strong>。依據官方隱私與合規設計：
+            </p>
+            <ul className="list-disc pl-4 space-y-1 text-foreground/80">
+              <li>
+                <strong className="text-foreground">完全無第三方 Cookie</strong>：僅依據請求特徵生成單向雜湊值 (Hash) 辨識流量。
+              </li>
+              <li>
+                <strong className="text-foreground">不記錄 IP 或個人身份</strong>：所有數據點皆為聚合統計，不與任何個人或 IP 關聯。
+              </li>
+              <li>
+                <strong className="text-foreground">24 小時自動捨棄</strong>：訪客工作階段最長僅暫存 24 小時即自動銷毀，不永久儲存。
+              </li>
+              <li>
+                <strong className="text-foreground">遵循國際隱私標準</strong>：嚴格符合 GDPR 等全球資料保護規範。
+              </li>
+            </ul>
+            <p className="text-3xs text-muted-foreground pt-0.5">
+              您的具體飲食生活與個人數值永遠保持 100% 本機私密，絕不包含在任何統計數據中。
+            </p>
+          </div>
+
+          <div className="pl-7 pt-2 border-t border-border/60">
+            <a
+              href="https://vercel.com/docs/analytics/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+            >
+              <span>查閱 Vercel 隱私權官方政策</span>
+              <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+            </a>
+          </div>
         </div>
 
         {/* 條款 3：完全掌控權 */}
