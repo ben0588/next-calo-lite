@@ -9,6 +9,8 @@ interface TrendSummaryCardProps {
   onTrackDaysCount: number;
   avgProtein?: number;
   targetProteinRange?: { min: number; max: number } | null;
+  periodTitle?: string;
+  mode?: "week" | "month" | "year";
 }
 
 export function TrendSummaryCard(props: TrendSummaryCardProps) {
@@ -19,18 +21,20 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
     onTrackDaysCount,
     avgProtein,
     targetProteinRange,
+    periodTitle = "當期動態成果",
+    mode = "week",
   } = props;
 
-  // 1. 冷啟動狀態：近 7 日無任何飲食紀錄 (0 天)
+  // 1. 冷啟動狀態：無任何飲食紀錄 (0 天)
   if (activeDaysCount === 0) {
     return (
       <section className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] shrink-0">
         <div className="flex items-center gap-1.5 text-foreground">
           <Info className="w-3.5 h-3.5 stroke-[1.8] text-muted-foreground" />
-          <h2 className="text-xs font-semibold">近 7 日動態成果</h2>
+          <h2 className="text-xs font-semibold">{periodTitle}</h2>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          尚無近 7 日飲食紀錄。請至首頁輸入飲食與熱量，記錄達標動態並解鎖體脂代謝推估！
+          此週期內尚無飲食紀錄。請至首頁記錄飲食與熱量，隨時掌握身體代謝走勢！
         </p>
       </section>
     );
@@ -44,7 +48,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 stroke-[1.8] text-primary" />
             <h2 className="text-xs font-semibold text-foreground">
-              近 7 日成效起步中
+              {periodTitle} (起步中)
             </h2>
           </div>
           <span className="text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono">
@@ -53,7 +57,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed">
-          起步節奏非常棒！持續記錄滿 3 天，即可解鎖「體脂代謝推估」與完整動態週總結。
+          起步節奏非常棒！持續記錄滿 3 天，即可解鎖「體脂代謝推估」與完整動態總結。
         </p>
 
         {/* 輕量 3 欄指標 (統一 2 行基線齊平) */}
@@ -114,7 +118,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
             <Flame className="w-3.5 h-3.5 stroke-[1.8] text-primary" />
           )}
           <h2 className="text-xs font-semibold text-foreground">
-            近 7 日動態成果
+            {periodTitle}
           </h2>
         </div>
 
@@ -177,9 +181,16 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
         </div>
 
         <div className="flex flex-col gap-0.5">
-          <span className="text-[11px] text-muted-foreground">達標天數</span>
+          <span className="text-[11px] text-muted-foreground">
+            {mode === "year" ? "年度達標率" : "達標天數"}
+          </span>
           <span className="font-semibold text-success font-mono">
-            {onTrackDaysCount}/{activeDaysCount} <span className="text-[10px] font-normal text-muted-foreground">天</span>
+            {onTrackDaysCount}/{activeDaysCount}{" "}
+            <span className="text-[10px] font-normal text-muted-foreground">
+              {mode === "year" && activeDaysCount > 0
+                ? `天 (${Math.round((onTrackDaysCount / activeDaysCount) * 100)}%)`
+                : "天"}
+            </span>
           </span>
         </div>
 

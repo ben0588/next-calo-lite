@@ -1,8 +1,9 @@
 # 多維度熱量趨勢規劃書 (週 / 月 / 年 Multi-Timeframe Trend Plan)
-> **狀態**：規劃中 (Draft)  
+> **狀態**：✅ 已驗收完成 (Completed)  
 > **建立日期**：2026-09-17  
+> **完成日期**：2026-09-17  
 > **適用專案**：CaloLite (Next.js 16 / React 19 / Tailwind 4)  
-> **設計規範遵循**：[`docs/DESIGN.md`](file:///c:/Users/user/Desktop/各式資料保存/個人筆記/功能作品區/next-calo-lite/docs/DESIGN.md) (Cal.com SaaS 設計系統)
+> **設計規範遵循**：[`docs/DESIGN.md`](../../DESIGN.md) (Cal.com SaaS 設計系統)
 
 ---
 

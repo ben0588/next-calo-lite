@@ -1,0 +1,77 @@
+# CaloLite (輕卡日記) - 產品演進藍圖與技術規範 (Product Roadmap)
+
+本文件定義 CaloLite 的核心交付邊界與階段演進藍圖。所有後續功能擴展與 AI 輔助開發，必須嚴格遵守以下路線圖矩陣與技術防線，嚴禁在現有階段未穩定前提前實作高階功能。
+
+> [!IMPORTANT]
+> **文件同步工作流**：
+> 當任何功能完成開發並通過驗收標準 (DoD) 後：
+> 1. 在本文件 (`docs/ROADMAP.md`) 勾選方格為 `[x]` 並更新矩陣狀態。
+> 2. **同步將詳細交付清單與架構調整記載至 [`docs/CHANGELOG.md`](CHANGELOG.md)**，維持產品發布歷史足跡的完整性。
+> 3. 規劃書生命週期依序歸檔於 `docs/plans/` 之 `completed/`、`future/` 與 `history/`。
+
+---
+
+## 🎯 產品核心三原則 (Core Tenets)
+
+1. **極致 3 秒速記**：直覺雙欄輸入（食物名稱 + 熱量 kcal），點擊快捷標籤 1 秒帶入。
+2. **本機優先 (Local-First)**：所有紀錄預設保存於瀏覽器本機端（IndexedDB），離線可用、隱私自主、零伺服器依賴。
+3. **App-Shell 流暢手感**：視窗高度鎖定 100dvh，頂部導航與底部頁尾永遠穩固，清單獨立自適應滾動，杜絕畫面晃動。
+
+---
+
+## 🗺️ 產品演進總覽 (Milestone Matrix)
+
+| 階段 | 模組 / 功能 | 狀態 | 技術規劃與交付文件 |
+| :--- | :--- | :--- | :--- |
+| **第一階段** | **P0 生命線**：速記、今日清單、單筆刪除、IndexedDB<br>**P1 體驗核心**：每日總攝取、目標進度條<br>**P2 功能擴充**：歷史日期切換、一鍵 JSON 備份還原<br>**基礎建設**：100dvh App-Shell、Cal.com SaaS 美學、PWA 離線安裝、快捷標籤 (Quick Chips) | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
+| **第二階段** | **P1**：TDEE / BMR 科學試算小助手 (個人體態快取)<br>**P2**：蛋白質 (g) 可選填速記與雙指標聯動<br>**P3**：近 7 日熱量赤字與體脂代謝心理激勵 | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
+| **第三階段** | **多維度熱量趨勢 (週 / 月 / 年)**：<br>• Cal.com `nav-pill-group` 膠囊分頁與 36x36 圓形翻頁<br>• 月度 28~31 天連續條形圖 (週末淡槽、自適應排版)<br>• 年度 12 個月月均柱狀圖 (點擊下鑽月視圖)<br>• 四大指標卡隨選取時段動態聚合聯動 | ✅ **已驗收完成** | [`docs/plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md`](plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md) |
+| **第四階段 (近期)** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• 多裝置並存不互踢 (Stateless Cookie)<br>• 2 秒操作防抖合併與離場強制 Flush<br>• Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | 🚀 **待開發** | [`docs/plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
+| **未來探索** | **身體數據 (每日體重 / 腰圍) 追蹤計畫**：<br>• 每日限記 1 次體態指標<br>• SettingsModal 手風琴開關 (預設關閉零干擾)<br>• 體重平滑折線圖與 7 日均線 | 📝 **規劃備查** | [`docs/plans/future/BODY_METRICS_TRACKING_PLAN.md`](plans/future/BODY_METRICS_TRACKING_PLAN.md) |
+| **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
+
+---
+
+## 🚀 進行中與已完成功能規格
+
+### 1. 多維度熱量趨勢 (週 / 月 / 年) — ✅ 已驗收完成
+
+- [x] **導航膠囊組**：嚴格遵循 `docs/DESIGN.md`，實作 `nav-pill-group`（`週` · `月` · `年`）與 36x36px 正圓翻頁按鈕。
+- [x] **月度連續條形圖 (MonthlyBarChart)**：自適應排布單月 28~31 根每日細柱（5~7px），帶週末淡灰背景槽與達標/超標色階。
+- [x] **年度月均柱狀圖 (YearlyBarChart)**：繪製 12 個月份的月均熱量柱，當前月份黑底高亮。
+- [x] **雙向下鑽 (Drill-down)**：
+  - 在年視圖點選月份 $\rightarrow$ 直達該月份之「月視圖」。
+  - 在月視圖點選日期 $\rightarrow$ 錨定該日，下方飲食明細清單即時切換。
+- [x] **動態指標卡聯動**：日均熱量、總赤字/盈餘、蛋白質與達標率隨選取維度動態聚合；年視圖自動呈現年度達標百分比。
+
+---
+
+### 2. 第三方社交登入與雲端同步 (方案 B) — 🚀 待開發
+
+* **規劃書**：[`docs/plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md)
+* **核心防線**：
+  - 零會員關聯表（Zero-RDBMS）：以 `calo:sync:user:{provider}_{uid}` 為唯一 Key，直接存放 `lz-string` 高壓縮 Base64 Payload。
+  - 長效免登入體驗：JWT Rolling Session 設定 365 天有效期，每天使用自動順延。
+  - 多裝置並存：電腦與手機各自持有獨立 Token，絕不互踢。
+  - 操作防抖合併：打字零請求；明確操作後 2 秒防抖送出；切回桌面即時 Flush。
+  - 資料自主權：點擊「永久刪除雲端資料」時銷毀 Upstash Key 並登出，本機 IndexedDB 紀錄安然保留，退回純離線單機模式。
+
+---
+
+## 🚫 非目標與邊界守則 (Out of Scope / Non-Goals)
+
+為防止專案再次落入過度工程陷阱，以下功能目前**堅決不予實作**：
+* ❌ **每日飲水追蹤打卡**：高頻計數器機制會破壞飲食速記心智模型與 100dvh 排版。
+* ❌ **自建 Email + 密碼帳號體系**：杜絕維護雜湊密碼庫、防撞庫與「忘記密碼發信鏈路」的資安與維護負擔。
+* ❌ **碳水 / 脂肪 / 微量元素拆解**：維持熱量與蛋白質雙指標，避免回到臃腫記帳地獄。
+* ❌ **傳統 SQL 關聯資料庫**：禁止引入 PostgreSQL、Prisma、Supabase 等重型關聯庫，堅守 Serverless Redis 極致輕量。
+
+---
+
+## 🌐 上線與 SEO 備忘 (SEO & Analytics)
+
+1. **Google Search Console (GSC)**：
+   - 上線前前往 `app/robots.ts` 切換為 `allow: "/"`，並將 `app/layout.tsx` 的 `robots` 設為 `index: true, follow: true`。
+   - 解除 `app/privacy/page.tsx` 第 4 條之診斷條款註解。
+2. **Vercel Web Analytics**：
+   - 開箱即用，已於 `package.json` 引入 `@vercel/analytics`，完全相容無 Cookie 匿名統計規範。
