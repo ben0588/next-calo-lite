@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 import { CaloEntry } from "@/components/providers/calo-provider";
 
 interface MicroTrendProps {
@@ -8,6 +8,7 @@ interface MicroTrendProps {
   targetCalories: number;
   selectedDate: string; // YYYY-MM-DD
   onSelectDate: (date: string) => void;
+  anchorDate?: Date;    // 翻頁週期基準日 (預設為今日)
 }
 
 interface DayTrendData {
@@ -34,7 +35,8 @@ function formatTimestampToDate(timestamp: number): string {
 }
 
 export function MicroTrend(props: MicroTrendProps) {
-  const { entries, targetCalories, selectedDate, onSelectDate } = props;
+  const { entries, targetCalories, selectedDate, onSelectDate, anchorDate } = props;
+  const [todayStr] = useState(() => formatTimestampToDate(Date.now()));
 
   // SVG 畫布座標規格（嚴格遵循 DESIGN.md 幾何比例）
   const SVG_WIDTH = 320;
@@ -48,7 +50,7 @@ export function MicroTrend(props: MicroTrendProps) {
   // 動態計算近 7 日每日熱量累計與精確 SVG 幾何座標
   const { trendDays, targetY, safeTarget } = useMemo(
     function calculateTrendData() {
-      const now = new Date();
+      const base = anchorDate ? new Date(anchorDate) : new Date();
       const caloriesByDate = new Map<string, number>();
 
       for (const entry of entries) {
@@ -60,8 +62,8 @@ export function MicroTrend(props: MicroTrendProps) {
       const rawDays: { dateStr: string; d: Date; isToday: boolean }[] = [];
 
       for (let i = 6; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
+        const d = new Date(base);
+        d.setDate(base.getDate() - i);
 
         const year = d.getFullYear();
         const month = (d.getMonth() + 1).toString().padStart(2, "0");
@@ -70,7 +72,7 @@ export function MicroTrend(props: MicroTrendProps) {
 
         const cals = caloriesByDate.get(dateStr) || 0;
         recentCaloriesList.push(cals);
-        rawDays.push({ dateStr, d, isToday: i === 0 });
+        rawDays.push({ dateStr, d, isToday: dateStr === todayStr });
       }
 
       // 動態上限公式：滿刻度對齊最高日或目標加成
@@ -120,7 +122,7 @@ export function MicroTrend(props: MicroTrendProps) {
         safeTarget: safeTargetVal,
       };
     },
-    [entries, targetCalories, selectedDate, MAX_BAR_HEIGHT, BOTTOM_BASELINE]
+    [entries, targetCalories, selectedDate, anchorDate, todayStr, MAX_BAR_HEIGHT, BOTTOM_BASELINE]
   );
 
   return (

@@ -10,6 +10,7 @@
 graph TD
     A[CaloLite 產品演進] --> B[第一階段: 基礎與核心體驗]
     A --> C[第二階段: 科學試算與營養速記]
+    A --> D[第三階段: 多維度宏觀趨勢分析]
 
     B --> B1[P0 生命線: 速記與本機存儲]
     B --> B2[P1 體驗核心: 進度條與目標設定]
@@ -21,7 +22,12 @@ graph TD
 
     C --> C1[P1: TDEE / BMR 科學試算助手]
     C --> C2[P2: 蛋白質可選填速記與雙指標聯動]
-    C --> C3[P3: 7 日熱量赤字與成果心理激勵 (即將啟動)]
+    C --> C3[P3: 7 日熱量赤字與成果心理激勵]
+
+    D --> D1[週/月/年 Cal.com nav-pill-group 膠囊導航]
+    D --> D2[月度 28~31 天自適應條形圖 (週末淡槽/每5日刻度)]
+    D --> D3[年度 12 個月月均柱狀圖 (點選下鑽月視圖)]
+    D --> D4[四大成果指標卡動態聚合聯動]
 ```
 
 ---
@@ -169,9 +175,35 @@ graph TD
 
 ---
 
-## 藍圖現況：雙階段全數交付完成 (Milestones Completed)
+### 14. 多維度熱量趨勢（週 / 月 / 年）與雙向下鑽 (Drill-down) — ✅ 已完成交付
+- [x] **Cal.com 經典 `nav-pill-group` 膠囊導航 (`components/trend/trend-nav-pills.tsx`)**：
+  - 實作 `{rounded.pill}` (9999px) 膠囊切換器：`週趨勢 (7D)` · `月趨勢 (Month)` · `年趨勢 (Year)`。
+  - 右側配置 36x36px 正圓翻頁箭頭按鈕（`button-icon-circular`），具備 `active:scale-95` 微縮放動畫與最新週期邊界禁用保護。
+  - 提供「回到當期 (Today)」快速重置按鈕。
+- [x] **月度連續條形圖 (`components/trend/monthly-bar-chart.tsx`)**：
+  - 純原生 SVG 自適應排布當月 28~31 根每日細柱（5~7px），整齊俐落。
+  - 繪製週末（週六/週日）淡灰色背景槽（`text-muted/15`），直觀感知工作日與休假日飲食作息差異。
+  - 具備目標虛線基準線、每 5 天刻度標籤與選取日黑底高亮。
+- [x] **年度月均熱量柱狀圖 (`components/trend/yearly-bar-chart.tsx`)**：
+  - 繪製 12 個月份的月均攝取熱量對比圖，當前月份黑底高亮。
+  - 柱頂標示月均數值，底部提示操作。
+- [x] **雙向下鑽互動機制 (Drill-down)**：
+  - 在年視圖點擊任一月份柱體 $\rightarrow$ 自動下鑽切換至該月份之「月視圖」。
+  - 在月視圖點擊任一天柱體 $\rightarrow$ 自動錨定該日，下方飲食明細清單即時響應切換。
+- [x] **動態統計成果指標卡聯動 (`components/trend-summary-card.tsx`)**：
+  - 日均熱量、總赤字/盈餘、日均蛋白質與達標率隨選取維度動態重新聚合。
+  - 年視圖動態展示「年度達標率」百分比（例如 `24/30 天 (80%)`）。
+- [x] **高擴展資料聚合演算法 (`lib/trend-aggregator.ts`)**：
+  - 抽離純數學計算函式：`aggregateWeeklyTrend`、`aggregateMonthlyTrend`、`aggregateYearlyTrend`。
+  - 完全相容 React 19 與 React Compiler 嚴格純淨性（Purity & Immutability）規範。
+
+---
+
+## 藍圖現況：三階段全數圓滿交付 (Milestones Completed)
 
 - 🎉 **第一階段 (P0 ~ P2、PWA、Quick Chips、Micro Trend)**：全量驗收完成。
 - 🎉 **第二階段 (P1 TDEE 試算、P2 蛋白質速記、P3 近 7 日成果激勵)**：全量驗收完成。
-- 🛡️ **目前全站體系健全穩定，恪守 Local-First 與極簡速記之最高品質邊界。**
+- 🎉 **第三階段 (週/月/年多維度趨勢分析、膠囊翻頁導航、雙向下鑽)**：全量驗收完成。
+- 🚀 **第四階段準備啟動**：方案 B 第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步。
+- 🛡️ **目前全站體系健全穩定，恪守 Local-First、Cal.com SaaS 美學與極簡速記之最高品質邊界。**
 

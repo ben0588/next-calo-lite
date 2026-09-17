@@ -36,12 +36,12 @@
 
 專案嚴格依循規格驅動開發，所有決策與設計原則均記錄於下列文件：
 
-- [docs/PRIORITY.md](docs/PRIORITY.md)：**功能優先級與範疇防線**（P0 生命線、P1 體驗核心、P2 功能擴充、P3 嚴禁實作規範）。
+- [docs/ROADMAP.md](docs/ROADMAP.md)：**產品路線圖與演進藍圖**（四階段開發里程碑、已完成功能矩陣、架構防線）。
 - [docs/DESIGN.md](docs/DESIGN.md)：**Cal.com 設計系統規格**（色盤、字體排印、圓角階梯、按鈕型態、陰影哲學）。
 - [docs/AI_RULES.md](docs/AI_RULES.md)：**AI 開發紅線與架構約束**（禁止 Redux/Zustand、禁止硬編碼顏色、全 `function` 宣告原則）。
-- [CHANGELOG.md](CHANGELOG.md)：**功能演進與目前就緒功能清單**（方便未來規劃新需求時作為邊界對照）。
-- [.kiro/steering/terminal-validation.md](.kiro/steering/terminal-validation.md)：**終端機驗證規範**（嚴禁 AI 主動代跑測試與建置指令，一律交由使用者手動執行）。
-- [AGENTS.md](AGENTS.md)：**AI 協作規範與決策工作流**（改碼前詢問授權、提供 2~3 方案評估）。
+- [docs/CHANGELOG.md](docs/CHANGELOG.md)：**功能演進與歷史版本交付日誌**（完整記錄已交付特性與架構細節）。
+- [docs/plans/](docs/plans/)：**架構規劃專區**（`completed/` 已完成、`future/` 待開發、`history/` 歷史封存）。
+- [AGENTS.md](AGENTS.md)：**AI 協作規範與決策工作流指南**（改碼前詢問授權、提供 2~3 方案評估）。
 
 ---
 
@@ -71,11 +71,19 @@ next-calo-lite/
 ├── docs/
 │   ├── AI_RULES.md                   # 程式碼風格與架構防線
 │   ├── DESIGN.md                     # Cal.com 設計系統色彩與尺寸規範
-│   └── PRIORITY.md                   # 產品優先級邊界矩陣
+│   ├── ROADMAP.md                    # 產品演進藍圖與里程碑防線
+│   ├── CHANGELOG.md                  # 功能演進與歷史版本交付日誌
+│   ├── README.md                     # 專案文件導航手冊
+│   └── plans/
+│       ├── completed/                # 已驗收完成之規劃書 (多維度趨勢分析)
+│       ├── future/                   # 待開發功能規劃書 (第三方同步、身體數據追蹤)
+│       └── history/                  # 歷史備選方案封存 (Passkey 金鑰配對、初版評估)
 ├── hooks/
-│   └── useFlatpickr.ts               # Flatpickr 自訂 Hook（封裝 range 模式、繁中語系、底部提示）
+│   ├── useFlatpickr.ts               # Flatpickr 自訂 Hook（封裝 range 模式、繁中語系）
+│   └── useTrendTimeframe.ts          # 趨勢時間跨度與前後週期翻頁狀態管理 Hook
+├── lib/
+│   └── trend-aggregator.ts           # 週/月/年數據聚合運算函式庫
 ├── AGENTS.md                         # AI 協作規範與決策工作流指南
-├── CHANGELOG.md                      # 現有就緒功能盤點日誌
 ├── package.json                      # 專案依賴與腳本設定
 └── README.md                         # 專案完整技術與架構手冊
 ```
