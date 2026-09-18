@@ -73,5 +73,6 @@
 1. **Google Search Console (GSC)**：
    - 上線前前往 `app/robots.ts` 切換為 `allow: "/"`，並將 `app/layout.tsx` 的 `robots` 設為 `index: true, follow: true`。
    - 解除 `app/privacy/page.tsx` 第 4 條之診斷條款註解。
+   - 建立 openGraph 社群分享展示圖 
 2. **Vercel Web Analytics**：
    - 開箱即用，已於 `package.json` 引入 `@vercel/analytics`，完全相容無 Cookie 匿名統計規範。
