@@ -230,23 +230,63 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
 
       {/* 2. 統一指標摘要列 (固定高度 h-5，嚴格防範切換時垂直抖動) */}
       <div className="flex items-center justify-between text-[11px] h-5 px-0.5">
-        {activeTab === "calories" && (
-          <>
-            <span className="font-semibold text-foreground">
-              當月每日攝取
-            </span>
-            {selectedBarInfo ? (
-              <div className="flex items-center gap-1 font-mono">
-                <span className="text-muted-foreground">{selectedBarInfo.dayNum} 日:</span>
-                <span className="font-semibold text-foreground">
-                  {selectedBarInfo.calories} <span className="font-normal text-muted-foreground">kcal</span>
+        {activeTab === "calories" && (() => {
+          // 方案 1：宏觀優先＋互動下挗
+          // 預設狀態：本月日均 + 達標天數（宏觀）
+          // 選取狀態：使用者主動點擊柱體後切換呈現選取日資訊（微觀）
+          const activedays = days.filter((d) => d.calories > 0);
+          const monthAvg = activedays.length > 0
+            ? Math.round(activedays.reduce((s, d) => s + d.calories, 0) / activedays.length)
+            : null;
+          const goalDays = days.filter((d) => d.calories > 0 && d.calories <= targetCalories).length;
+          const recordedDays = activedays.length;
+
+          if (selectedBarInfo && selectedBarInfo.calories > 0) {
+            // 選取狀態：語意明確的單日呈現
+            const dateObj = new Date(selectedBarInfo.dateStr + "T00:00:00");
+            const mLabel = dateObj.getMonth() + 1;
+            const dLabel = dateObj.getDate();
+            const deficit = targetCalories - selectedBarInfo.calories;
+            return (
+              <>
+                <span className="font-semibold text-foreground tabular-nums">
+                  選取 {mLabel}/{dLabel}
                 </span>
-              </div>
-            ) : (
-              <span className="text-muted-foreground">點選下方柱體看單日</span>
-            )}
-          </>
-        )}
+                <div className="flex items-center gap-1 font-mono tabular-nums">
+                  <span className={`font-semibold ${
+                    selectedBarInfo.calories <= targetCalories ? "text-foreground" : "text-danger"
+                  }`}>
+                    {selectedBarInfo.calories} kcal
+                  </span>
+                  {deficit !== 0 && (
+                    <span className={`${
+                      deficit > 0 ? "text-success" : "text-danger"
+                    } text-muted-foreground`}>
+                      ({deficit > 0 ? "-" : "+"}{Math.abs(deficit)})
+                    </span>
+                  )}
+                </div>
+              </>
+            );
+          }
+
+          // 預設狀態：宏觀月均 + 達標天數
+          return (
+            <>
+              <span className="font-semibold text-foreground">
+                {recordedDays > 0 ? "本月日均" : "本月尚無記錄"}
+              </span>
+              {monthAvg !== null ? (
+                <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                  <span className="font-semibold text-foreground">{monthAvg} kcal</span>
+                  <span className="text-muted-foreground">· 達標 {goalDays}/{recordedDays} 天</span>
+                </div>
+              ) : (
+                <span className="text-muted-foreground">點選柱體看單日</span>
+              )}
+            </>
+          );
+        })()}
 
         {activeTab === "weight" && (
           <>
