@@ -4,7 +4,6 @@ import { useState, useMemo } from "react";
 import { Calendar, ChevronRight, Scale, Ruler } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { MicroTrend } from "@/components/micro-trend";
-import { PageHeader } from "@/components/page-header";
 import { TrendSummaryCard } from "@/components/trend-summary-card";
 import { TrendNavPills } from "@/components/trend/trend-nav-pills";
 import { MonthlyBarChart } from "@/components/trend/monthly-bar-chart";
@@ -158,14 +157,24 @@ export default function TrendPage() {
 
   return (
     <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
-      {/* 頂部通用返回導覽列 */}
-      <PageHeader backHref="/" backLabel="返回紀錄" />
-
-      {/* 導航膠囊切換與前後週期翻頁 (Cal.com nav-pill-group，年模式支援年份下拉選單) */}
+      {/* 頂部極簡導覽列：左側返回 + 右側週月年切換膠囊 */}
       <TrendNavPills
         mode={mode}
         onModeChange={setMode}
+        backHref="/"
+        backLabel="返回紀錄"
+      />
+
+      {/* 動態成果主卡片 (頂部直接內嵌週期翻頁與年份下拉，解決日期重複問題) */}
+      <TrendSummaryCard
+        activeDaysCount={currentStats.activeDaysCount}
+        totalDiff={currentStats.totalDiff}
+        avgCalories={currentStats.avgCalories}
+        onTrackDaysCount={currentStats.onTrackDaysCount}
+        avgProtein={currentStats.avgProtein}
+        targetProteinRange={targetProteinRange}
         periodTitle={periodTitle}
+        mode={mode}
         isLatestPeriod={isLatestPeriod}
         onPrev={handlePrev}
         onNext={handleNext}
@@ -175,20 +184,8 @@ export default function TrendPage() {
         currentYear={currentYear}
       />
 
-      {/* 動態成果與體脂代謝主卡片 (隨週/月/年動態計算日均熱量、總赤字與達標率) */}
-      <TrendSummaryCard
-        activeDaysCount={currentStats.activeDaysCount}
-        totalDiff={currentStats.totalDiff}
-        avgCalories={currentStats.avgCalories}
-        onTrackDaysCount={currentStats.onTrackDaysCount}
-        avgProtein={currentStats.avgProtein}
-        targetProteinRange={targetProteinRange}
-        periodTitle={`${currentStats.periodLabel} 動態成果`}
-        mode={mode}
-      />
-
-      {/* 核心圖表區域：依模式動態渲染週 (MicroTrend)、月 (MonthlyBarChart)、年 (YearlyBarChart) */}
-      <section className="shrink-0">
+      {/* 核心圖表區域：依模式動態渲染週 (MicroTrend)、月 (MonthlyBarChart)、年 (YearlyBarChart)，固定等高 268px 防抖 */}
+      <section className="shrink-0 h-[268px]">
         {mode === "week" && (
           <MicroTrend
             entries={entries}
@@ -244,15 +241,35 @@ export default function TrendPage() {
         ) : (
           /* 週與月視圖下的選取日餐點明細清單 */
           <>
-            {/* 明細標題與選取日總結 */}
-            <div className="flex items-center justify-between pb-2 border-b border-border/70 mb-2">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-card-foreground">
+            {/* 明細標題與選取日總結（內嵌體態 Badge，消除獨立橫列以最大化食物清單高度） */}
+            <div className="flex items-center justify-between pb-2 border-b border-border/70 mb-2 gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span className="text-xs font-semibold text-card-foreground shrink-0">
                   {selectedDate === todayDate ? "今日飲食明細" : `${selectedDate} 飲食明細`}
                 </span>
+
+                {/* 當日身體指標微型標籤 (若當日有記錄體重或腰圍) */}
+                {selectedDayMetric && (typeof selectedDayMetric.weightKg === "number" || typeof selectedDayMetric.waistCm === "number") && (
+                  <div className="inline-flex items-center gap-1 shrink-0">
+                    {typeof selectedDayMetric.weightKg === "number" && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-muted rounded-full text-[10px] text-foreground font-medium border border-border/70">
+                        <Scale className="w-2.5 h-2.5 text-muted-foreground stroke-[1.8]" />
+                        <span>{selectedDayMetric.weightKg}</span>
+                        <span className="text-[9px] text-muted-foreground">kg</span>
+                      </span>
+                    )}
+                    {typeof selectedDayMetric.waistCm === "number" && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-muted rounded-full text-[10px] text-foreground font-medium border border-border/70">
+                        <Ruler className="w-2.5 h-2.5 text-muted-foreground stroke-[1.8]" />
+                        <span>{selectedDayMetric.waistCm}</span>
+                        <span className="text-[9px] text-muted-foreground">cm</span>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-mono">
+              <div className="flex items-center gap-2 text-xs font-mono shrink-0">
                 <div className="flex items-center gap-1">
                   <span className="text-muted-foreground">合計:</span>
                   <span
@@ -273,31 +290,6 @@ export default function TrendPage() {
                 )}
               </div>
             </div>
-
-            {/* 當日身體指標膠囊（若當日有記錄體重或腰圍） */}
-            {selectedDayMetric && (typeof selectedDayMetric.weightKg === "number" || typeof selectedDayMetric.waistCm === "number") && (
-              <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-border/40">
-                {typeof selectedDayMetric.weightKg === "number" && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-muted rounded-full text-[11px] text-foreground font-medium border border-border/70">
-                    <Scale className="w-3 h-3 text-muted-foreground stroke-[1.8]" />
-                    <span>{selectedDayMetric.weightKg}</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">kg</span>
-                  </span>
-                )}
-                {typeof selectedDayMetric.waistCm === "number" && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-muted rounded-full text-[11px] text-foreground font-medium border border-border/70">
-                    <Ruler className="w-3 h-3 text-muted-foreground stroke-[1.8]" />
-                    <span>{selectedDayMetric.waistCm}</span>
-                    <span className="text-[10px] text-muted-foreground font-normal">cm</span>
-                  </span>
-                )}
-                {selectedDayMetric.note && (
-                  <span className="text-[11px] text-muted-foreground italic">
-                    {selectedDayMetric.note}
-                  </span>
-                )}
-              </div>
-            )}
 
             {/* 明細列表內容 (可滾動) */}
             <div className="flex-1 overflow-y-auto no-scrollbar min-h-0">

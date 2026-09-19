@@ -146,10 +146,14 @@ export function MicroTrend(props: MicroTrendProps) {
     [entries, targetCalories, selectedDate, anchorDate, todayStr, MAX_BAR_HEIGHT, BOTTOM_BASELINE]
   );
 
+  const selectedDay = useMemo(() => {
+    return trendDays.find((d) => d.isSelected);
+  }, [trendDays]);
+
   return (
-    <div className="flex flex-col w-full bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      {/* 1. 頂部標題與 Nav-pill-group 膠囊切換列 */}
-      <div className="flex items-center justify-between mb-3 px-1">
+    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-[268px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
+      {/* 1. 頂部標題與 Nav-pill-group 膠囊切換列 (加入 mb-2 徹底消除與下方摘要列沾黏) */}
+      <div className="flex items-center justify-between h-7 mb-2">
         {hasMultipleTabs ? (
           <div className="inline-flex p-0.5 bg-muted rounded-full border border-border/60">
             <button
@@ -157,7 +161,7 @@ export function MicroTrend(props: MicroTrendProps) {
               onClick={function selectCaloriesTab() {
                 setActiveTab("calories");
               }}
-              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 ${
+              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
                 activeTab === "calories"
                   ? "bg-card text-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
@@ -172,7 +176,7 @@ export function MicroTrend(props: MicroTrendProps) {
                 onClick={function selectWeightTab() {
                   setActiveTab("weight");
                 }}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 ${
+                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
                   activeTab === "weight"
                     ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -188,7 +192,7 @@ export function MicroTrend(props: MicroTrendProps) {
                 onClick={function selectWaistTab() {
                   setActiveTab("waist");
                 }}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 ${
+                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
                   activeTab === "waist"
                     ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -199,121 +203,126 @@ export function MicroTrend(props: MicroTrendProps) {
             )}
           </div>
         ) : (
-          <h3 className="text-xs font-semibold text-foreground tracking-tight">
-            7 日熱量趨勢
-          </h3>
+          <span className="text-xs font-semibold text-foreground">7 日飲食節奏</span>
         )}
 
-        {/* 若僅有單一熱量 Tab，右側直接顯示目標 */}
-        {!hasMultipleTabs && (
+        {/* 右側目標提示 */}
+        {activeTab === "calories" && (
           <span className="text-[11px] font-mono text-muted-foreground">
             目標 {safeTarget} kcal
           </span>
         )}
       </div>
 
-      {/* 2. 多 Tab 時統一指標摘要列 (高度完全固定為 h-5，嚴防切換時垂直跳動) */}
-      {hasMultipleTabs && (
-        <div className="flex items-center justify-between mb-2 px-1 text-[11px] h-5">
-          {activeTab === "calories" && (
-            <>
-              <span className="text-xs font-semibold text-foreground tracking-tight">
-                7 日熱量赤字
-              </span>
-              <span className="font-mono text-muted-foreground">
-                目標 {safeTarget} kcal
-              </span>
-            </>
-          )}
-
-          {activeTab === "weight" && (
-            <>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground tracking-tight">
-                  7 日體重趨勢
+      {/* 2. 統一指標摘要列 (固定高度 h-5，嚴防切換時垂直跳動) */}
+      <div className="flex items-center justify-between text-[11px] h-5 px-0.5">
+        {activeTab === "calories" && (
+          <>
+            <span className="font-semibold text-foreground tracking-tight">
+              7 日每日攝取
+            </span>
+            {selectedDay ? (
+              <div className="flex items-center gap-1 font-mono">
+                <span className="text-muted-foreground">{selectedDay.dayLabel} ({selectedDay.monthDay}):</span>
+                <span className="font-semibold text-foreground">
+                  {selectedDay.calories > 0 ? selectedDay.calories : 0}{" "}
+                  <span className="font-normal text-muted-foreground">kcal</span>
                 </span>
-                {weightTrend.stats.weeklyChange !== undefined && (
-                  <span
-                    className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
-                      weightTrend.stats.weeklyChange < 0
-                        ? "bg-muted text-success font-semibold"
-                        : weightTrend.stats.weeklyChange > 0
-                        ? "bg-muted text-foreground"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {weightTrend.stats.weeklyChange < 0
-                      ? `↓ ${Math.abs(weightTrend.stats.weeklyChange)} kg`
+              </div>
+            ) : (
+              <span className="text-muted-foreground">點選下方柱體看單日</span>
+            )}
+          </>
+        )}
+
+        {activeTab === "weight" && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground tracking-tight">
+                7 日體重趨勢
+              </span>
+              {weightTrend.stats.weeklyChange !== undefined && (
+                <span
+                  className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
+                    weightTrend.stats.weeklyChange < 0
+                      ? "bg-muted text-success font-semibold"
                       : weightTrend.stats.weeklyChange > 0
-                      ? `↑ ${weightTrend.stats.weeklyChange} kg`
-                      : "持平"}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
-                {weightTrend.stats.latestValue !== undefined && (
-                  <span>最新 {weightTrend.stats.latestValue} kg</span>
-                )}
-                {metricSettings.targetWeightKg && weightTrend.stats.latestValue !== undefined ? (
-                  <span>
-                    {" · "}
-                    {weightTrend.stats.latestValue === metricSettings.targetWeightKg
-                      ? "已達目標"
-                      : `距目標 ${Math.abs(
-                          Math.round(
-                            (weightTrend.stats.latestValue - metricSettings.targetWeightKg) * 10
-                          ) / 10
-                        )} kg`}
-                  </span>
-                ) : metricSettings.targetWeightKg ? (
-                  <span> · 目標 {metricSettings.targetWeightKg} kg</span>
-                ) : null}
-              </div>
-            </>
-          )}
-
-          {activeTab === "waist" && (
-            <>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground tracking-tight">
-                  7 日腰圍變化
+                      ? "bg-muted text-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {weightTrend.stats.weeklyChange < 0
+                    ? `↓ ${Math.abs(weightTrend.stats.weeklyChange)} kg`
+                    : weightTrend.stats.weeklyChange > 0
+                    ? `↑ ${weightTrend.stats.weeklyChange} kg`
+                    : "持平"}
                 </span>
-                {waistTrend.stats.weeklyChange !== undefined && (
-                  <span
-                    className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
-                      waistTrend.stats.weeklyChange < 0
-                        ? "bg-muted text-success font-semibold"
-                        : waistTrend.stats.weeklyChange > 0
-                        ? "bg-muted text-foreground"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {waistTrend.stats.weeklyChange < 0
-                      ? `↓ ${Math.abs(waistTrend.stats.weeklyChange)} cm`
-                      : waistTrend.stats.weeklyChange > 0
-                      ? `↑ ${waistTrend.stats.weeklyChange} cm`
-                      : "持平"}
-                  </span>
-                )}
-              </div>
+              )}
+            </div>
 
-              <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
-                {waistTrend.stats.latestValue !== undefined && (
-                  <span>最新 {waistTrend.stats.latestValue} cm</span>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+            <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
+              {weightTrend.stats.latestValue !== undefined && (
+                <span>最新 {weightTrend.stats.latestValue} kg</span>
+              )}
+              {metricSettings.targetWeightKg && weightTrend.stats.latestValue !== undefined ? (
+                <span>
+                  {" · "}
+                  {weightTrend.stats.latestValue === metricSettings.targetWeightKg
+                    ? "已達目標"
+                    : `距目標 ${Math.abs(
+                        Math.round(
+                          (weightTrend.stats.latestValue - metricSettings.targetWeightKg) * 10
+                        ) / 10
+                      )} kg`}
+                </span>
+              ) : metricSettings.targetWeightKg ? (
+                <span> · 目標 {metricSettings.targetWeightKg} kg</span>
+              ) : null}
+            </div>
+          </>
+        )}
+
+        {activeTab === "waist" && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground tracking-tight">
+                7 日腰圍變化
+              </span>
+              {waistTrend.stats.weeklyChange !== undefined && (
+                <span
+                  className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
+                    waistTrend.stats.weeklyChange < 0
+                      ? "bg-muted text-success font-semibold"
+                      : waistTrend.stats.weeklyChange > 0
+                      ? "bg-muted text-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {waistTrend.stats.weeklyChange < 0
+                    ? `↓ ${Math.abs(waistTrend.stats.weeklyChange)} cm`
+                    : waistTrend.stats.weeklyChange > 0
+                    ? `↑ ${waistTrend.stats.weeklyChange} cm`
+                    : "持平"}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
+              {waistTrend.stats.latestValue !== undefined && (
+                <span>最新 {waistTrend.stats.latestValue} cm</span>
+              )}
+            </div>
+          </>
+        )}
+      </div>
 
       {/* 3. 中間圖表區 (全 Tab 純 SVG，viewBox 完全保持 320x120，比例高度 100% 一致) */}
-      <div className="w-full relative">
+      <div className="w-full flex-1 flex items-center justify-center relative min-h-0">
         {activeTab === "calories" ? (
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-auto overflow-visible select-none"
+            className="w-full h-full max-h-[128px] overflow-visible select-none"
+            preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標參考虛線：1px hairline 橫向貫穿畫布 */}
             <line
@@ -369,31 +378,35 @@ export function MicroTrend(props: MicroTrendProps) {
                   {/* 柱體底槽軌道 */}
                   <rect
                     x={barX}
-                    y={TOP_PADDING}
+                    y={day.trackY}
                     width={BAR_WIDTH}
-                    height={MAX_BAR_HEIGHT}
+                    height={BOTTOM_BASELINE - day.trackY}
                     rx={CORNER_RADIUS}
-                    fill="var(--color-muted)"
-                    className="transition-colors"
+                    ry={CORNER_RADIUS}
+                    className="fill-muted/40 transition-colors group-hover:fill-muted/70"
                   />
 
-                  {/* 實體幾何長條柱 */}
-                  {day.calories > 0 ? (
+                  {/* 實際攝取柱體填充 */}
+                  {day.height > 0 && (
                     <rect
                       x={barX}
-                      y={day.trackY}
+                      y={BOTTOM_BASELINE - day.height}
                       width={BAR_WIDTH}
                       height={day.height}
                       rx={CORNER_RADIUS}
-                      fill={day.isOver ? "var(--color-danger)" : "var(--color-success)"}
-                      className={`transition-opacity duration-150 ${
+                      ry={CORNER_RADIUS}
+                      className={`transition-all duration-300 ${
                         day.isSelected
-                          ? "opacity-100"
-                          : "opacity-65 group-hover:opacity-90"
+                          ? "fill-foreground shadow-xs"
+                          : day.isOver
+                          ? "fill-danger/90 hover:fill-danger"
+                          : "fill-primary/80 hover:fill-primary"
                       }`}
                     />
-                  ) : (
-                    /* 0 卡顯示極簡 1.5px Hairline 水平標線 */
+                  )}
+
+                  {/* 0 kcal 空白橫線標記 */}
+                  {day.calories === 0 && (
                     <line
                       x1={barX + 4}
                       y1={BOTTOM_BASELINE - 2}
@@ -409,23 +422,27 @@ export function MicroTrend(props: MicroTrendProps) {
             })}
           </svg>
         ) : activeTab === "weight" ? (
-          <MetricTrendChart
-            points={weightTrend.points}
-            targetValue={metricSettings.targetWeightKg}
-            selectedDate={selectedDate}
-            onSelectDate={onSelectDate}
-          />
+          <div className="w-full h-full max-h-[128px] flex items-center justify-center">
+            <MetricTrendChart
+              points={weightTrend.points}
+              targetValue={metricSettings.targetWeightKg}
+              selectedDate={selectedDate}
+              onSelectDate={onSelectDate}
+            />
+          </div>
         ) : (
-          <MetricTrendChart
-            points={waistTrend.points}
-            selectedDate={selectedDate}
-            onSelectDate={onSelectDate}
-          />
+          <div className="w-full h-full max-h-[128px] flex items-center justify-center">
+            <MetricTrendChart
+              points={waistTrend.points}
+              selectedDate={selectedDate}
+              onSelectDate={onSelectDate}
+            />
+          </div>
         )}
       </div>
 
       {/* 4. 底部星期與日期按鈕列 (三個 Tab 全局共用，零高度抖動且統一互動體驗) */}
-      <div className="grid grid-cols-7 gap-1 w-full mt-2 pt-2 border-t border-border/40">
+      <div className="grid grid-cols-7 gap-1 w-full pt-1.5 border-t border-border/40 h-[46px] items-center">
         {trendDays.map(function renderDateItem(day) {
           return (
             <button
@@ -437,7 +454,7 @@ export function MicroTrend(props: MicroTrendProps) {
               className="flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-0 focus-visible:outline-none select-none"
             >
               <div
-                className={`w-full max-w-[36px] flex flex-col items-center py-1 px-0.5 rounded-md border transition-colors duration-150 ${
+                className={`w-full max-w-[36px] flex flex-col items-center py-0.5 px-0.5 rounded-md border transition-colors duration-150 ${
                   day.isSelected
                     ? "bg-card text-foreground font-semibold border-border shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : day.isToday
