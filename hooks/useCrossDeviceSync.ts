@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
@@ -122,7 +122,14 @@ export function useCrossDeviceSync() {
         if (res.status === 429) {
           throw new Error("同步過於頻繁，請稍候重試");
         }
-        throw new Error(`雲端同步失敗 (${res.status})`);
+        let fallbackMsg = "雲端暫時無法連線（本機資料不受影響）";
+        try {
+          const errData = await res.json();
+          if (errData?.message) fallbackMsg = errData.message;
+        } catch {
+          // ignore json parse error
+        }
+        throw new Error(fallbackMsg);
       }
 
       const { snapshot } = await res.json();
@@ -143,7 +150,6 @@ export function useCrossDeviceSync() {
         const mergeResult = mergeSnapshots(localData, cloudData);
         mergedData = mergeResult.merged;
 
-        // 若雲端有新資料，回寫本機 IndexedDB
         if (mergeResult.hasLocalChanges) {
           await Promise.all([
             set(ALL_ENTRIES_KEY, mergedData.entries),
@@ -180,7 +186,14 @@ export function useCrossDeviceSync() {
         });
 
         if (!postRes.ok) {
-          throw new Error(`回寫雲端快照失敗 (${postRes.status})`);
+          let postErrMsg = "回寫雲端快照失敗（本機資料完整保留）";
+          try {
+            const postErrData = await postRes.json();
+            if (postErrData?.message) postErrMsg = postErrData.message;
+          } catch {
+            // ignore
+          }
+          throw new Error(postErrMsg);
         }
       }
 
@@ -267,6 +280,8 @@ export function useCrossDeviceSync() {
     syncNow,
     /** 清空存放在雲端的同步快照 (保留本機) */
     clearCloudBackup,
+    /** 第三方身分驗證是否仍在載入/判定中 */
+    isAuthLoading: authStatus === "loading",
     /** 使用者是否已通過 OAuth 驗證登入 */
     isAuthenticated: !!session?.user,
     /** 當前登入之使用者資訊物件 */

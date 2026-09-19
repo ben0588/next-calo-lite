@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
   getUserCloudSnapshot,
@@ -21,7 +21,7 @@ export async function GET() {
     return NextResponse.json({ snapshot });
   } catch (error) {
     console.error("[API/Sync] GET Error:", error);
-    return NextResponse.json({ error: "DATABASE_ERROR", message: "讀取雲端快照失敗" }, { status: 500 });
+    return NextResponse.json({ error: "DATABASE_ERROR", message: "雲端服務暫時無法連線（本機資料完整保留）" }, { status: 500 });
   }
 }
 
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, meta });
   } catch (error) {
     console.error("[API/Sync] POST Error:", error);
-    return NextResponse.json({ error: "DATABASE_ERROR", message: "寫入雲端快照失敗" }, { status: 500 });
+    return NextResponse.json({ error: "DATABASE_ERROR", message: "雲端儲存暫時無法連線（本機資料完整保留）" }, { status: 500 });
   }
 }
 
@@ -95,6 +95,6 @@ export async function DELETE() {
     return NextResponse.json({ success: true, message: "雲端資料已成功抹除" });
   } catch (error) {
     console.error("[API/Sync] DELETE Error:", error);
-    return NextResponse.json({ error: "DATABASE_ERROR", message: "刪除雲端快照失敗" }, { status: 500 });
+    return NextResponse.json({ error: "DATABASE_ERROR", message: "刪除雲端快照失敗（本機資料完整保留）" }, { status: 500 });
   }
 }
