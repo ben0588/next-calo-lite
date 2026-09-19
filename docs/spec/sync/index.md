@@ -10,10 +10,10 @@
    IndexedDB 永遠是系統唯一的主儲存庫（Single Source of Truth）。即使離線或未登入，使用者所有功能均能 100% 完整使用。
 2. **完全選用 (Opt-in)**：
    若無跨裝置（如手機與電腦）同步需求，使用者**完全不需登入**。登入功能僅作為啟用雲端備份的授權通道。
-3. **資料最小化 (Data Minimization)**：
-   不索取或儲存使用者大頭照（Avatar），僅使用 OAuth Provider 提供的唯一 ID (`sub` / `userId`) 作為資料庫隔離金鑰。
-4. **雲端抹除獨立性**：
-   使用者可隨時執行「清空雲端備份」，此操作僅清除遠端 Redis 快照，本機 IndexedDB 的歷史數據毫髮無損。
+3. **資料最小化與穩定金鑰 (Stable Identity)**：
+   不索取或儲存使用者大頭照（Avatar），將 OAuth Provider 永久不變的唯一 ID (`${provider}_${providerAccountId}`) 錨定為 JWT `sub` 與 Redis 隔離金鑰，確保跨手機、電腦各端皆指向同一份備份，杜絕孤兒 Key。
+4. **雲端抹除獨立性與防回寫保護**：
+   使用者可隨時執行「清空雲端備份」，此操作僅清除遠端 Redis 快照，本機 IndexedDB 的歷史數據毫髮無損；且清空後自動啟動暫停保護，避免背景焦點事件自動回寫資料庫，直到使用者手動點擊同步才重啟。
 
 ---
 
@@ -140,3 +140,28 @@ sequenceDiagram
   - 提供毛玻璃背景遮罩、ESC 鍵監聽、點擊外側退出。
   - 「清空雲端備份」為高風險操作，使用 `variant="danger"` 紅色警示風格，清楚提醒「僅抹除雲端伺服器備份，本機裝置紀錄完整保留」。
   - 支援非同步載入狀態（旋轉載入指示器）與平滑的結果通知卡片。
+
+---
+
+## 7. 手動暫停與恢復同步機制 (Pause & Resume Sync)
+
+* **自主傳輸控制權**：
+  - 允許使用者在不登出、不刪除雲端資料的前提下，手動暫停雲端同步（透過選單狀態列中的 `Pause` 按鈕）。
+  - 暫停時狀態燈號呈現琥珀色（黃燈），背景自動事件（分頁切換、網路重連）停止推播與拉取，退回「純本機模式」。
+  - 點擊 `Play`（恢復同步）或手動點擊 `RefreshCw`（立即同步）時，即刻解除暫停保護並執行雙向合併。
+
+---
+
+## 8. React 19 水合同步與 Header 零抖動微光機制 (Hydration-Safe Store & Zero-Jitter Pulse)
+
+* **React 19 外部儲存訂閱 (`useSyncExternalStore`)**：
+  - 嚴格落實 React 19 標準，所有讀取 `localStorage` 之非同步狀態（如 `isSyncPaused`、`lastSyncedAt`、`calo_auth_hint`）一律採用 `useSyncExternalStore`。
+  - **SSR 階段**：透過 `getServerSnapshot` 穩定回傳預設值（`false` / `null` / `"guest"`）。
+  - **客戶端水合**：水合掛載瞬間平滑銜接本機儲存快照，**徹底杜絕伺服器與客戶端屬性不匹配的 Hydration Mismatch 報錯**，並消除在 `useEffect` 中同步觸發 `setState` 的 Cascading Renders 警告。
+* **伺服器端 Session 預填 (SSR Auth Injection)**：
+  - 在全域根組件 `app/layout.tsx` 透過 `const session = await auth()` 於伺服器端預先解析 JWT，直接注入 `<SessionProvider session={session}>`。
+  - 確保已登入用戶在首屏 HTML 生成的第 0 毫秒即完成身分確認，杜絕登入態在刷新時由長縮短的形狀跳動。
+* **Header 加載態生命週期聯動 (`useIsMounted`)**：
+  - 按鈕載入態與首頁刷新水合生命週期深度綁定：
+    - **未登入狀態**：加載時呈現長橢圓 `animate-pulse` 閃動微光，水合完成後平滑切換為「☁️ 登入同步」按鈕，圖標與文字水平垂直絕對居中，加載前後幾何外框 1:1，**0 位移、0 抖動**。
+    - **已登入狀態**：加載時呈現 36px 圓形 `animate-pulse` 閃動微光，水合完成後平滑切換為 36px 圓形頭像與指示燈，**尺寸自始至終維持正圓，絕無長短拉伸**。

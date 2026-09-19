@@ -162,17 +162,17 @@ export default function Home() {
   // Mount Guard 水合保護：未掛載完成前呈現主體骨架屏
   if (!hasMounted) {
     return (
-      <div className="h-full flex flex-col gap-3 min-h-0 animate-pulse">
+      <div className="flex flex-col gap-3 w-full animate-pulse">
         <div className="h-14 bg-card border border-border rounded-xl shrink-0" />
         <div className="h-28 bg-card border border-border rounded-xl shrink-0" />
         <div className="h-40 bg-card border border-border rounded-xl shrink-0" />
-        <div className="flex-1 bg-card/60 border border-border rounded-xl min-h-0" />
+        <div className="h-32 bg-card/60 border border-border rounded-xl shrink-0" />
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0">
+    <div className="flex flex-col gap-3 w-full flex-1">
       {/* 歷史日期與區間切換導航 (P2 Flatpickr)：固定高度 shrink-0 */}
       <div className="shrink-0">
         <DateNavigator
@@ -274,8 +274,8 @@ export default function Home() {
         </form>
       </section>
 
-      {/* 今日 / 所選日期清單流水帳：flex-1 自適應高度 + 內部獨立滾軸 */}
-      <section className="flex-1 min-h-0 flex flex-col gap-2">
+      {/* 今日 / 所選日期清單流水帳：自然垂直展開，使用者隨頁面滑動即可完整檢視 */}
+      <section className="flex-1 flex flex-col gap-2 w-full">
         <div className="flex items-center justify-between px-1 shrink-0">
           <h2 className="text-sm font-semibold text-foreground">
             {isToday
@@ -290,7 +290,7 @@ export default function Home() {
         </div>
 
         {filteredEntries.length === 0 ? (
-          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)] h-full">
+          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)] py-8">
             <p className="text-sm font-medium text-card-foreground">
               該期間尚無飲食紀錄
             </p>
@@ -299,8 +299,7 @@ export default function Home() {
             </p>
           </div>
         ) : (
-          /* 核心優化：flex-1 min-h-0 overflow-y-auto 讓長清單只在內部獨立垂直滾動，完全不推擠頁面 Footer */
-          <ul className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2">
+          <ul className="flex flex-col gap-2 w-full">
             {filteredEntries.map(function renderEntry(entry) {
               return (
                 <li

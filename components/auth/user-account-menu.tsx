@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { signOut } from "next-auth/react";
 import {
   Cloud,
@@ -11,12 +11,43 @@ import {
   LogOut,
   Trash2,
   User,
+  Pause,
+  Play,
 } from "lucide-react";
 import { useCrossDeviceSync } from "@/hooks/useCrossDeviceSync";
 import { LoginDialog } from "@/components/auth/login-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
+function subscribeAuthHint(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener("calo_auth_hint_changed", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("calo_auth_hint_changed", callback);
+  };
+}
+
+function getAuthHintSnapshot(): "authed" | "guest" {
+  if (typeof window === "undefined") return "guest";
+  return (localStorage.getItem("calo_auth_hint") as "authed" | "guest") || "guest";
+}
+
+function getServerAuthHintSnapshot(): "authed" | "guest" {
+  return "guest";
+}
+
+const emptySubscribe = () => () => {};
+function useIsMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
 export function UserAccountMenu() {
+  const isMounted = useIsMounted();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -28,18 +59,40 @@ export function UserAccountMenu() {
     variant: "success" | "danger";
   } | null>(null);
 
+  // 透過 useSyncExternalStore 安全讀取歷史登入標記，杜絕 Hydration Mismatch 與 Cascading Render
+  const authHint = useSyncExternalStore(
+    subscribeAuthHint,
+    getAuthHintSnapshot,
+    getServerAuthHintSnapshot
+  );
+
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
     syncState,
     lastSyncedAt,
     errorMessage,
+    isSyncPaused,
     syncNow,
+    pauseSync,
+    resumeSync,
     clearCloudBackup,
     isAuthLoading,
     isAuthenticated,
     user,
   } = useCrossDeviceSync();
+
+  // 狀態穩定後非同步回寫最新標記至本機
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isAuthenticated) {
+      localStorage.setItem("calo_auth_hint", "authed");
+      window.dispatchEvent(new Event("calo_auth_hint_changed"));
+    } else if (!isAuthLoading) {
+      localStorage.setItem("calo_auth_hint", "guest");
+      window.dispatchEvent(new Event("calo_auth_hint_changed"));
+    }
+  }, [isAuthenticated, isAuthLoading]);
 
   // 點擊外部自動關閉選單
   useEffect(() => {
@@ -77,7 +130,7 @@ export function UserAccountMenu() {
       setFeedback({
         isOpen: true,
         title: "雲端資料已清空",
-        message: "雲端備份快照已徹底銷毀。您此台裝置上的飲食紀錄與身體指標依然完整保留。",
+        message: "雲端備份快照已徹底銷毀。已為您暫停背景自動上傳，保持雲端清空；若未來想重新備份，只要點擊選單中的 🔄 即可隨時重啟同步。",
         variant: "success",
       });
     } catch {
@@ -93,23 +146,46 @@ export function UserAccountMenu() {
     }
   }
 
-  // 身分驗證載入中：共用完全相同的 36px 圓形按鈕外殼，邊框與位置 100% 穩固，僅內部圓心微呼吸
-  if (isAuthLoading) {
+  // 判定是否屬於登入者狀態（含身分載入中預判）
+  const isAuthed = isAuthenticated || (isAuthLoading && authHint === "authed");
+
+  // 水合掛載或驗證載入中（方案 1：與首頁刷新水合生命週期聯動，確保呈現明確的 animate-pulse 閃動體驗）
+  const isLoading = !isMounted || isAuthLoading;
+
+  if (isLoading) {
+    if (isAuthed) {
+      return (
+        <div className="relative shrink-0" aria-label="身分載入中">
+          <button
+            type="button"
+            disabled
+            tabIndex={-1}
+            className="h-9 w-9 rounded-full bg-card border border-border shadow-2xs flex items-center justify-center cursor-default select-none animate-pulse"
+          >
+            <span className="w-4 h-4 rounded-full bg-muted-foreground/30" />
+          </button>
+        </div>
+      );
+    }
+
     return (
-      <div className="relative shrink-0" aria-label="身分載入中">
+      <div className="shrink-0" aria-label="身分載入中">
         <button
           type="button"
           disabled
           tabIndex={-1}
-          className="relative h-9 w-9 rounded-full bg-card border border-border shadow-2xs flex items-center justify-center cursor-default"
+          className="h-9 px-3.5 flex items-center justify-center gap-1.5 rounded-full bg-card border border-border shadow-2xs cursor-default select-none animate-pulse"
         >
-          <span className="w-3.5 h-3.5 rounded-full bg-muted animate-pulse" />
+          <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary/40 shrink-0" />
+          <span className="text-xs font-medium text-muted-foreground/40 tracking-tight leading-none select-none">
+            登入同步
+          </span>
         </button>
       </div>
     );
   }
 
-  // 未登入時：顯示輕巧的「雲端同步」按鈕
+  // 未登入時：長橢圓按鈕 + 雲 icon + 登入同步，水平垂直完美居中，與加載態 1:1 對齊零抖動
   if (!isAuthenticated) {
     return (
       <div className="shrink-0">
@@ -117,10 +193,10 @@ export function UserAccountMenu() {
           type="button"
           onClick={() => setIsLoginDialogOpen(true)}
           title="開啟跨裝置雲端同步"
-          className="h-9 px-3 flex items-center gap-1.5 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 hover:bg-muted transition-all active:scale-95 shadow-2xs shrink-0"
+          className="h-9 px-3.5 flex items-center justify-center gap-1.5 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 hover:bg-muted transition-colors active:scale-95 shadow-2xs shrink-0 select-none tracking-tight leading-none"
         >
-          <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary" />
-          <span>登入同步</span>
+          <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary shrink-0" />
+          <span className="leading-none">登入同步</span>
         </button>
 
         <LoginDialog
@@ -131,7 +207,7 @@ export function UserAccountMenu() {
     );
   }
 
-  // 已登入：顯示頭像與狀態指示圓點（外框固定無任何位移）
+  // 已登入：顯示 36px 圓形頭像與狀態指示圓點（外框固定無任何位移）
   return (
     <div className="relative shrink-0" ref={menuRef}>
       <button
@@ -150,19 +226,22 @@ export function UserAccountMenu() {
 
         {/* 狀態燈號小圓點 (定位於右下角) */}
         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-background flex items-center justify-center">
-          {syncState === "syncing" && (
+          {isSyncPaused && (
+            <span className="w-full h-full rounded-full bg-amber-500" />
+          )}
+          {!isSyncPaused && syncState === "syncing" && (
             <span className="w-full h-full rounded-full bg-blue-500 animate-ping" />
           )}
-          {syncState === "synced" && (
+          {!isSyncPaused && syncState === "synced" && (
             <span className="w-full h-full rounded-full bg-emerald-500" />
           )}
-          {syncState === "error" && (
+          {!isSyncPaused && syncState === "error" && (
             <span className="w-full h-full rounded-full bg-rose-500" />
           )}
-          {syncState === "offline" && (
+          {!isSyncPaused && syncState === "offline" && (
             <span className="w-full h-full rounded-full bg-neutral-400" />
           )}
-          {syncState === "idle" && (
+          {!isSyncPaused && syncState === "idle" && (
             <span className="w-full h-full rounded-full bg-neutral-300" />
           )}
         </span>
@@ -194,55 +273,90 @@ export function UserAccountMenu() {
 
           {/* 同步狀態資訊條 */}
           <div className="bg-muted/50 rounded-xl p-2.5 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5">
-              {syncState === "syncing" && (
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-2">
+              {isSyncPaused ? (
                 <>
-                  <RefreshCw className="w-3.5 h-3.5 text-blue-500 animate-spin" />
-                  <span className="text-blue-500 font-medium">雲端同步中...</span>
-                </>
-              )}
-              {syncState === "synced" && (
-                <>
-                  <CloudCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-muted-foreground">
-                    同步於 {formatSyncTime(lastSyncedAt)}
+                  <Pause className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="text-amber-600 dark:text-amber-400 font-medium truncate">
+                    已暫停同步（本機模式）
                   </span>
                 </>
-              )}
-              {syncState === "error" && (
+              ) : (
                 <>
-                  <CloudAlert className="w-3.5 h-3.5 text-rose-500" />
-                  <span className="text-rose-500 truncate max-w-[120px]" title={errorMessage || "同步失敗"}>
-                    {errorMessage || "同步異常"}
-                  </span>
-                </>
-              )}
-              {syncState === "offline" && (
-                <>
-                  <CloudOff className="w-3.5 h-3.5 text-neutral-400" />
-                  <span className="text-neutral-400">目前離線</span>
-                </>
-              )}
-              {syncState === "idle" && (
-                <>
-                  <Cloud className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">已就緒</span>
+                  {syncState === "syncing" && (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 text-blue-500 animate-spin shrink-0" />
+                      <span className="text-blue-500 font-medium">雲端同步中...</span>
+                    </>
+                  )}
+                  {syncState === "synced" && (
+                    <>
+                      <CloudCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="text-muted-foreground truncate">
+                        同步於 {formatSyncTime(lastSyncedAt)}
+                      </span>
+                    </>
+                  )}
+                  {syncState === "error" && (
+                    <>
+                      <CloudAlert className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                      <span className="text-rose-500 truncate" title={errorMessage || "同步失敗"}>
+                        {errorMessage || "同步異常"}
+                      </span>
+                    </>
+                  )}
+                  {syncState === "offline" && (
+                    <>
+                      <CloudOff className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                      <span className="text-neutral-400">目前離線</span>
+                    </>
+                  )}
+                  {syncState === "idle" && (
+                    <>
+                      <Cloud className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-muted-foreground">已就緒</span>
+                    </>
+                  )}
                 </>
               )}
             </div>
 
-            {/* 手動觸發同步 */}
-            <button
-              type="button"
-              disabled={syncState === "syncing"}
-              onClick={() => syncNow()}
-              className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition disabled:opacity-40"
-              title="立即與雲端同步"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${syncState === "syncing" ? "animate-spin" : ""}`}
-              />
-            </button>
+            {/* 操作按鈕群組：暫停/恢復 + 即時同步 */}
+            <div className="flex items-center gap-1 shrink-0">
+              {isSyncPaused ? (
+                <button
+                  type="button"
+                  onClick={() => resumeSync()}
+                  className="px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-2xs font-medium transition flex items-center gap-1 active:scale-95"
+                  title="恢復雲端同步"
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>恢復</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => pauseSync()}
+                    className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition active:scale-95"
+                    title="暫停雲端同步（維持登入）"
+                  >
+                    <Pause className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={syncState === "syncing"}
+                    onClick={() => syncNow(true)}
+                    className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition disabled:opacity-40 active:scale-95"
+                    title="立即與雲端同步"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${syncState === "syncing" ? "animate-spin" : ""}`}
+                    />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {/* 同步異常時之安心提示（保證本地資料安全） */}

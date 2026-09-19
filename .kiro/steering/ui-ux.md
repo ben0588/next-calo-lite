@@ -67,3 +67,22 @@ inclusion: always
   - 依循 `docs/DESIGN.md` Cal.com 互動哲學，所有切換型按鈕與指標膠囊只需定義兩種狀態：**預設（Default）** 與 **啟用/按壓（Active/Pressed）**。
   - 禁止新增僅在 hover 時觸發的動畫、漸變或樣式變化（`hover:shadow-lg`、`hover:scale` 等），維持 Cal.com 近單色低干擾風格。
   - 唯一允許的例外：`hover:text-foreground`（文字色調從次要升至主要色）用於讓未選取膠囊在懸停時給予輕微視覺回饋，不改變尺寸或陰影。
+
+---
+
+## 7. 狀態切換與加載骨架規範 (State Transition & Skeleton Zero-Jitter)
+
+- **加載動態體驗 (animate-pulse)**：
+  - 元件在狀態切換、資料加載或首頁刷新時，必須呈現 `animate-pulse` 閃動微光反饋，給予使用者明確的系統響應感知。
+- **加載前後 1:1 外框嚴格鎖定 (Strict 1:1 Frame Alignment)**：
+  - **核心準則**：同一個 UI 元件在加載態（Skeleton/Pulse）與就緒態（Ready）之間，外框尺寸（寬、高、Padding、邊框）必須嚴格保持 1:1 絕對一致，**嚴禁在加載完成後出現任何尺寸伸縮、文字跳動或圖標位移**。
+  - **多態專屬匹配**：
+    - 已登入態：加載時呈現 36px 圓形 `animate-pulse` 閃動模式，平滑切換至 36px 圓形頭像。
+    - 未登入態：加載時呈現長橢圓 `animate-pulse` 閃動模式，平滑切換至長橢圓「☁️ 登入同步」按鈕；圖標與文字水平垂直精準居中，杜絕因字型加載導致的左右偏位。
+
+---
+
+## 8. 行動端流暢捲動規範 (Mobile-Friendly Natural Scroll)
+
+- **視窗無阻捲動**：行動端佈局禁止在外層 `html` / `body` 任意設定 `overflow-hidden`，應維持自然流暢的 App-Shell（`min-h-dvh overflow-y-auto`）。
+- **小螢幕無截斷**：面對 iPhone SE 等短螢幕裝置（高度 ≤ 667px），確保表單下方之按鈕、今日清單與 Footer 皆可藉由滑動順暢觸達，杜絕內容被瀏覽器視窗硬性切斷。

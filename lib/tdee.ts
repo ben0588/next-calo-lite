@@ -128,7 +128,8 @@ export function calculateTdee(profile: UserProfile): TdeeCalculationResult | nul
   const bmr = calculateBMR(gender, weight, height, age);
   const tdee = Math.round(bmr * activityLevel);
   const maintenanceCalories = tdee;
-  const fatLossCalories = Math.round(tdee * 0.85);
+  // 高效減脂：20% 赤字 (TDEE × 0.8)，並以基礎代謝 (BMR) 為保底防線，避免觸發生存飢餓模式
+  const fatLossCalories = Math.max(bmr, Math.round(tdee * 0.8));
   const proteinRange = calculateProteinRange(weight, activityLevel);
 
   return {

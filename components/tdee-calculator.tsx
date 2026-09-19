@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import {
   Calculator,
   Flame,
   Scale,
   ExternalLink,
   Info,
+  ShieldAlert,
+  CheckCircle2,
 } from "lucide-react";
 import {
   Gender,
@@ -15,6 +18,37 @@ import {
   calculateTdee,
 } from "@/lib/tdee";
 import { Accordion } from "@/components/ui/accordion";
+
+const DISCLAIMER_STORAGE_KEY = "calo_tdee_disclaimer_accepted";
+const DISCLAIMER_CHANGE_EVENT = "calo_tdee_disclaimer_changed";
+
+function subscribeDisclaimer(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(DISCLAIMER_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(DISCLAIMER_CHANGE_EVENT, callback);
+  };
+}
+
+function getDisclaimerSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(DISCLAIMER_STORAGE_KEY) === "true";
+}
+
+function getServerDisclaimerSnapshot(): boolean {
+  return false;
+}
+
+const emptySubscribe = () => () => {};
+function useIsMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 interface TdeeCalculatorProps {
   initialProfile: UserProfile | null;
@@ -26,9 +60,30 @@ interface TdeeCalculatorProps {
 export function TdeeCalculator(props: TdeeCalculatorProps) {
   const { initialProfile, onApplyTarget, isOpen, onToggle } = props;
 
+  // React 19 標準：外部儲存訂閱免責聲明狀態，杜絕 Cascading Render 與 Hydration Mismatch
+  const isMounted = useIsMounted();
+  const hasAcceptedDisclaimer = useSyncExternalStore(
+    subscribeDisclaimer,
+    getDisclaimerSnapshot,
+    getServerDisclaimerSnapshot
+  );
+
+  function handleAcceptDisclaimer() {
+    try {
+      localStorage.setItem(DISCLAIMER_STORAGE_KEY, "true");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(DISCLAIMER_CHANGE_EVENT));
+      }
+    } catch {
+      // 忽略 localStorage 寫入受阻情況
+    }
+  }
+
   // 表單狀態
   const [gender, setGender] = useState<Gender>(initialProfile?.gender || "male");
-  const [age, setAge] = useState<string>(initialProfile?.age ? initialProfile.age.toString() : "");
+  const [age, setAge] = useState<string>(
+    initialProfile?.age ? initialProfile.age.toString() : ""
+  );
   const [height, setHeight] = useState<string>(
     initialProfile?.height ? initialProfile.height.toString() : ""
   );
@@ -103,12 +158,56 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
       onToggle={onToggle}
       defaultOpen={true}
     >
-      <div className="flex flex-col gap-3">
-        {/* 性別選擇微型膠囊 */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-medium text-muted-foreground">
-            性別
-          </label>
+      {!isMounted ? (
+        <div className="h-44 rounded-xl bg-muted/40 animate-pulse" />
+      ) : !hasAcceptedDisclaimer ? (
+        /* 首次使用內嵌免責與須知卡片（同意後解鎖試算） */
+        <div className="flex flex-col gap-3 p-3.5 bg-muted/30 border border-border/80 rounded-xl text-foreground">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
+              <ShieldAlert className="w-4 h-4 stroke-[2]" />
+            </div>
+            <h4 className="text-xs font-semibold text-foreground">
+              使用前須知與健康免責聲明
+            </h4>
+          </div>
+
+          <div className="flex flex-col gap-2 text-[11px] text-muted-foreground leading-relaxed">
+            <p>
+              本功能依據 Mifflin-St Jeor 公式與 WHO/FAO 活動量標準推估代謝數值，所有試算結果僅供日常健康管理與自我體態規劃參考，<strong className="text-foreground font-semibold">非醫療處方、診斷或治療指引</strong>。
+            </p>
+            <p>
+              若您懷孕、發育中、患有代謝慢性疾病（如糖尿病、高血壓）或飲食失調病史，請遵從專業醫師或註冊營養師個別評估與指引。
+            </p>
+            <div className="pt-0.5">
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline text-[11px] font-medium"
+              >
+                閱讀完整服務條款與免責聲明
+                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+              </Link>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAcceptDisclaimer}
+            className="mt-1 w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2 px-3 rounded-lg text-xs transition-all active:scale-[0.98] shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
+            我已充分了解並同意，開始試算
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {/* 性別選擇微型膠囊 */}
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-muted-foreground">
+              性別
+            </label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -146,7 +245,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               type="number"
               value={age}
               onChange={handleAgeChange}
-              placeholder="28"
+              placeholder="例如：28"
               min="10"
               max="120"
               className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
@@ -162,7 +261,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               type="number"
               value={height}
               onChange={handleHeightChange}
-              placeholder="175"
+              placeholder="例如：175"
               min="50"
               max="250"
               step="0.5"
@@ -179,7 +278,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               type="number"
               value={weight}
               onChange={handleWeightChange}
-              placeholder="70"
+              placeholder="例如：70"
               min="20"
               max="300"
               step="0.1"
@@ -202,7 +301,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             {ACTIVITY_OPTIONS.map(function renderOption(opt) {
               return (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label} ({opt.description})
+                  {opt.label} ({opt.description}) ×{opt.value}
                 </option>
               );
             })}
@@ -241,46 +340,50 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               </div>
             </div>
 
-            {/* 雙模式套用目標按鈕卡片 (方案 1) */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* 雙模式套用目標按鈕卡片（緊湊橫向排版：高度減半，小螢幕 100% 完整露出） */}
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.fatLossCalories)}
-                className="bg-card hover:bg-muted/60 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col gap-1 transition-all active:scale-[0.98] group shadow-2xs"
+                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2 text-left flex items-center justify-between transition-all active:scale-[0.98] shadow-2xs group"
               >
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Flame className="w-3.5 h-3.5 text-danger stroke-[2]" />
-                  <span>溫和減脂 (-15%)</span>
+                <div className="flex flex-col min-w-0 pr-1">
+                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-foreground">
+                    <Flame className="w-3.5 h-3.5 text-danger stroke-[2] shrink-0" />
+                    <span className="truncate">高效減脂 (-20%)</span>
+                  </div>
+                  <span className="text-[10px] text-primary font-medium group-hover:underline truncate">
+                    套用目標 →
+                  </span>
                 </div>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                <div className="flex flex-col items-end shrink-0 leading-tight">
+                  <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
                     {calcResult.fatLossCalories}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">kcal/日</span>
+                  <span className="text-[9px] text-muted-foreground">kcal/日</span>
                 </div>
-                <span className="text-[10px] text-primary font-medium">
-                  點擊套用目標 →
-                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.maintenanceCalories)}
-                className="bg-card hover:bg-muted/60 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col gap-1 transition-all active:scale-[0.98] group shadow-2xs"
+                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2 text-left flex items-center justify-between transition-all active:scale-[0.98] shadow-2xs group"
               >
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Scale className="w-3.5 h-3.5 text-success stroke-[2]" />
-                  <span>維持體重 (平衡)</span>
+                <div className="flex flex-col min-w-0 pr-1">
+                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-foreground">
+                    <Scale className="w-3.5 h-3.5 text-success stroke-[2] shrink-0" />
+                    <span className="truncate">維持體重</span>
+                  </div>
+                  <span className="text-[10px] text-primary font-medium group-hover:underline truncate">
+                    套用目標 →
+                  </span>
                 </div>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                <div className="flex flex-col items-end shrink-0 leading-tight">
+                  <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
                     {calcResult.maintenanceCalories}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">kcal/日</span>
+                  <span className="text-[9px] text-muted-foreground">kcal/日</span>
                 </div>
-                <span className="text-[10px] text-primary font-medium">
-                  點擊套用目標 →
-                </span>
               </button>
             </div>
 
@@ -338,7 +441,13 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             </a>
           </div>
         </div>
+
+        {/* 常駐精簡免責提醒 */}
+        <p className="text-[10px] text-muted-foreground/75 text-center pt-0.5">
+          本試算僅供日常健康管理參考，不得取代專業醫師或營養師之診斷。
+        </p>
       </div>
-    </Accordion>
+    )}
+  </Accordion>
   );
 }

@@ -12,6 +12,7 @@ interface AccordionProps {
   onToggle?: () => void;
   children: ReactNode;
   className?: string;
+  contentClassName?: string;
 }
 
 export function Accordion(props: AccordionProps) {
@@ -24,6 +25,7 @@ export function Accordion(props: AccordionProps) {
     onToggle,
     children,
     className = "",
+    contentClassName = "",
   } = props;
 
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(defaultOpen);
@@ -77,7 +79,9 @@ export function Accordion(props: AccordionProps) {
       </button>
 
       {open && (
-        <div className="border-t border-border p-3.5 animate-fade-in">
+        <div
+          className={`border-t border-border p-3.5 animate-fade-in max-h-[220px] sm:max-h-none overflow-y-auto pr-2 ${contentClassName}`}
+        >
           {children}
         </div>
       )}
