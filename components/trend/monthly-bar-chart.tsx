@@ -1,13 +1,22 @@
 "use client";
 
-import { useMemo } from "react";
-import { DayBarData } from "@/lib/trend-aggregator";
+import { useState, useMemo } from "react";
+import {
+  DayBarData,
+  aggregateMonthlyMetricTrend,
+  MonthMetricDayPoint,
+} from "@/lib/trend-aggregator";
+import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 
 interface MonthlyBarChartProps {
   days: DayBarData[];               // 當月每日資料陣列 (28~31 筆)
   targetCalories: number;           // 每日目標熱量 (繪製目標虛線用)
   selectedDate: string;             // 當前選取的日期 (YYYY-MM-DD)
   onSelectDate: (dateStr: string) => void; // 點擊單日柱體之回呼函式
+  metrics?: BodyMetricEntry[];      // 身體指標歷史紀錄
+  metricSettings?: BodyMetricsSettings; // 身體指標開關與目標設定
+  year?: number;                    // 當前檢視之年份
+  month?: number;                   // 當前檢視之月份 (1~12)
 }
 
 // ==========================================
@@ -20,39 +29,46 @@ const BOTTOM_BASELINE = 126;        // 柱體底線 Y 座標 (下方保留 X 軸
 const MAX_BAR_HEIGHT = BOTTOM_BASELINE - TOP_PADDING; // 柱體最大可用繪製高度 (102px)
 const CORNER_RADIUS = 2;            // 柱體頂部微圓角
 
+/**
+ * 月度趨勢圖表卡片 (MonthlyBarChart)
+ * 支援「熱量赤字」長條圖與「體重走勢 / 腰圍變化」30 日平滑折線走勢切換
+ * 嚴格遵循 DESIGN.md 與 ui-ux 權威規範，維護 100% 零高度抖動
+ */
 export function MonthlyBarChart(props: MonthlyBarChartProps) {
-  const { days, targetCalories, selectedDate, onSelectDate } = props;
+  const {
+    days,
+    targetCalories,
+    selectedDate,
+    onSelectDate,
+    metrics = [],
+    metricSettings = { trackWeight: false, trackWaist: false },
+    year = new Date().getFullYear(),
+    month = new Date().getMonth() + 1,
+  } = props;
 
-  // 1. 動態計算當月每日柱體幾何座標與選取日資訊
+  const [activeTab, setActiveTab] = useState<"calories" | "weight" | "waist">("calories");
+  const hasMultipleTabs = metricSettings.trackWeight || metricSettings.trackWaist;
+
+  // 1. 動態計算當月每日熱量柱體幾何座標
   const { calculatedBars, targetY, selectedBarInfo } = useMemo(() => {
-    const totalDays = days.length; // 該月總天數 (28, 29, 30 或 31)
-
-    // 找出當月最大熱量值，確保刻度高度不溢出畫布
-    const maxVal = Math.max(
-      targetCalories,
-      ...days.map((d) => d.calories),
-      500
-    );
-
-    // 計算目標熱量虛線在畫布中的 Y 軸位置
+    const totalDays = days.length;
+    const maxVal = Math.max(targetCalories, ...days.map((d) => d.calories), 500);
     const tY = BOTTOM_BASELINE - (targetCalories / maxVal) * MAX_BAR_HEIGHT;
 
-    // 計算自適應等寬柱體間距與寬度
-    const horizontalMargin = 12;    // 畫布左右內縮邊距
+    const horizontalMargin = 12;
     const availableWidth = SVG_WIDTH - horizontalMargin * 2;
-    const step = availableWidth / totalDays; // 每一天的槽位總寬
-    const barWidth = Math.max(5, Math.min(7, step - 3)); // 柱體寬度鎖定在 5~7px 之間
+    const step = availableWidth / totalDays;
+    const barWidth = Math.max(5, Math.min(7, step - 3));
 
-    // 逐日計算柱體 X, Y, 高度與狀態
     const bars = days.map((day, idx) => {
-      const x = horizontalMargin + idx * step + (step - barWidth) / 2; // 柱體居中 X 座標
-      const slotX = horizontalMargin + idx * step;                     // 點擊感應槽起點 X
-      const slotWidth = step;                                         // 感應槽寬度
-      const ratio = maxVal > 0 ? day.calories / maxVal : 0;          // 熱量比例
+      const x = horizontalMargin + idx * step + (step - barWidth) / 2;
+      const slotX = horizontalMargin + idx * step;
+      const slotWidth = step;
+      const ratio = maxVal > 0 ? day.calories / maxVal : 0;
       const height = Math.min(MAX_BAR_HEIGHT, Math.max(day.calories > 0 ? 3 : 0, ratio * MAX_BAR_HEIGHT));
-      const y = BOTTOM_BASELINE - height;                             // 柱體頂點 Y 座標
-      const isSelected = day.dateStr === selectedDate;                 // 是否為當前選中日
-      const dayNum = idx + 1;                                         // 當月第幾日 (1~31)
+      const y = BOTTOM_BASELINE - height;
+      const isSelected = day.dateStr === selectedDate;
+      const dayNum = idx + 1;
 
       return {
         ...day,
@@ -67,7 +83,6 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
       };
     });
 
-    // 取得當前被選中日的座標與熱量，用於頂部資訊浮現
     const selectedBar = bars.find((b) => b.isSelected);
     const selectedInfo = selectedBar
       ? {
@@ -82,162 +97,547 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
     return { calculatedBars: bars, targetY: tY, selectedBarInfo: selectedInfo };
   }, [days, targetCalories, selectedDate]);
 
+  // 2. 聚合月度體重與腰圍走勢數據
+  const weightTrendData = useMemo(() => {
+    return aggregateMonthlyMetricTrend(metrics, "weightKg", year, month, selectedDate);
+  }, [metrics, year, month, selectedDate]);
+
+  const waistTrendData = useMemo(() => {
+    return aggregateMonthlyMetricTrend(metrics, "waistCm", year, month, selectedDate);
+  }, [metrics, year, month, selectedDate]);
+
+  // 3. 計算當前體態指標 (體重或腰圍) 的 SVG 幾何折線座標
+  const currentMetricTrend = activeTab === "weight" ? weightTrendData : waistTrendData;
+  const currentTargetValue = activeTab === "weight" ? metricSettings.targetWeightKg : undefined;
+  const unit = activeTab === "weight" ? "kg" : "cm";
+
+  const { metricCoords, metricPolyline, metricTargetY, selectedMetricPoint } = useMemo(() => {
+    const points = currentMetricTrend.days;
+    const recordedPoints = points.filter((p) => typeof p.value === "number");
+
+    if (recordedPoints.length === 0) {
+      return { metricCoords: [], metricPolyline: "", metricTargetY: null, selectedMetricPoint: null };
+    }
+
+    const values = recordedPoints.map((p) => p.value as number);
+    if (typeof currentTargetValue === "number" && currentTargetValue > 0) {
+      values.push(currentTargetValue);
+    }
+
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const span = maxVal - minVal;
+    const padding = span > 0 ? span * 0.25 : 2;
+    const computedYMin = Math.floor((minVal - padding) * 10) / 10;
+    const computedYMax = Math.ceil((maxVal + padding) * 10) / 10;
+    const range = computedYMax - computedYMin || 1;
+
+    let targetLineY: number | null = null;
+    if (typeof currentTargetValue === "number" && currentTargetValue >= computedYMin && currentTargetValue <= computedYMax) {
+      const ratio = (currentTargetValue - computedYMin) / range;
+      targetLineY = BOTTOM_BASELINE - ratio * MAX_BAR_HEIGHT;
+    }
+
+    const horizontalMargin = 12;
+    const availableWidth = SVG_WIDTH - horizontalMargin * 2;
+    const step = availableWidth / points.length;
+
+    const coords = points.map((p, idx) => {
+      const x = horizontalMargin + idx * step + step / 2;
+      let y: number | null = null;
+      if (typeof p.value === "number") {
+        const ratio = (p.value - computedYMin) / range;
+        y = BOTTOM_BASELINE - ratio * MAX_BAR_HEIGHT;
+      }
+      return {
+        ...p,
+        x,
+        y,
+        slotX: horizontalMargin + idx * step,
+        slotWidth: step,
+      };
+    });
+
+    const validCoords = coords.filter((c) => c.y !== null);
+    const polyline = validCoords.map((c) => `${c.x},${c.y}`).join(" ");
+    const selectedPt = coords.find((c) => c.isSelected && typeof c.value === "number") || null;
+
+    return {
+      metricCoords: coords,
+      metricPolyline: polyline,
+      metricTargetY: targetLineY,
+      selectedMetricPoint: selectedPt,
+    };
+  }, [currentMetricTrend, currentTargetValue]);
+
   return (
     <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
-      {/* 頂部圖例說明與選中日數值提示 */}
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-foreground">月度飲食節奏</span>
+      {/* 1. 頂部 Segmented Tabs 膠囊切換列 */}
+      <div className="flex items-center justify-between">
+        {hasMultipleTabs ? (
+          <div className="inline-flex p-0.5 bg-muted rounded-full border border-border/60">
+            <button
+              type="button"
+              onClick={() => setActiveTab("calories")}
+              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                activeTab === "calories"
+                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              熱量赤字
+            </button>
+
+            {metricSettings.trackWeight && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("weight")}
+                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                  activeTab === "weight"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                體重走勢
+              </button>
+            )}
+
+            {metricSettings.trackWaist && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("waist")}
+                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                  activeTab === "waist"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                腰圍變化
+              </button>
+            )}
+          </div>
+        ) : (
+          <span className="text-xs font-semibold text-foreground">月度飲食節奏</span>
+        )}
+
+        {/* 右側目標或狀態標示 */}
+        {activeTab === "calories" && (
           <span className="text-[11px] text-muted-foreground font-mono">
             目標 {targetCalories} kcal
           </span>
-        </div>
-
-        {selectedBarInfo && (
-          <div className="flex items-center gap-1.5 font-mono text-[11px]">
-            <span className="text-muted-foreground">{selectedBarInfo.dayNum} 日:</span>
-            <span className="font-semibold text-foreground">
-              {selectedBarInfo.calories} <span className="font-normal text-muted-foreground">kcal</span>
-            </span>
-          </div>
         )}
       </div>
 
-      {/* SVG 柱狀圖本體 */}
-      <div className="w-full relative flex items-center justify-center">
-        <svg
-          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-          className="w-full h-auto overflow-visible touch-manipulation"
-        >
-          {/* 目標熱量虛線基準線 */}
-          <line
-            x1="10"
-            y1={targetY}
-            x2={SVG_WIDTH - 10}
-            y2={targetY}
-            stroke="currentColor"
-            strokeDasharray="3 3"
-            className="text-border stroke-[1.2]"
-          />
+      {/* 2. 統一指標摘要列 (固定高度 h-5，嚴格防範切換時垂直抖動) */}
+      <div className="flex items-center justify-between text-[11px] h-5 px-0.5">
+        {activeTab === "calories" && (
+          <>
+            <span className="font-semibold text-foreground">
+              {year}年{month}月 每日攝取
+            </span>
+            {selectedBarInfo ? (
+              <div className="flex items-center gap-1 font-mono">
+                <span className="text-muted-foreground">{selectedBarInfo.dayNum} 日:</span>
+                <span className="font-semibold text-foreground">
+                  {selectedBarInfo.calories} <span className="font-normal text-muted-foreground">kcal</span>
+                </span>
+              </div>
+            ) : (
+              <span className="text-muted-foreground">點選下方柱體看單日</span>
+            )}
+          </>
+        )}
 
-          {/* 遍歷渲染每日長條柱 */}
-          {calculatedBars.map((bar) => {
-            return (
-              <g
-                key={bar.dateStr}
-                onClick={() => onSelectDate(bar.dateStr)}
-                className="cursor-pointer group"
-              >
-                {/* 1. 週末背景淡灰色槽 (標示週六與週日作息) */}
-                {bar.isWeekend && (
-                  <rect
-                    x={bar.slotX + 0.5}
-                    y={TOP_PADDING}
-                    width={bar.slotWidth - 1}
-                    height={BOTTOM_BASELINE - TOP_PADDING}
-                    fill="currentColor"
-                    className="text-muted/15"
-                    rx={1}
-                  />
-                )}
+        {activeTab === "weight" && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">當月體重走勢</span>
+              {weightTrendData.stats.monthChange !== undefined && (
+                <span
+                  className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
+                    weightTrendData.stats.monthChange < 0
+                      ? "bg-muted text-success font-semibold"
+                      : weightTrendData.stats.monthChange > 0
+                      ? "bg-muted text-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {weightTrendData.stats.monthChange < 0
+                    ? `↓ ${Math.abs(weightTrendData.stats.monthChange)} kg`
+                    : weightTrendData.stats.monthChange > 0
+                    ? `↑ ${weightTrendData.stats.monthChange} kg`
+                    : "持平"}
+                </span>
+              )}
+            </div>
 
-                {/* 2. 透明感應熱區 (放大手機點擊範圍至整列) */}
-                <rect
-                  x={bar.slotX}
-                  y={TOP_PADDING}
-                  width={bar.slotWidth}
-                  height={BOTTOM_BASELINE - TOP_PADDING + 18}
-                  fill="transparent"
-                />
+            <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
+              {selectedMetricPoint ? (
+                <span>
+                  {selectedMetricPoint.dayNum} 日: <strong className="text-foreground font-semibold">{selectedMetricPoint.value}</strong> kg
+                </span>
+              ) : weightTrendData.stats.latestValue !== undefined ? (
+                <span>最新 {weightTrendData.stats.latestValue} kg</span>
+              ) : (
+                <span>當月尚無紀錄</span>
+              )}
+              {metricSettings.targetWeightKg && weightTrendData.stats.latestValue !== undefined && !selectedMetricPoint ? (
+                <span>
+                  {" · "}
+                  {weightTrendData.stats.latestValue === metricSettings.targetWeightKg
+                    ? "已達目標"
+                    : `距目標 ${Math.abs(
+                        Math.round(
+                          (weightTrendData.stats.latestValue - metricSettings.targetWeightKg) * 10
+                        ) / 10
+                      )} kg`}
+                </span>
+              ) : null}
+            </div>
+          </>
+        )}
 
-                {/* 3. 柱體背景淡色軌道 (滿格底線) */}
-                <rect
-                  x={bar.x}
-                  y={TOP_PADDING}
-                  width={bar.width}
-                  height={MAX_BAR_HEIGHT}
-                  rx={CORNER_RADIUS}
-                  fill="currentColor"
-                  className="text-muted/20"
-                />
+        {activeTab === "waist" && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">當月腰圍走勢</span>
+              {waistTrendData.stats.monthChange !== undefined && (
+                <span
+                  className={`font-mono font-medium px-1.5 py-0.5 rounded-sm ${
+                    waistTrendData.stats.monthChange < 0
+                      ? "bg-muted text-success font-semibold"
+                      : waistTrendData.stats.monthChange > 0
+                      ? "bg-muted text-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {waistTrendData.stats.monthChange < 0
+                    ? `↓ ${Math.abs(waistTrendData.stats.monthChange)} cm`
+                    : waistTrendData.stats.monthChange > 0
+                    ? `↑ ${waistTrendData.stats.monthChange} cm`
+                    : "持平"}
+                </span>
+              )}
+            </div>
 
-                {/* 4. 實際攝取熱量柱 (綠色達標 / 紅色超標 / 黑色當前選取) */}
-                {bar.height > 0 && (
-                  <rect
-                    x={bar.x}
-                    y={bar.y}
-                    width={bar.width}
-                    height={bar.height}
-                    rx={CORNER_RADIUS}
-                    className={`transition-all duration-200 ${
-                      bar.isSelected
-                        ? "fill-foreground"
-                        : bar.isOver
-                        ? "fill-danger/90 hover:fill-danger"
-                        : "fill-primary/80 hover:fill-primary"
-                    }`}
-                  />
-                )}
-
-                {/* 5. 選中日底座小圓點游標 */}
-                {bar.isSelected && (
-                  <circle
-                    cx={bar.x + bar.width / 2}
-                    cy={BOTTOM_BASELINE + 4}
-                    r={2}
-                    className="fill-foreground"
-                  />
-                )}
-
-                {/* 6. X 軸日期數字刻度 (每 5 天與最後一日顯示，維持畫面簡潔) */}
-                {(bar.dayNum === 1 || bar.dayNum % 5 === 0 || bar.dayNum === calculatedBars.length) && (
-                  <text
-                    x={bar.x + bar.width / 2}
-                    y={BOTTOM_BASELINE + 16}
-                    textAnchor="middle"
-                    className={`text-[9px] font-mono select-none ${
-                      bar.isSelected
-                        ? "font-bold fill-foreground"
-                        : "fill-muted-foreground/80"
-                    }`}
-                  >
-                    {bar.dayNum}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {/* 底部水平基準線 */}
-          <line
-            x1="8"
-            y1={BOTTOM_BASELINE}
-            x2={SVG_WIDTH - 8}
-            y2={BOTTOM_BASELINE}
-            stroke="currentColor"
-            className="text-border/70 stroke-[1]"
-          />
-        </svg>
+            <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
+              {selectedMetricPoint ? (
+                <span>
+                  {selectedMetricPoint.dayNum} 日: <strong className="text-foreground font-semibold">{selectedMetricPoint.value}</strong> cm
+                </span>
+              ) : waistTrendData.stats.latestValue !== undefined ? (
+                <span>最新 {waistTrendData.stats.latestValue} cm</span>
+              ) : (
+                <span>當月尚無紀錄</span>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* 底部圖例說明列 */}
+      {/* 3. SVG 繪圖本體 (熱量長條圖 vs 體態折線走勢，viewBox 完全保持 340x150) */}
+      <div className="w-full relative flex items-center justify-center">
+        {activeTab === "calories" ? (
+          <svg
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            className="w-full h-auto overflow-visible touch-manipulation select-none"
+          >
+            {/* 目標熱量虛線基準線 */}
+            <line
+              x1="10"
+              y1={targetY}
+              x2={SVG_WIDTH - 10}
+              y2={targetY}
+              stroke="currentColor"
+              strokeDasharray="3 3"
+              className="text-border stroke-[1.2]"
+            />
+
+            {/* 遍歷渲染每日長條柱 */}
+            {calculatedBars.map((bar) => {
+              return (
+                <g
+                  key={bar.dateStr}
+                  onClick={() => onSelectDate(bar.dateStr)}
+                  className="cursor-pointer group"
+                >
+                  {/* 週末淡灰色槽 */}
+                  {bar.isWeekend && (
+                    <rect
+                      x={bar.slotX + 0.5}
+                      y={TOP_PADDING}
+                      width={bar.slotWidth - 1}
+                      height={BOTTOM_BASELINE - TOP_PADDING}
+                      fill="currentColor"
+                      className="text-muted/15"
+                      rx={1}
+                    />
+                  )}
+
+                  {/* 透明感應熱區 (整列觸控) */}
+                  <rect
+                    x={bar.slotX}
+                    y={TOP_PADDING}
+                    width={bar.slotWidth}
+                    height={BOTTOM_BASELINE - TOP_PADDING + 18}
+                    fill="transparent"
+                  />
+
+                  {/* 柱體背景淡色軌道 */}
+                  <rect
+                    x={bar.x}
+                    y={TOP_PADDING}
+                    width={bar.width}
+                    height={MAX_BAR_HEIGHT}
+                    rx={CORNER_RADIUS}
+                    fill="currentColor"
+                    className="text-muted/20"
+                  />
+
+                  {/* 實際攝取熱量柱 */}
+                  {bar.height > 0 && (
+                    <rect
+                      x={bar.x}
+                      y={bar.y}
+                      width={bar.width}
+                      height={bar.height}
+                      rx={CORNER_RADIUS}
+                      className={`transition-all duration-200 ${
+                        bar.isSelected
+                          ? "fill-foreground"
+                          : bar.isOver
+                          ? "fill-danger/90 hover:fill-danger"
+                          : "fill-primary/80 hover:fill-primary"
+                      }`}
+                    />
+                  )}
+
+                  {/* 選中日底座游標點 */}
+                  {bar.isSelected && (
+                    <circle
+                      cx={bar.x + bar.width / 2}
+                      cy={BOTTOM_BASELINE + 4}
+                      r={2}
+                      className="fill-foreground"
+                    />
+                  )}
+
+                  {/* X 軸日期刻度 (每 5 天與最後一日顯示) */}
+                  {(bar.dayNum === 1 || bar.dayNum % 5 === 0 || bar.dayNum === calculatedBars.length) && (
+                    <text
+                      x={bar.x + bar.width / 2}
+                      y={BOTTOM_BASELINE + 16}
+                      textAnchor="middle"
+                      className={`text-[9px] font-mono select-none ${
+                        bar.isSelected
+                          ? "font-bold fill-foreground"
+                          : "fill-muted-foreground/80"
+                      }`}
+                    >
+                      {bar.dayNum}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* 底部水平基準線 */}
+            <line
+              x1="8"
+              y1={BOTTOM_BASELINE}
+              x2={SVG_WIDTH - 8}
+              y2={BOTTOM_BASELINE}
+              stroke="currentColor"
+              className="text-border/70 stroke-[1]"
+            />
+          </svg>
+        ) : (
+          /* 體態 30 日折線走勢圖 */
+          <svg
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            className="w-full h-auto overflow-visible touch-manipulation select-none"
+          >
+            {/* 目標參考水平虛線 */}
+            {metricTargetY !== null && (
+              <line
+                x1="10"
+                y1={metricTargetY}
+                x2={SVG_WIDTH - 10}
+                y2={metricTargetY}
+                stroke="var(--color-border)"
+                strokeDasharray="4 3"
+                strokeWidth="1.2"
+              />
+            )}
+
+            {/* 當月無紀錄提示 */}
+            {metricCoords.filter((c) => c.y !== null).length === 0 ? (
+              <text
+                x={SVG_WIDTH / 2}
+                y={SVG_HEIGHT / 2}
+                textAnchor="middle"
+                className="text-xs fill-muted-foreground/80 select-none"
+                fontSize="11"
+              >
+                當月尚無身體指標紀錄
+              </text>
+            ) : (
+              <>
+                {/* 30 日連線折線 */}
+                {metricPolyline && (
+                  <polyline
+                    fill="none"
+                    stroke="var(--color-foreground)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={metricPolyline}
+                  />
+                )}
+
+                {/* 逐日端點與感應區 */}
+                {metricCoords.map((point) => {
+                  return (
+                    <g
+                      key={point.dateStr}
+                      onClick={() => onSelectDate(point.dateStr)}
+                      className="cursor-pointer group"
+                    >
+                      {/* 週末淡灰色槽 */}
+                      {point.isWeekend && (
+                        <rect
+                          x={point.slotX + 0.5}
+                          y={TOP_PADDING}
+                          width={point.slotWidth - 1}
+                          height={BOTTOM_BASELINE - TOP_PADDING}
+                          fill="currentColor"
+                          className="text-muted/15"
+                          rx={1}
+                        />
+                      )}
+
+                      {/* 透明全列觸控熱區 */}
+                      <rect
+                        x={point.slotX}
+                        y={TOP_PADDING}
+                        width={point.slotWidth}
+                        height={BOTTOM_BASELINE - TOP_PADDING + 18}
+                        fill="transparent"
+                      />
+
+                      {/* 選中時的垂直高亮輔助線 */}
+                      {point.isSelected && (
+                        <line
+                          x1={point.x}
+                          y1={TOP_PADDING - 4}
+                          x2={point.x}
+                          y2={BOTTOM_BASELINE + 4}
+                          stroke="var(--color-border)"
+                          strokeDasharray="2 2"
+                          strokeWidth="1"
+                        />
+                      )}
+
+                      {/* 實體數值點 */}
+                      {point.y !== null && (
+                        <>
+                          <circle
+                            cx={point.x}
+                            cy={point.y}
+                            r={point.isSelected ? 4.5 : 2.8}
+                            fill="var(--color-background)"
+                            stroke="var(--color-foreground)"
+                            strokeWidth={point.isSelected ? "2.2" : "1.6"}
+                            className="transition-all"
+                          />
+
+                          {/* 選中時於點上方標註數值 */}
+                          {point.isSelected && (
+                            <text
+                              x={point.x}
+                              y={point.y - 7}
+                              textAnchor="middle"
+                              fontSize="9"
+                              fontWeight="600"
+                              className="fill-foreground font-mono"
+                            >
+                              {point.value}
+                            </text>
+                          )}
+                        </>
+                      )}
+
+                      {/* X 軸日期刻度 (每 5 天與最後一日對齊) */}
+                      {(point.dayNum === 1 || point.dayNum % 5 === 0 || point.dayNum === metricCoords.length) && (
+                        <text
+                          x={point.x}
+                          y={BOTTOM_BASELINE + 16}
+                          textAnchor="middle"
+                          className={`text-[9px] font-mono select-none ${
+                            point.isSelected
+                              ? "font-bold fill-foreground"
+                              : "fill-muted-foreground/80"
+                          }`}
+                        >
+                          {point.dayNum}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </>
+            )}
+
+            {/* 底部水平基準線 */}
+            <line
+              x1="8"
+              y1={BOTTOM_BASELINE}
+              x2={SVG_WIDTH - 8}
+              y2={BOTTOM_BASELINE}
+              stroke="currentColor"
+              className="text-border/70 stroke-[1]"
+            />
+          </svg>
+        )}
+      </div>
+
+      {/* 4. 底部圖例說明列 */}
       <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground border-t border-border/50">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-xs bg-primary/80 inline-block" />
-            <span>達標</span>
+        {activeTab === "calories" ? (
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-xs bg-primary/80 inline-block" />
+              <span>達標</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-xs bg-danger/90 inline-block" />
+              <span>超標</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-xs bg-muted/30 border border-muted/50 inline-block" />
+              <span>週末槽</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-xs bg-danger/90 inline-block" />
-            <span>超標</span>
+        ) : (
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full border border-foreground bg-background inline-block" />
+              <span>紀錄點</span>
+            </div>
+            {currentTargetValue && (
+              <div className="flex items-center gap-1">
+                <span className="w-2.5 h-0 border-t border-dashed border-border inline-block" />
+                <span>目標 {currentTargetValue} {unit}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-xs bg-muted/30 border border-muted/50 inline-block" />
+              <span>週末槽</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-xs bg-muted/30 border border-muted/50 inline-block" />
-            <span>週末槽</span>
-          </div>
-        </div>
+        )}
         <span className="text-[10px] text-muted-foreground/70">
-          點選柱體查看明細
+          點選日期查看明細
         </span>
       </div>
     </div>

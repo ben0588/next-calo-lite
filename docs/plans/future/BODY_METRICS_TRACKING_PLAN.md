@@ -1,5 +1,5 @@
 # 身體數據追蹤擴充規劃書 (Body Metrics Tracking Plan)
-> **Last updated**：2026-09-11
+> **Last updated**：2026-09-19
 
 本規劃書旨在為 CaloLite 擴充「每日體重與腰圍紀錄（Body Metrics）」功能。與核心熱量赤字計算相輔相成，作為驗證減脂/增肌成果之客觀指標。
 
@@ -59,40 +59,40 @@ export interface SyncPayload {
   - `[ 熱量赤字 ]` | `[ 體重趨勢 ]` | `[ 腰圍變化 ]`
 - 切換至體重/腰圍時，繪製平滑折線圖與 7 日均線，直觀呈現體態走勢。
 
-## 5. 模組分層規劃
+## 5. 模組分層規劃 (實際落地)
+
+依據 [.kiro/steering/frontend.md](../../.kiro/steering/frontend.md) 禁 Zod 規範，驗證與計算以純 TypeScript 與原生 HTML5 約束實作：
 
 ```
 next-calo-lite/
 ├── components/
 │   ├── body-metrics/
-│   │   ├── MetricQuickInput.tsx    # 每日 1 次極簡速記輸入列（主畫面或彈窗）
-│   │   └── MetricTrendChart.tsx    # 體重/腰圍專用折線圖（整合至 WeeklyTrend）
-│   └── settings-modal.tsx          # 擴充身體指標啟用開關
-├── hooks/
-│   └── use-body-metrics.ts         # 身體指標 CRUD、IndexedDB 快取與計算
+│   │   ├── metric-quick-input.tsx   # 每日 1 次極簡速記輸入列（依開關有條件渲染，維持 100dvh）
+│   │   └── metric-trend-chart.tsx   # 體重/腰圍專用 7 日原生 SVG 折線圖
+│   ├── micro-trend.tsx              # 擴充 Nav-pill-group Segmented Tabs
+│   └── settings-modal.tsx           # 擴充身體指標啟用開關手風琴與備份還原
 ├── lib/
-│   ├── validations/
-│   │   └── body-metric.ts          # Zod 驗證（如 30kg <= weight <= 300kg）
-│   └── utils/
-│       └── metric-merge.ts         # 身體指標 LWW 合併演算法
+│   └── body-metrics.ts              # 資料型別、純 TS 邊界檢驗、7 日均值與 LWW 合併演算法
+└── components/providers/
+    └── calo-provider.tsx            # IndexedDB 存取、狀態管理與 BackupPayload v2
 ```
 
 ## 6. 實作推進時間軸 (Milestone Timeline)
 
 ```mermaid
 timeline
-    title 身體數據追蹤落地時間軸
-    Phase 1 : 資料層與驗證規範 : 定義 BodyMetricEntry 介面 : 實作 IndexedDB 存取 : 撰寫 Zod 邊界檢驗
+    title 身體數據追蹤落地時間軸 (已全數完成)
+    Phase 1 : 資料層與驗證規範 : 定義 BodyMetricEntry 介面 : 實作 IndexedDB 存取 : 撰寫純 TS 邊界檢驗
     Phase 2 : UI 元件與設定擴充 : SettingsModal 啟用開關 : 每日 1 次極簡速記框 : 整合 100dvh 排版
-    Phase 3 : 趨勢圖表與數據洞察 : 擴充 WeeklyTrend Segmented Tabs : 體重/腰圍折線繪製 : 計算週變化率
-    Phase 4 : 雲端同步整合 : 納入 Passkey SyncPayload : 實作雙向 LWW 合併 : 多裝置切換驗收
+    Phase 3 : 趨勢圖表與數據洞察 : 擴充 MicroTrend Nav-pill-group : 體重/腰圍折線繪製 : 計算週變化率
+    Phase 4 : 資料備份與同步整合 : 升級 BackupPayload v2 : 實作雙向 LWW 合併 : 匯出與還原相容
 ```
 
 ---
 
 ## 附錄：驗收標準 (Definition of Done)
 
-- [ ] `SettingsModal` 可自由開關身體數據模組，未開啟前主畫面不呈現多餘元素。
-- [ ] 每日輸入體重與腰圍不超過 5 秒，支援鍵盤快捷操作。
-- [ ] 趨勢圖平滑切換，無閃爍與高度跳動破版現象。
-- [ ] 跨裝置啟用 Passkey 同步時，體重資料能與飲食資料一併自動背景漫遊。
+- [x] `SettingsModal` 可自由開關身體數據模組，未開啟前主畫面零干擾、不呈現多餘元素。
+- [x] 每日輸入體重與腰圍不超過 5 秒，支援鍵盤 Enter 快捷送出操作。
+- [x] 趨勢圖平滑切換，Nav-pill-group 幾何膠囊切換無閃爍與高度跳動破版現象。
+- [x] 備份 Payload 升級為 v2，體重與腰圍資料能與飲食資料一併匯出與完整還原（支援 LWW 雙向合併）。

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { Calendar, ChevronRight, Scale, Ruler } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { MicroTrend } from "@/components/micro-trend";
 import { PageHeader } from "@/components/page-header";
@@ -16,15 +17,14 @@ import {
   formatTimestampToDate,
 } from "@/lib/trend-aggregator";
 import { calculateProteinRange } from "@/lib/tdee";
-import { Calendar, ChevronRight } from "lucide-react";
 
 /**
  * 趨勢分析主頁面 (TrendPage)
  * 支援「週 / 月 / 年」多維度切換、雙向下鑽互動（年鑽月、月鑽日）與指標卡動態聯動
  */
 export default function TrendPage() {
-  // 從全域 Provider 取得飲食資料、目標熱量與使用者身體參數
-  const { entries, targetCalories, userProfile, hasMounted } = useCalo();
+  // 從全域 Provider 取得飲食資料、目標熱量、身體指標與使用者身體參數
+  const { entries, targetCalories, userProfile, metrics, metricSettings, hasMounted } = useCalo();
 
   // 時間跨度導航狀態管理 (管理週/月/年模式與翻頁)
   const {
@@ -39,7 +39,27 @@ export default function TrendPage() {
     handleResetToday,
     drillDownToMonth,
     selectDate,
+    selectYear,
+    currentYear,
   } = useTrendTimeframe();
+
+  // 計算歷史資料涵蓋之可選年份清單 (預設包含 2024 至目前年份)
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    const thisYear = new Date().getFullYear();
+    years.add(thisYear);
+    years.add(2024);
+    years.add(2025);
+    years.add(2026);
+    for (const e of entries) {
+      years.add(new Date(e.createdAt).getFullYear());
+    }
+    for (const m of metrics) {
+      const y = parseInt(m.date.split("-")[0], 10);
+      if (!isNaN(y)) years.add(y);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [entries, metrics]);
 
   // 取得今日日期字串 (透過 useState lazy initializer 維持 React 純淨原則)
   const [todayDate] = useState(() => formatTimestampToDate(Date.now()));
@@ -112,6 +132,16 @@ export default function TrendPage() {
     [selectedDayEntries]
   );
 
+  // 選取日期的身體指標紀錄
+  const selectedDayMetric = useMemo(
+    function getSelectedMetric() {
+      return metrics.find(function match(m) {
+        return m.date === selectedDate && !m.deletedAt;
+      });
+    },
+    [metrics, selectedDate]
+  );
+
   // 水合保護：未掛載完成前呈現主體骨架屏
   if (!hasMounted) {
     return (
@@ -131,7 +161,7 @@ export default function TrendPage() {
       {/* 頂部通用返回導覽列 */}
       <PageHeader backHref="/" backLabel="返回紀錄" />
 
-      {/* 導航膠囊切換與前後週期翻頁 (Cal.com nav-pill-group) */}
+      {/* 導航膠囊切換與前後週期翻頁 (Cal.com nav-pill-group，年模式支援年份下拉選單) */}
       <TrendNavPills
         mode={mode}
         onModeChange={setMode}
@@ -140,6 +170,9 @@ export default function TrendPage() {
         onPrev={handlePrev}
         onNext={handleNext}
         onResetToday={handleResetToday}
+        availableYears={availableYears}
+        onSelectYear={selectYear}
+        currentYear={currentYear}
       />
 
       {/* 動態成果與體脂代謝主卡片 (隨週/月/年動態計算日均熱量、總赤字與達標率) */}
@@ -172,6 +205,10 @@ export default function TrendPage() {
             targetCalories={targetCalories}
             selectedDate={selectedDate}
             onSelectDate={selectDate}
+            metrics={metrics}
+            metricSettings={metricSettings}
+            year={anchorDate.getFullYear()}
+            month={anchorDate.getMonth() + 1}
           />
         )}
 
@@ -180,6 +217,9 @@ export default function TrendPage() {
             months={yearlyData.months}
             targetCalories={targetCalories}
             onSelectMonth={(monthIdx) => drillDownToMonth(anchorDate.getFullYear(), monthIdx)}
+            metrics={metrics}
+            metricSettings={metricSettings}
+            year={anchorDate.getFullYear()}
           />
         )}
       </section>
@@ -233,6 +273,31 @@ export default function TrendPage() {
                 )}
               </div>
             </div>
+
+            {/* 當日身體指標膠囊（若當日有記錄體重或腰圍） */}
+            {selectedDayMetric && (typeof selectedDayMetric.weightKg === "number" || typeof selectedDayMetric.waistCm === "number") && (
+              <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-border/40">
+                {typeof selectedDayMetric.weightKg === "number" && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-muted rounded-full text-[11px] text-foreground font-medium border border-border/70">
+                    <Scale className="w-3 h-3 text-muted-foreground stroke-[1.8]" />
+                    <span>{selectedDayMetric.weightKg}</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">kg</span>
+                  </span>
+                )}
+                {typeof selectedDayMetric.waistCm === "number" && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-muted rounded-full text-[11px] text-foreground font-medium border border-border/70">
+                    <Ruler className="w-3 h-3 text-muted-foreground stroke-[1.8]" />
+                    <span>{selectedDayMetric.waistCm}</span>
+                    <span className="text-[10px] text-muted-foreground font-normal">cm</span>
+                  </span>
+                )}
+                {selectedDayMetric.note && (
+                  <span className="text-[11px] text-muted-foreground italic">
+                    {selectedDayMetric.note}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* 明細列表內容 (可滾動) */}
             <div className="flex-1 overflow-y-auto no-scrollbar min-h-0">

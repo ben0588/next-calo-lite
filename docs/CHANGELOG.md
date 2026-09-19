@@ -199,11 +199,50 @@ graph TD
 
 ---
 
+### 15. 第三階段：身體數據追蹤擴充 (Body Metrics Tracking) — ✅ 已完成驗收
+- [x] **純 TypeScript 資料模型與邊界檢驗 (`lib/body-metrics.ts`)**：
+  - 嚴格遵守 `.kiro/steering/frontend.md` 禁 Zod / React Hook Form 規範，以原生 TypeScript 與原生 HTML5 約束實現。
+  - 定義 `BodyMetricEntry`（每日至多 1 筆，以 `metric_YYYY-MM-DD` 為主鍵，支援 LWW 合併與軟刪除）。
+  - 提供 7 日連續取樣、週變化率 (Δ) 與週均值計算工具。
+- [x] **全域狀態與 IndexedDB 擴充 (`components/providers/calo-provider.tsx`)**：
+  - 新增 `calo_lite_body_metrics` 與 `calo_lite_body_metrics_settings` 鍵值。
+  - 支援 `saveDailyMetric`、`deleteDailyMetric`、`updateMetricSettings`。
+  - 備份 Payload 升級至 v2，完整相容舊版無身體指標之備份還原。
+- [x] **設定彈窗開關手風琴 (`components/settings-modal.tsx`)**：
+  - 新增「身體指標追蹤」手風琴區塊，提供 Cal.com 極簡高對比 Toggle 開關（體重追蹤、腰圍追蹤）。
+  - 提供選填目標體重配置。
+- [x] **每日 1 次極簡速記框 (`components/body-metrics/metric-quick-input.tsx`)**：
+  - 嚴格遵守 100dvh App-Shell 原則，未啟用時主畫面零干擾不渲染。
+  - 當日已記錄時呈現極簡幾何膠囊徽章，點擊鉛筆圖示即時展開修改。
+  - 支援 Enter 鍵 5 秒內極速送出並提供微互動視覺反饋。
+- [x] **Cal.com Nav-pill-group 趨勢圖切換 (`components/micro-trend.tsx` & `components/body-metrics/metric-trend-chart.tsx`)**：
+  - 頂部無縫切換 `[熱量赤字] | [體重走勢] | [腰圍變化]` 膠囊選項。
+  - 體重/腰圍圖表採 0 KB 外部依賴純原生 SVG 幾何折線與目標線繪製，兩圖尺寸嚴格對齊 320x120，切換零閃爍、零高度跳動破版。
+- [x] **趨勢頁選取日聯動徽章 (`app/trend/page.tsx`)**：
+  - 點擊趨勢圖任一日，該日飲食明細自動顯示對應的體重與腰圍膠囊。
+- [x] **體態速記與首頁排版深度打磨 (Grill-me UX Refinement)**：
+  - **未填項目淺色引導膠囊 (`metric-quick-input.tsx`)**：當啟用體重與腰圍但僅記錄其中一項時，並列展示淺色引導膠囊（如 `[+ 體重]`），點擊直接切入編輯並自動聚焦。
+  - **前綴標籤對齊 (`metric-quick-input.tsx`)**：左側增加「今日體態：」微型標題，對齊首頁其他卡片視覺階層。
+  - **Toggle 開關高對比重構 (`settings-modal.tsx`)**：開關軌道增設 `border border-border` 與階梯灰底，關閉時輪廓立體，開啟時曜石黑，徹底解決與淺色卡片底色融為一體的問題。
+  - **體重走勢頂部指標純化 (`metric-trend-chart.tsx`)**：移除易受冷啟動誤導的「週均體重」與希臘符號 `Δ`，改為大眾直觀的箭頭（`↓ 0.5 kg` / `↑ 0.3 kg`）及「距目標 X kg」心理錨點提示，首頁「7 日趨勢」維持成熟精簡命名。
+  - **蛋白質排版頂部總覽整合 (`calorie-progress.tsx`)**：將「蛋白」整合至頂部今日已攝取大字旁（`0 kcal · 蛋白 0g`），進度條下方回歸純粹熱量指標（`進度 0%` 與 `目標: 2000 kcal 修改`），徹底杜絕修改目標時的語意認知混淆。
+  - **三種趨勢圖高度一致化重構 (`micro-trend.tsx` & `metric-trend-chart.tsx`)**：
+    - 將 7 日日期按鈕列提升為全局共用（位處卡片最底部），三個 Tab 互動一致且代碼 DRY。
+    - 統一長條圖與折線圖之 SVG viewBox 為 `320 x 120`，折線圖移除內部重複之 SVG 日期文字。
+    - 頂部設置嚴格固定高度 (`h-5`) 之數據摘要列，切換時外框總實體 DOM 高度 100% 相同，徹底消除 Tab 切換時之視覺抖動。
+  - **全維度體態走勢擴充（月與年維度）(`monthly-bar-chart.tsx` & `yearly-bar-chart.tsx`)**：
+    - **月度趨勢**：頂部整合 Segmented Tabs，支援切換「30 日體態純 SVG 平滑折線走勢」，頂部摘要計算當月淨減重/增減量（如 `↓ 1.2 kg`），並支援點擊單日連動下方體態膠囊。
+    - **年度趨勢**：頂部整合三指標切換，支援 12 個月份的月均走勢圖，並高亮呈現**「年度總減重成果」**（例如：`年初 80kg → 最新 75kg · 年度減重 ↓ 5.0 kg`），精準滿足整年度長週期減脂回顧需求。
+    - **年模式年份下拉選擇器 (`trend-nav-pills.tsx`)**：點擊年份標題展開無障礙年份選擇選單，支援 Escape 關閉與外部點擊監聽，並保留左右正圓箭頭翻年。
+    - **嚴格遵守 UI/UX 權威規範**：全數使用語意化 Token、零 Hex 硬編碼、具備 6 大狀態完整性與 44px 觸控無障礙規範，維持 100% 零高度抖動。
+
+---
+
 ## 藍圖現況：三階段全數圓滿交付 (Milestones Completed)
 
 - 🎉 **第一階段 (P0 ~ P2、PWA、Quick Chips、Micro Trend)**：全量驗收完成。
 - 🎉 **第二階段 (P1 TDEE 試算、P2 蛋白質速記、P3 近 7 日成果激勵)**：全量驗收完成。
-- 🎉 **第三階段 (週/月/年多維度趨勢分析、膠囊翻頁導航、雙向下鑽)**：全量驗收完成。
+- 🎉 **第三階段 (週/月/年多維度趨勢分析、雙向下鑽、每日體態數據追蹤)**：全量驗收完成。
 - 🚀 **第四階段準備啟動**：方案 B 第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步。
-- 🛡️ **目前全站體系健全穩定，恪守 Local-First、Cal.com SaaS 美學與極簡速記之最高品質邊界。**
+- 🛡️ **目前全站體系健全穩定，恪守 Local-First、Cal.com SaaS 美學、100dvh 與極簡速記之最高品質邊界。**
 

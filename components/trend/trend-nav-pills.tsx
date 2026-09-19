@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { ChevronLeft, ChevronRight, RotateCcw, ChevronDown } from "lucide-react";
 import { TimeframeMode } from "@/lib/trend-aggregator";
 
 interface TrendNavPillsProps {
@@ -11,13 +12,17 @@ interface TrendNavPillsProps {
   onPrev: () => void;                              // 上一週期點擊
   onNext: () => void;                              // 下一週期點擊
   onResetToday: () => void;                        // 回到當期點擊
+  availableYears?: number[];                       // 可選年份清單
+  onSelectYear?: (year: number) => void;           // 選擇年份回呼
+  currentYear?: number;                            // 當前選取年份
 }
 
 /**
  * 趨勢頂部導航組 (TrendNavPills)
- * 嚴格遵循 docs/DESIGN.md 規範：
- * 1. nav-pill-group 膠囊按鈕群 (rounded-full、背景 #f8f9fa、白底微陰影 Active 項目)
+ * 嚴格遵循 docs/DESIGN.md 與 .agnets/skills/ui-ux/SKILL.md 規範：
+ * 1. nav-pill-group 膠囊按鈕群
  * 2. button-icon-circular 36x36px 正圓翻頁箭頭按鈕
+ * 3. 年模式支援無障礙下拉選擇器（支援 Escape 關閉與狀態完整性）
  */
 export function TrendNavPills(props: TrendNavPillsProps) {
   const {
@@ -28,7 +33,45 @@ export function TrendNavPills(props: TrendNavPillsProps) {
     onPrev,
     onNext,
     onResetToday,
+    availableYears,
+    onSelectYear,
+    currentYear = new Date().getFullYear(),
   } = props;
+
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 預設提供至少從 2024 至今年度的年份清單
+  const thisYear = new Date().getFullYear();
+  const yearsList = availableYears && availableYears.length > 0
+    ? availableYears
+    : Array.from({ length: Math.max(3, thisYear - 2024 + 1) }, (_, i) => thisYear - i);
+
+  // 點選外部關閉選單
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsYearDropdownOpen(false);
+      }
+    }
+    if (isYearDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [isYearDropdownOpen]);
+
+  // 鍵盤 Escape 支援 (遵循 ui-ux SKILL 規範)
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsYearDropdownOpen(false);
+      }
+    }
+    if (isYearDropdownOpen) {
+      document.addEventListener("keydown", handleKeyDown);
+      return () => document.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [isYearDropdownOpen]);
 
   return (
     <div className="flex flex-col gap-2.5 shrink-0">
@@ -36,15 +79,71 @@ export function TrendNavPills(props: TrendNavPillsProps) {
       <div className="flex items-center justify-between">
         {/* 左側：當前區間標題與回到當期按鈕 */}
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground tracking-tight">
-            {periodTitle}
-          </h2>
+          {mode === "year" && onSelectYear ? (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setIsYearDropdownOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-foreground tracking-tight hover:text-primary transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-md px-1.5 py-1 -ml-1 cursor-pointer select-none"
+                aria-haspopup="listbox"
+                aria-expanded={isYearDropdownOpen}
+                title="點擊切換年份"
+              >
+                <span>{periodTitle}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 stroke-[2] text-muted-foreground transition-transform duration-150 ${
+                    isYearDropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* 年份下拉彈出選單 (語意化 Token，無硬編碼色值) */}
+              {isYearDropdownOpen && (
+                <div
+                  role="listbox"
+                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[124px] bg-card border border-border rounded-xl shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  <div className="text-[10px] font-mono text-muted-foreground px-2.5 py-1 border-b border-border/50 mb-1 select-none">
+                    選擇年份
+                  </div>
+                  <div className="max-h-48 overflow-y-auto no-scrollbar flex flex-col gap-0.5">
+                    {yearsList.map((y) => {
+                      const isSelected = y === currentYear;
+                      return (
+                        <button
+                          key={y}
+                          type="button"
+                          onClick={() => {
+                            onSelectYear(y);
+                            setIsYearDropdownOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer select-none ${
+                            isSelected
+                              ? "bg-foreground text-background font-semibold"
+                              : "text-foreground hover:bg-muted active:bg-muted/80"
+                          }`}
+                        >
+                          <span>{y} 年</span>
+                          {isSelected && <span className="text-[10px]">•</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <h2 className="text-sm font-semibold text-foreground tracking-tight">
+              {periodTitle}
+            </h2>
+          )}
+
           {!isLatestPeriod && (
             <button
               type="button"
               onClick={onResetToday}
               title="回到今日/當期"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-2 py-0.5 rounded-full transition-all active:scale-95"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-2 py-0.5 rounded-full transition-all active:scale-95 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3 stroke-[1.8]" />
               <span>當期</span>
