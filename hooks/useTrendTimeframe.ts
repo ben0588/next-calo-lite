@@ -92,7 +92,7 @@ export function useTrendTimeframe() {
     }
   }, [mode, anchorDate]);
 
-  // 7. 計算當前週期的顯示標題 (例如 "9/11 - 9/17"、"2026 年 9 月"、"2026 年度")
+  // 7. 計算當前週期的顯示標題 (風格 A：統一數字斜線極簡格式，例如 "9/11 - 9/17"、"2026 / 09"、"2026")
   const periodTitle = useMemo(() => {
     const year = anchorDate.getFullYear();
     const month = anchorDate.getMonth() + 1;
@@ -101,11 +101,11 @@ export function useTrendTimeframe() {
       startD.setDate(anchorDate.getDate() - 6);
       const startStr = `${startD.getMonth() + 1}/${startD.getDate()}`;
       const endStr = `${anchorDate.getMonth() + 1}/${anchorDate.getDate()}`;
-      return `${startD.getFullYear() === year ? "" : `${startD.getFullYear()}年`}${startStr} - ${endStr}`;
+      return `${startStr} - ${endStr}`;
     } else if (mode === "month") {
-      return `${year} 年 ${month} 月`;
+      return `${year} / ${month.toString().padStart(2, "0")}`;
     } else {
-      return `${year} 年度`;
+      return `${year}`;
     }
   }, [mode, anchorDate]);
 

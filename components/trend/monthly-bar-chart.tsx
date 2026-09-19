@@ -171,9 +171,9 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
   }, [currentMetricTrend, currentTargetValue]);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
-      {/* 1. 頂部 Segmented Tabs 膠囊切換列 */}
-      <div className="flex items-center justify-between">
+    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-[268px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
+      {/* 1. 頂部 Segmented Tabs 膠囊切換列 (加入 mb-2 徹底消除與下方摘要列沾黏) */}
+      <div className="flex items-center justify-between h-7 mb-2">
         {hasMultipleTabs ? (
           <div className="inline-flex p-0.5 bg-muted rounded-full border border-border/60">
             <button
@@ -233,7 +233,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
         {activeTab === "calories" && (
           <>
             <span className="font-semibold text-foreground">
-              {year}年{month}月 每日攝取
+              當月每日攝取
             </span>
             {selectedBarInfo ? (
               <div className="flex items-center gap-1 font-mono">
@@ -336,11 +336,12 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
       </div>
 
       {/* 3. SVG 繪圖本體 (熱量長條圖 vs 體態折線走勢，viewBox 完全保持 340x150) */}
-      <div className="w-full relative flex items-center justify-center">
+      <div className="w-full flex-1 flex items-center justify-center relative min-h-0">
         {activeTab === "calories" ? (
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-auto overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標熱量虛線基準線 */}
             <line
@@ -455,7 +456,8 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
           /* 體態 30 日折線走勢圖 */
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-auto overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標參考水平虛線 */}
             {metricTargetY !== null && (
@@ -602,7 +604,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
       </div>
 
       {/* 4. 底部圖例說明列 */}
-      <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground border-t border-border/50">
+      <div className="flex items-center justify-between pt-1.5 text-[11px] text-muted-foreground border-t border-border/50 h-[30px] items-center">
         {activeTab === "calories" ? (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">

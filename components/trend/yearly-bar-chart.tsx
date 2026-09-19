@@ -151,9 +151,9 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
   }, [currentMetricYear, currentTargetValue]);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
-      {/* 1. 頂部 Segmented Tabs 膠囊切換列 */}
-      <div className="flex items-center justify-between">
+    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-[268px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
+      {/* 1. 頂部 Segmented Tabs 膠囊切換列 (加入 mb-2 徹底消除與下方摘要列沾黏) */}
+      <div className="flex items-center justify-between h-7 mb-2">
         {hasMultipleTabs ? (
           <div className="inline-flex p-0.5 bg-muted rounded-full border border-border/60">
             <button
@@ -197,12 +197,15 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
             )}
           </div>
         ) : (
-          <span className="text-xs font-semibold text-foreground">年度月均攝取</span>
+          <span className="text-xs font-semibold text-foreground">年度飲食節奏</span>
         )}
 
-        <span className="text-[11px] text-muted-foreground font-mono">
-          {year} 年度
-        </span>
+        {/* 右側：僅在熱量 Tab 呈現目標數值，其餘指標留白以維持呼吸感 */}
+        {activeTab === "calories" && (
+          <span className="text-[11px] text-muted-foreground font-mono">
+            目標 {targetCalories} kcal
+          </span>
+        )}
       </div>
 
       {/* 2. 統一指標摘要列 (固定高度 h-5，嚴格防範切換時垂直抖動) */}
@@ -290,11 +293,12 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
       </div>
 
       {/* 3. SVG 繪圖本體 (12 個月份長條圖 vs 12 個月均折線走勢，viewBox 完全保持 340x150) */}
-      <div className="w-full relative flex items-center justify-center">
+      <div className="w-full flex-1 flex items-center justify-center relative min-h-0">
         {activeTab === "calories" ? (
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-auto overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標熱量虛線基準線 */}
             <line
@@ -410,7 +414,8 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
           /* 年度體態 12 個月折線走勢圖 */
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-auto overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標參考虛線 */}
             {metricTargetY !== null && (
@@ -544,7 +549,7 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
       </div>
 
       {/* 4. 底部圖例說明列 */}
-      <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground border-t border-border/50">
+      <div className="flex items-center justify-between pt-1.5 text-[11px] text-muted-foreground border-t border-border/50 h-[30px] items-center">
         {activeTab === "calories" ? (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
