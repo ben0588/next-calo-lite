@@ -1,4 +1,4 @@
-﻿# CaloLite 功能規格索引 (Spec Index)
+# CaloLite 功能規格索引 (Spec Index)
 
 > **Last updated**：2026-09-19
 
@@ -29,11 +29,11 @@
 | 身體指標追蹤 | 每日體重 / 腰圍速記、目標設定 | [body-metrics/index.md](body-metrics/index.md) | ✅ DONE |
 | 多維度趨勢 (週/月/年) | 條形圖、折線圖、下鑽、指標卡聯動 | [trend/index.md](trend/index.md) | ✅ DONE |
 | 熱量赤字與激勵 | 7 日體脂代謝推估、正向心理學文案 | [trend/deficit-motivation.md](trend/deficit-motivation.md) | ✅ DONE |
-| 跨裝置同步 (OAuth+Redis) | Google / LINE 登入、Upstash Redis 同步 | [sync/index.md](sync/index.md) | 🚀 規劃中 |
-| 使用者條款 /policy | 服務性質、帳號責任、Opt-in 同步說明 | [legal/policy.md](legal/policy.md) | ✅ DONE |
+| 跨裝置同步 (OAuth+Redis) | Google / LINE 登入、Upstash Redis 同步 | [sync/index.md](sync/index.md) | ✅ DONE |
+| 使用者條款 /terms | 服務性質、帳號責任、Opt-in 同步說明 | [legal/terms.md](legal/terms.md) | ✅ DONE |
 | 隱私權政策 /privacy | 本機優先、第三方服務資料使用說明 | [legal/privacy.md](legal/privacy.md) | ✅ DONE |
 
-> **注意**：`docs/spec/` 下各功能子目錄的 Markdown 規格文件尚待陸續補全，目前為索引預備狀態。已完成功能的最完整記錄請參閱 [`docs/CHANGELOG.md`](../CHANGELOG.md)。
+> **提示**：`docs/spec/` 下所有功能模組之 Markdown 規格文件已全數建置完成，詳細實作記錄請參閱 [`docs/CHANGELOG.md`](../CHANGELOG.md)。
 
 ## 目錄結構
 
@@ -49,7 +49,7 @@ docs/spec/
 ├── trend/                ← 多維度趨勢分析
 ├── data/                 ← 資料備份與還原
 ├── sync/                 ← 跨裝置同步（規劃中）
-└── legal/                ← 法規頁面（/policy、/privacy）
+└── legal/                ← 法規頁面（/terms、/privacy）
 ```
 
 ## 找什麼去哪

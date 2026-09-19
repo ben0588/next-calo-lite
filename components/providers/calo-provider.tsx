@@ -173,8 +173,21 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
     loadData();
 
+    // 監聽跨裝置雲端同步回寫事件，自動刷新全域狀態
+    function handleSynced() {
+      if (isCurrent) {
+        loadData();
+      }
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("calo_data_synced", handleSynced);
+    }
+
     return function cleanup() {
       isCurrent = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("calo_data_synced", handleSynced);
+      }
     };
   }, []);
 

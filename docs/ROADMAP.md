@@ -27,7 +27,7 @@
 | **第二階段** | **P1**：TDEE / BMR 科學試算小助手 (個人體態快取)<br>**P2**：蛋白質 (g) 可選填速記與雙指標聯動<br>**P3**：近 7 日熱量赤字與體脂代謝心理激勵 | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
 | **第三階段** | **多維度熱量趨勢 (週 / 月 / 年)**：<br>• Cal.com `nav-pill-group` 膠囊分頁與 36x36 圓形翻頁<br>• 月度 28~31 天連續條形圖 (週末淡槽、自適應排版)<br>• 年度 12 個月月均柱狀圖 (點擊下鑽月視圖)<br>• 四大指標卡隨選取時段動態聚合聯動 | ✅ **已驗收完成** | [`docs/plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md`](plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md) |
 | **第三階段 (擴充)** | **身體數據 (每日體重 / 腰圍) 追蹤計畫**：<br>• 每日限記 1 次體態指標 (體重/腰圍)<br>• SettingsModal 手風琴高對比開關 (預設關閉零干擾)<br>• 7 日 / 30 日 / 年度月均體態平滑折線圖 (零高度抖動)<br>• 備份 Payload 升級 v2 (雙向 LWW 合併) | ✅ **已驗收完成** | [`docs/plans/completed/BODY_METRICS_TRACKING_PLAN.md`](plans/completed/BODY_METRICS_TRACKING_PLAN.md) |
-| **第四階段 (近期)** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/policy` 使用者條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• 多裝置並存不互踢 (Stateless Cookie)<br>• 2 秒操作防抖合併與離場強制 Flush<br>• Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | 🚀 **待開發（Phase 0 已完成）** | [`docs/plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
+| **第四階段 (近期)** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/terms` 服務條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• 多裝置並存不互踢 (Stateless Cookie)<br>• 2 秒操作防抖合併與離場強制 Flush<br>• Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | 🚀 **待開發（Phase 0 已完成）** | [`docs/plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/future/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
 | **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
 
 ---
@@ -86,7 +86,7 @@
 1. **Google Search Console (GSC)**：
    - 上線前前往 `app/robots.ts` 切換為 `allow: "/"`，並將 `app/layout.tsx` 的 `robots` 設為 `index: true, follow: true`。
    - 解除 `app/privacy/page.tsx` 第 6 條之診斷條款註解。
-   - 在 Google Cloud Console OAuth 同意畫面填入 `/policy` (`https://你的網域/policy`) 與 `/privacy` (`https://你的網域/privacy`) 的完整公開 URL（Google 稽核必填）。
+   - 在 Google Cloud Console OAuth 同意畫面填入 `/terms` (`https://你的網域/terms`) 與 `/privacy` (`https://你的網域/privacy`) 的完整公開 URL（Google 稽核必填）。
    - 建立 openGraph 社群分享展示圖 
 2. **Vercel Web Analytics**：
    - 開箱即用，已於 `package.json` 引入 `@vercel/analytics`，完全相容無 Cookie 匿名統計規範。

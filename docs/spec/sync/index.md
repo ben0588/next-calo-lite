@@ -1,0 +1,132 @@
+# 跨裝置雲端同步規格書 (Cross-Device Cloud Sync Specification)
+
+本文件定義 CaloLite 的跨裝置資料同步機制，包含 OAuth 第三方身份驗證、Upstash Redis 快照儲存架構、LWW (Last-Write-Wins) 雙向無損合併演算法與資料流時序。
+
+---
+
+## 1. 核心設計原則
+
+1. **本機優先 (Local-First)**：
+   IndexedDB 永遠是系統唯一的主儲存庫（Single Source of Truth）。即使離線或未登入，使用者所有功能均能 100% 完整使用。
+2. **完全選用 (Opt-in)**：
+   若無跨裝置（如手機與電腦）同步需求，使用者**完全不需登入**。登入功能僅作為啟用雲端備份的授權通道。
+3. **資料最小化 (Data Minimization)**：
+   不索取或儲存使用者大頭照（Avatar），僅使用 OAuth Provider 提供的唯一 ID (`sub` / `userId`) 作為資料庫隔離金鑰。
+4. **雲端抹除獨立性**：
+   使用者可隨時執行「清空雲端備份」，此操作僅清除遠端 Redis 快照，本機 IndexedDB 的歷史數據毫髮無損。
+
+---
+
+## 2. 系統狀態流程圖 (System State Flowchart)
+
+```mermaid
+flowchart TD
+    Start(["開啟 CaloLite"]) --> CheckLocal["讀取 IndexedDB 本機資料"]
+    CheckLocal --> RenderUI["渲染畫面"]
+    
+    RenderUI --> CheckAuth{"是否已登入？"}
+    CheckAuth -->|"否 (未登入)"| IdleLocal["維持純本機離線運作"]
+    IdleLocal --> TriggerLogin["點擊『登入同步』按鈕"]
+    
+    TriggerLogin --> ShowDialog["彈出登入確認視窗"]
+    ShowDialog --> CheckboxConsent{"是否勾選同意條款？"}
+    CheckboxConsent -->|"未勾選"| DisableBtn["禁用 Google 與 LINE 按鈕"]
+    CheckboxConsent -->|"已勾選"| EnableBtn["啟用第三方登入按鈕"]
+    
+    EnableBtn --> ClickOAuth["點擊 Google 或 LINE 登入"]
+    ClickOAuth --> OAuthCallback["OAuth 驗證成功回調"]
+    
+    CheckAuth -->|"是 (已登入)"| AutoSyncTrigger["觸發自動同步流程"]
+    OAuthCallback --> AutoSyncTrigger
+    
+    AutoSyncTrigger --> NetworkCheck{"網路是否正常？"}
+    NetworkCheck -->|"離線"| OfflineState["燈號：離線 (Offline)"]
+    NetworkCheck -->|"在線"| StartSyncFlow["執行雙向同步流程"]
+    StartSyncFlow --> Done(["同步完成 (綠燈)"])
+```
+
+---
+
+## 3. 雙向同步時序圖 (Bidirectional Sync Sequence Diagram)
+
+以下說明當觸發同步（登入就緒、視窗切換回前景、手動點擊同步）時的前後端通訊時序：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as 使用者 / 前端 UI
+    participant Hook as useCrossDeviceSync
+    participant IDB as 本機 IndexedDB
+    participant API as /api/sync 端點
+    participant DAL as lib/dal/sync.ts
+    participant Redis as Upstash Redis (東京節點)
+
+    User->>Hook: 觸發同步 (登入 / 切換視窗 / 手動)
+    Hook->>Hook: 標記狀態：syncing (同步中)
+    
+    par 平行讀取本機快照與雲端快照
+        Hook->>IDB: 收集本機快照 (entries, metrics, config)
+        IDB-->>Hook: 回傳 localSnapshot
+    and
+        Hook->>API: GET /api/sync (帶 Session Cookie)
+        API->>DAL: getUserCloudSnapshot(userId)
+        DAL->>Redis: redis.get("sync:snapshot:v2:" + userId)
+        Redis-->>DAL: 回傳壓縮快照 (或 null)
+        DAL-->>API: CloudSyncRecord
+        API-->>Hook: 回傳 snapshot.compressedPayload
+    end
+
+    alt 雲端已有快照
+        Hook->>Hook: lz-string 解壓縮 cloudPayload
+        Hook->>Hook: 執行 mergeSnapshots(local, cloud) LWW 演算法
+        
+        opt 本機需要更新 (hasLocalChanges == true)
+            Hook->>IDB: 回寫合併後的 entries, metrics, settings
+            Hook->>User: 發送 calo_data_synced 事件，UI 即時重繪
+        end
+
+        opt 雲端需要更新 (hasCloudChanges == true)
+            Hook->>Hook: lz-string 壓縮合併後資料
+            Hook->>API: POST /api/sync (送出壓縮字串)
+            API->>DAL: checkSyncRateLimit(userId)
+            DAL->>API: 檢查通過 (30 req / 1 min)
+            API->>DAL: saveUserCloudSnapshot(userId, payload, meta)
+            DAL->>Redis: redis.set(key, record, ex: 180天)
+            Redis-->>DAL: OK
+            DAL-->>API: 回傳 meta
+            API-->>Hook: HTTP 200 Success
+        end
+    else 雲端尚無快照 (全新登入)
+        Hook->>Hook: 直接以本機 localSnapshot 為基準
+        Hook->>Hook: lz-string 壓縮 localSnapshot
+        Hook->>API: POST /api/sync (推播首份備份)
+        API->>DAL: saveUserCloudSnapshot(...)
+        DAL->>Redis: redis.set(key, record, ex: 180天)
+        Redis-->>DAL: OK
+        API-->>Hook: HTTP 200 Success
+    end
+
+    Hook->>Hook: 更新 lastSyncedAt 時間戳
+    Hook->>User: 標記狀態：synced (已同步，綠燈)
+```
+
+---
+
+## 4. 衝突解決規則 (Conflict Resolution: LWW)
+
+合併演算法核心函式為 `mergeSnapshots(local, cloud)`：
+
+| 資料類型 | 衝突識別鍵 (Key) | 仲裁依據 (Resolution) | 墓碑機制 (Tombstone) |
+| :--- | :--- | :--- | :--- |
+| **飲食紀錄 (`entries`)** | `entry.id` (UUID) | 比較 `updatedAt`（缺失則以 `createdAt` 代替），時間戳大者勝出。 | 支援 `deletedAt`。已刪除項目保留 30 天墓碑防跨裝置復活，滿 30 天自動清除。 |
+| **身體指標 (`metrics`)** | `id` (格式 `metric_YYYY-MM-DD`) | 每日最多一筆，比較 `updatedAt` 取較新記錄。 | 支援 `deletedAt` 軟刪除同步。 |
+| **個人參數與設定** | `targetCalories`, `userProfile`, `metricSettings` | 比較整包快照的 `exportedAt` 時間戳，新者覆蓋舊者。 | 無。 |
+
+---
+
+## 5. 安全防護與資料規格
+
+* **頻率限制 (Rate Limiting)**：每個用戶每分鐘上限 30 次同步請求，滑動窗口防刷機制。
+* **資料體積防護**：單次壓縮封包超過 5MB 自動拒絕 (HTTP 413)。
+* **傳輸壓縮**：採用 LZ-String UTF-16 格式，節省 70%~90% 傳輸頻寬與 Redis 儲存空間。
+* **有效期 (TTL)**：雲端快照設定 180 天過期淘汰機制（使用者每次同步會自動刷新 180 天）。

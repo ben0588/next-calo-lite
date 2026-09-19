@@ -3,19 +3,38 @@
 import { useMemo } from "react";
 import { CaloEntry } from "@/components/providers/calo-provider";
 
+/**
+ * 常用速選標籤組件屬性介面
+ */
 interface QuickChipsProps {
+  /** 全量歷史飲食紀錄條目 */
   entries: CaloEntry[];
+  /** 點選特定食物標籤時之回調函式，自動回填名稱、熱量與蛋白質至輸入表單 */
   onSelect: (name: string, calories: number, protein?: number) => void;
 }
 
+/**
+ * 頻率統計聚合內部資料結構
+ */
 interface FrequentFood {
+  /** 呈現用食物名稱（保留最後一次記錄之大小寫格式） */
   name: string;
+  /** 熱量數值 (kcal) */
   calories: number;
+  /** 蛋白質克數 (g，可為空) */
   protein?: number;
+  /** 歷史累計出現頻率計數 */
   count: number;
+  /** 最後記錄時間戳記（用於時間仲裁，毫秒） */
   lastRecordedAt: number;
 }
 
+/**
+ * 常用速選標籤 (Quick Chips) 組件
+ * 
+ * @remarks
+ * 自動由歷史紀錄統計出現頻率最高的前 5 項食物，提供一鍵快速填寫。若無歷史紀錄則自動隱藏不渲染。
+ */
 export function QuickChips({ entries, onSelect }: QuickChipsProps) {
   // 純前端計算歷史出現頻率最高前 5 項食物
   const frequentFoods = useMemo(

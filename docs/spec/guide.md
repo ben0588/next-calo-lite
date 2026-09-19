@@ -1,4 +1,4 @@
-﻿# CaloLite 功能文件撰寫指南 (Spec Guide)
+# CaloLite 功能文件撰寫指南 (Spec Guide)
 
 > **Last updated**：2026-09-19
 
@@ -27,7 +27,7 @@ docs/spec/
 ├── trend/                ← 多維度趨勢分析：週/月/年、下鑽、指標卡
 ├── data/                 ← 資料備份與還原 (JSON, v2 格式)
 ├── sync/                 ← 跨裝置同步（OAuth + Upstash Redis，規劃中）
-└── legal/                ← 法規頁面（/policy 使用者條款、/privacy 隱私政策）
+└── legal/                ← 法規頁面（/terms 服務條款、/privacy 隱私政策）
 ```
 
 ## 資料儲存規範（IndexedDB Key 命名）
