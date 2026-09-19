@@ -1,12 +1,15 @@
-﻿import "server-only";
+import "server-only";
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
 
-// 初始化 Upstash Redis 連線實例
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || "",
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || "",
-});
+// 依據 Upstash 官方最佳實踐初始化 Redis 連線實例
+const redis =
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? new Redis({
+        url: process.env.UPSTASH_REDIS_REST_URL,
+        token: process.env.UPSTASH_REDIS_REST_TOKEN,
+      })
+    : Redis.fromEnv();
 
 // 滑動窗口限流器：限制單一使用者每 1 分鐘最多發起 30 次同步操作
 const ratelimit = new Ratelimit({

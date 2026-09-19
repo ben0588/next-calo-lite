@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { useSession } from "next-auth/react";
 import { get, set } from "idb-keyval";
 import { compressData, decompressData } from "@/lib/utils/compression";
@@ -30,6 +30,46 @@ const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 /** LocalStorage 記錄最後同步時間戳之鍵名 */
 const LAST_SYNC_KEY = "calo_lite_last_synced_at";
+/** LocalStorage 記錄使用者主動清空雲端快照後暫停背景自動同步之鍵名 */
+const SYNC_PAUSED_KEY = "calo_lite_sync_paused";
+
+// React 19 標準：外部儲存 (LocalStorage) 訂閱與廣播機制，杜絕 Hydration Mismatch 與 Cascading Render
+function subscribeStorage(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener("calo_sync_storage_changed", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("calo_sync_storage_changed", callback);
+  };
+}
+
+function notifyStorageChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("calo_sync_storage_changed"));
+  }
+}
+
+function getSyncPausedSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(SYNC_PAUSED_KEY) === "true";
+}
+function getServerSyncPausedSnapshot(): boolean {
+  return false;
+}
+
+function getLastSyncedAtSnapshot(): number | null {
+  if (typeof window === "undefined") return null;
+  const saved = localStorage.getItem(LAST_SYNC_KEY);
+  if (saved) {
+    const ts = parseInt(saved, 10);
+    return isNaN(ts) ? null : ts;
+  }
+  return null;
+}
+function getServerLastSyncedAtSnapshot(): number | null {
+  return null;
+}
 
 /**
  * 跨裝置資料同步核心 React Hook
@@ -45,21 +85,22 @@ const LAST_SYNC_KEY = "calo_lite_last_synced_at";
 export function useCrossDeviceSync() {
   const { data: session, status: authStatus } = useSession();
   const [syncState, setSyncState] = useState<SyncState>("idle");
-  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const saved = localStorage.getItem(LAST_SYNC_KEY);
-      if (saved) {
-        const ts = parseInt(saved, 10);
-        return isNaN(ts) ? null : ts;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // 透過 useSyncExternalStore 確保 SSR 與 CSR 首屏屬性 100% 水合一致
+  const isSyncPaused = useSyncExternalStore(
+    subscribeStorage,
+    getSyncPausedSnapshot,
+    getServerSyncPausedSnapshot
+  );
+
+  const lastSyncedAt = useSyncExternalStore(
+    subscribeStorage,
+    getLastSyncedAtSnapshot,
+    getServerLastSyncedAtSnapshot
+  );
+
+  // 防重入鎖與初次同步旗標
   const isSyncingRef = useRef(false);
   const initialSyncedUserRef = useRef<string | null>(null);
 
@@ -98,11 +139,28 @@ export function useCrossDeviceSync() {
    * 4. 若雲端有新數據，回寫 IndexedDB 並廣播 calo_data_synced
    * 5. 若本機有新數據，壓縮後發送 POST /api/sync 上傳
    * 6. 更新 lastSyncedAt 與狀態燈號
+  /**
+   * 執行完整雙向同步流程
+   *
+   * @param isManual 是否為使用者手動觸發（若為 true，則主動解除清空雲端後的暫停保護）
    */
-  const syncNow = useCallback(async () => {
+  const syncNow = useCallback(async (isManual: boolean = false) => {
     if (!session?.user?.id) {
       setSyncState("idle");
       return;
+    }
+
+    // 若為背景自動觸發（如切換分頁、網路重連），且先前曾主動清空雲端，則暫停自動上傳（避免自動回寫）
+    if (!isManual && typeof window !== "undefined") {
+      if (localStorage.getItem(SYNC_PAUSED_KEY) === "true") {
+        return;
+      }
+    }
+
+    // 若為使用者手動點擊同步按鈕，正式解除暫停保護
+    if (isManual && typeof window !== "undefined") {
+      localStorage.removeItem(SYNC_PAUSED_KEY);
+      notifyStorageChange();
     }
 
     if (!navigator.onLine) {
@@ -199,8 +257,8 @@ export function useCrossDeviceSync() {
 
       // 4. 同步成功更新狀態與快取
       const now = Date.now();
-      setLastSyncedAt(now);
       localStorage.setItem(LAST_SYNC_KEY, now.toString());
+      notifyStorageChange();
       setSyncState("synced");
     } catch (err: unknown) {
       console.error("[useCrossDeviceSync] Sync Error:", err);
@@ -213,6 +271,28 @@ export function useCrossDeviceSync() {
   }, [session?.user?.id, getLocalSnapshot]);
 
   /**
+   * 手動暫停雲端同步（維持登入，停止自動推播與背景拉取）
+   */
+  const pauseSync = useCallback(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(SYNC_PAUSED_KEY, "true");
+      notifyStorageChange();
+    }
+    setSyncState("idle");
+  }, []);
+
+  /**
+   * 手動恢復雲端同步（立即觸發一次即時同步並重啟背景自動機制）
+   */
+  const resumeSync = useCallback(() => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(SYNC_PAUSED_KEY);
+      notifyStorageChange();
+    }
+    syncNow(true);
+  }, [syncNow]);
+
+  /**
    * 清除存放在雲端 Redis 的快照備份
    * @remarks 本機 IndexedDB 不受影響，清空後重設同步時間戳為 null
    */
@@ -222,8 +302,9 @@ export function useCrossDeviceSync() {
       setSyncState("syncing");
       const res = await fetch("/api/sync", { method: "DELETE" });
       if (!res.ok) throw new Error("清空雲端快照失敗");
-      setLastSyncedAt(null);
       localStorage.removeItem(LAST_SYNC_KEY);
+      localStorage.setItem(SYNC_PAUSED_KEY, "true");
+      notifyStorageChange();
       setSyncState("idle");
     } catch (err: unknown) {
       console.error("[useCrossDeviceSync] Clear Error:", err);
@@ -276,8 +357,14 @@ export function useCrossDeviceSync() {
     lastSyncedAt,
     /** 最近一次同步失敗時之錯誤提示訊息 */
     errorMessage,
+    /** 是否正處於手動暫停同步狀態 */
+    isSyncPaused,
     /** 手動觸發即時雙向同步 */
     syncNow,
+    /** 暫停雲端同步 */
+    pauseSync,
+    /** 恢復雲端同步 */
+    resumeSync,
     /** 清空存放在雲端的同步快照 (保留本機) */
     clearCloudBackup,
     /** 第三方身分驗證是否仍在載入/判定中 */

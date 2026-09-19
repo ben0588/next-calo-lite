@@ -1,10 +1,11 @@
 # CaloLite 功能規格索引 (Spec Index)
 
-> **Last updated**：2026-09-19
+> **Last updated**：2026-09-20
 
 <details>
 <summary>CHANGELOG</summary>
 
+-   2026.09.20 完成行動端自然流暢捲動架構、Header 水合聯動 animate-pulse 雙態微光、React 19 useSyncExternalStore 外部儲存機制（根除 Hydration Mismatch）、以及 Modal 彈窗小螢幕空間適應優化。
 -   2026.09.19 依照 CaloLite 單一消費者 PWA App 實際架構重構，移除原多平台後台系統（Center/Beauty/Sport 等）的平台索引，改為功能模組索引表，並更新「找什麼去哪」對照表
 
 </details>
@@ -32,6 +33,7 @@
 | 跨裝置同步 (OAuth+Redis) | Google / LINE 登入、Upstash Redis 同步 | [sync/index.md](sync/index.md) | ✅ DONE |
 | 使用者條款 /terms | 服務性質、帳號責任、Opt-in 同步說明 | [legal/terms.md](legal/terms.md) | ✅ DONE |
 | 隱私權政策 /privacy | 本機優先、第三方服務資料使用說明 | [legal/privacy.md](legal/privacy.md) | ✅ DONE |
+| 介面美學與交互規格 | 空間節奏、防抖動 (Zero CLS)、水合骨架屏規範 | [ui-ux.md](ui-ux.md) | ✅ DONE |
 
 > **提示**：`docs/spec/` 下所有功能模組之 Markdown 規格文件已全數建置完成，詳細實作記錄請參閱 [`docs/CHANGELOG.md`](../CHANGELOG.md)。
 
@@ -43,12 +45,13 @@
 docs/spec/
 ├── index.md              ← 本文件：功能模組總覽索引
 ├── guide.md              ← 撰寫規範（從這裡了解如何新增文件）
+├── ui-ux.md              ← 介面美學與交互規格（空間、零抖動、骨架屏）
 ├── diet/                 ← 飲食速記相關
 ├── calculator/           ← TDEE / BMR 試算
 ├── body-metrics/         ← 身體指標追蹤
 ├── trend/                ← 多維度趨勢分析
 ├── data/                 ← 資料備份與還原
-├── sync/                 ← 跨裝置同步（規劃中）
+├── sync/                 ← 跨裝置同步（OAuth + Redis）
 └── legal/                ← 法規頁面（/terms、/privacy）
 ```
 

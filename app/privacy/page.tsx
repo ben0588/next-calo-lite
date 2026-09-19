@@ -192,14 +192,14 @@ export default function PrivacyPage() {
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-lg hover:bg-muted transition-colors group"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between py-2 px-2.5 -mx-2 rounded-lg hover:bg-muted transition-colors group gap-1 sm:gap-2"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-medium text-card-foreground">{item.name}</p>
                     <p className="text-3xs text-muted-foreground">{item.desc}</p>
                   </div>
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground group-hover:text-foreground transition-colors">
-                    <span>{item.label}</span>
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary transition-colors shrink-0 self-start sm:self-auto">
+                    <span className="font-medium">{item.label}</span>
                     <ExternalLink className="w-3 h-3 stroke-[1.8]" />
                   </div>
                 </a>
@@ -227,7 +227,7 @@ export default function PrivacyPage() {
                 <span>energy9527z@gmail.com</span>
               </a>
             </div>
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+            <div className="pt-2.5 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
               <span className="text-muted-foreground">服務協議規範：</span>
               <Link
                 href="/terms"

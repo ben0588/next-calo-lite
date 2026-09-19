@@ -141,7 +141,7 @@ export default function TermsPage() {
                 <span>energy9527z@gmail.com</span>
               </a>
             </div>
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+            <div className="pt-2.5 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
               <span className="text-muted-foreground">個人資料與隱私保護：</span>
               <Link
                 href="/privacy"

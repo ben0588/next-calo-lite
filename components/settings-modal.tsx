@@ -30,7 +30,8 @@ export function SettingsModal(props: SettingsModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "backup" | null>("tdee");
+  // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
+  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "backup" | null>(null);
 
   if (!isOpen) {
     return null;
@@ -212,10 +213,10 @@ export function SettingsModal(props: SettingsModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-sm max-h-[85vh] bg-card border border-border rounded-2xl p-5 shadow-lg flex flex-col gap-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 animate-fade-in">
+      <div className="w-full max-w-sm max-h-[92dvh] bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col gap-2.5 sm:gap-3">
         {/* 頂部標題與關閉按鈕：固定 shrink-0 */}
-        <div className="flex items-center justify-between border-b border-border pb-3 shrink-0">
+        <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
             <Settings className="w-4.5 h-4.5 stroke-[2.2] text-foreground" /> 設定與資料備份
           </h2>
@@ -228,8 +229,8 @@ export function SettingsModal(props: SettingsModalProps) {
           </button>
         </div>
 
-        {/* 中間滾動內容區：flex-1 min-h-0 獨立內部捲動，徹底杜絕按鈕壓縮切版 */}
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5 flex flex-col gap-3">
+        {/* 中間滾動內容區：flex-1 min-h-0 獨立內部捲動，滾動線索清晰可見 */}
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2.5">
           {/* TDEE / BMR 科學試算模組 (P1) */}
           <TdeeCalculator
             initialProfile={userProfile}
