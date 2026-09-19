@@ -1,5 +1,5 @@
 # 方案 B：第三方登入 (Google / LINE) 與 Upstash Redis 雲端同步規劃書 (Sync OAuth Implementation Plan)
-> **狀態**：規劃中 (Draft - 完整收錄 Header 與資料刪除規格)  
+> **狀態**：規劃中 (Draft - 已補強 Body Metrics 資料模型、選用性質說明與登入同意規範)  
 > **建立日期**：2026-09-17  
 > **適用專案**：CaloLite (Next.js 16 / React 19 / Tailwind 4)  
 > **設計規範遵循**：[`docs/DESIGN.md`](file:///c:/Users/user/Desktop/各式資料保存/個人筆記/功能作品區/next-calo-lite/docs/DESIGN.md) (Cal.com SaaS 設計系統)
@@ -11,13 +11,14 @@
 本規劃書為 CaloLite 落地「方案 B：社交第三方輕量登入 (Google / LINE) + Upstash Redis」跨裝置雲端同步架構：
 
 1. **Local-First 極致響應**：本機 IndexedDB 依然為核心第一儲存源，離線可記帳、操作零延遲。
-2. **免除密碼與帳號管理負擔**：不自建「信箱＋自訂密碼」系統，不維護密碼雜湊與「忘記密碼」信件鏈路，完全由 Google 與 LINE 處理身分認證（OAuth 2.0 / OIDC）。
-3. **無關聯資料庫（Zero-RDBMS）**：不需 PostgreSQL、Prisma 或 Supabase，直接利用 **Upstash Serverless Redis** 以用戶唯一識別碼（UID）為 Key，存放高壓縮 Base64 飲食資料。
-4. **不怕快取清除與換機**：即便使用者清除瀏覽器快取或換新手機，只需再次點擊「Google / LINE 登入」，立即無縫拉回雲端最新資料。
-5. **多裝置並存不互踢**：電腦端與手機 PWA 各自持有獨立加密 JWT，各自合法同步，不會產生後者登入踢掉前者的問題。
-6. **智慧防抖與零延遲**：打字過程零請求；按下紀錄本機 0.01 秒完成；透過「防抖合併」與「離場強制 Flush」機制，兼顧極致省流與資料零遺失。
-7. **嚴格保護使用者資料自主權**：提供使用者自主「永久銷毀雲端資料」權限，銷毀時僅刪除 Upstash 雲端 Key 並登出，本機 IndexedDB 紀錄完好保留，平滑退回單機離線模式。
-8. **後台極簡觀測**：不浪費資源自建 `/admin` 後台，透過 Google Search Console、Vercel Web Analytics 與 Upstash Console 達成全面監控。
+2. **完全選用 (Opt-in) 設計**：第三方登入為**純選用功能**。若使用者無跨裝置同步需求，完全不必登入，維持純本機離線模式，現有所有功能不受任何影響。
+3. **免除密碼與帳號管理負擔**：不自建「信箱＋自訂密碼」系統，不維護密碼雜湊與「忘記密碼」信件鏈路，完全由 Google 與 LINE 處理身分認證（OAuth 2.0 / OIDC）。
+4. **無關聯資料庫（Zero-RDBMS）**：不需 PostgreSQL、Prisma 或 Supabase，直接利用 **Upstash Serverless Redis** 以用戶唯一識別碼（UID）為 Key，存放高壓縮 Base64 飲食資料。
+5. **不怕快取清除與換機**：即便使用者清除瀏覽器快取或換新手機，只需再次點擊「Google / LINE 登入」，立即無縫拉回雲端最新資料。
+6. **多裝置並存不互踢**：電腦端與手機 PWA 各自持有獨立加密 JWT，各自合法同步，不會產生後者登入踢掉前者的問題。
+7. **智慧防抖與零延遲**：打字過程零請求；按下紀錄本機 0.01 秒完成；透過「防抖合併」與「離場強制 Flush」機制，兼顧極致省流與資料零遺失。
+8. **嚴格保護使用者資料自主權**：提供使用者自主「永久銷毀雲端資料」權限，銷毀時僅刪除 Upstash 雲端 Key 並登出，本機 IndexedDB 紀錄完好保留，平滑退回單機離線模式。
+9. **後台極簡觀測**：不浪費資源自建 `/admin` 後台，透過 Google Search Console、Vercel Web Analytics 與 Upstash Console 達成全面監控。
 
 ---
 
@@ -107,17 +108,38 @@ calo:sync:user:{provider}_{uid}
 ```
 *範例：`calo:sync:user:google_1145141919810` 或 `calo:sync:user:line_U1a2b3c4d5e`*
 
-### 5.2 雲端儲存資料結構 (Value Structure)
+### 5.2 雲端頂層 Wrapper 與 Payload 結構 (CloudSyncRecord & CloudSyncPayload)
 
-以 Redis `Hash` 或序列化 `String` 儲存：
+以 Redis `String` 序列化儲存；`dataPayload` 為整個 `CloudSyncPayload` 物件壓縮後的 Base64 字串：
 
 ```typescript
+/** Redis 頂層 Wrapper：版本控制與識別用途 */
 export interface CloudSyncRecord {
-  version: number;        // 整數版本號（樂觀鎖，防止並發寫入覆蓋）
-  updatedAt: number;      // UTC 毫秒時間戳記
-  dataPayload: string;    // 使用 lz-string.compressToBase64 壓縮後的完整飲食陣列
-  email?: string;         // 僅供識別/除錯用
+  version: number;         // 整數版本號（樂觀鎖，防止並發寫入覆蓋）
+  payloadVersion: 2;       // 對應本機備份格式版本（v2 = 含 body metrics）
+  updatedAt: number;       // UTC 毫秒時間戳記
+  dataPayload: string;     // lz-string.compressToBase64(JSON.stringify(CloudSyncPayload))
+  email?: string;          // 僅供識別/除錯用
   provider: "google" | "line";
+}
+
+/** 壓縮前的完整同步資料 Payload（對應本機備份 v2 格式）*/
+export interface CloudSyncPayload {
+  dietEntries: SyncDietEntry[];        // 全量飲食記錄（含軟刪除記錄）
+  bodyMetrics: SyncBodyMetricEntry[];  // 全量體態記錄（體重 / 腰圍，每日至多 1 筆）
+  userProfile?: {                      // TDEE 試算參數（可選）
+    gender?: "male" | "female";
+    age?: number;
+    height?: number;
+    weight?: number;
+    activityLevel?: number;
+  };
+  metricSettings?: {                   // 身體指標模組開關設定（可選）
+    weightEnabled: boolean;
+    waistEnabled: boolean;
+    targetWeight?: number;
+  };
+  dailyTarget?: number;                // 每日熱量目標 (kcal)
 }
 ```
 
@@ -141,6 +163,24 @@ export interface SyncDietEntry {
 * **軟刪除判定**：使用者在介面刪除項目時，標記 `deletedAt = Date.now()` 而不立即物理清除。
 * **合併仲裁 (LWW)**：以 `Math.max(updatedAt, deletedAt || 0)` 為準，最新狀態若是已刪除，雙端皆認同刪除。
 * **物理垃圾回收 (GC)**：本地排程將超過 30 天的 `deletedAt` 資料徹底剔除。
+
+### 5.4 身體指標資料項目 (SyncBodyMetricEntry) 與 LWW 機制
+
+> **第三階段已實作**：本機 `BodyMetricEntry` 已完整支援體重 (kg) 與腰圍 (cm) 追蹤，每日至多 1 筆，以 `metric_YYYY-MM-DD` 為主鍵。同步版本統一使用 `date` 作為唯一主鍵：
+
+```typescript
+export interface SyncBodyMetricEntry {
+  date: string;         // YYYY-MM-DD，亦為唯一主鍵（每日至多 1 筆）
+  weight?: number;      // 體重 (kg)，保留一位小數
+  waist?: number;       // 腰圍 (cm)，保留一位小數
+  updatedAt: number;    // LWW 仲裁時間戳（覆蓋判定）
+  deletedAt?: number;   // 軟刪除時間戳（手動清除當日記錄時標記）
+}
+```
+
+* **每日唯一性保證**：同一 `date` 的後寫記錄（`updatedAt` 較大）覆蓋前寫記錄（LWW）。
+* **欄位選填容忍**：`weight` 與 `waist` 均可選填；僅記錄體重時 `waist` 為 `undefined`，反之亦然。
+* **垃圾回收規則**：超過 90 天的 `deletedAt` 記錄由本地端物理清除。
 
 ---
 
@@ -274,7 +314,7 @@ next-calo-lite/
 │   ├── auth/
 │   │   ├── user-avatar-button.tsx  # [NEW] 36px 圓形頭像/訪客按鈕 (帶同步狀態指示燈)
 │   │   ├── user-account-menu.tsx   # [NEW] 帳號控制下拉選單 (用戶資料、手動同步、登出、刪除雲端資料)
-│   │   └── login-dialog.tsx        # [NEW] 社交登入對話框 (Google / LINE 授權按鈕)
+│   │   └── login-dialog.tsx        # [NEW] 社交登入對話框 (含 Checkbox 同意條款 → Google / LINE 按鈕)
 │   ├── providers/
 │   │   └── session-provider.tsx    # [NEW] Auth.js SessionProvider 封裝
 │   ├── settings-modal.tsx          # [MODIFY] 補充說明帳號與雲端同步狀態
@@ -330,17 +370,23 @@ npm install --save-dev @types/lz-string
 
 ## 12. 推進時程與里程碑 (Milestones)
 
+* **Phase 0：前置作業（文件法規準備）**
+  * ✅ 新增 `/policy` 使用者條款頁（說明服務性質、帳號責任、資料說明）。
+  * ✅ 更新 `/privacy` 隱私權條款（含 Google / LINE / Upstash / Vercel 第三方說明）。
+  * ✅ 補強本規劃書資料模型（含 `SyncBodyMetricEntry` 與 `CloudSyncPayload`）。
 * **Phase 1：外部憑證就緒 (User Action)**
-  * 註冊 Upstash Redis 並取得 REST 憑證。
+  * 註冊 Upstash Redis 並取得 REST 憑證（建議區域：Tokyo `ap-northeast-1`）。
   * 於 Google Cloud Console 與 LINE Developers 建立 OAuth Client，取得 Client ID / Secret。
+  * 在 Google Cloud Console OAuth 同意畫面填入 `/policy` 與 `/privacy` 的公開 URL。
 * **Phase 2：後端驗證與 API 實作**
   * 配置 `auth.ts` 與 `/api/auth/[...nextauth]`。
   * 實作 `/api/sync`（支援 GET 增量比對、POST 樂觀鎖版本控制、DELETE 雲端銷毀）。
   * 封裝 Upstash Redis DAL 與 Rate Limiting。
 * **Phase 3：前端同步演算法與 Hook 串接**
-  * 實作 `lz-string` Base64 編解碼與 LWW 合併模組。
+  * 實作 `lz-string` Base64 編解碼與 LWW 合併模組（涵蓋 `dietEntries` + `bodyMetrics` + 設定）。
   * 實作 `useCrossDeviceSync` Hook，綁定登入狀態、防抖合併、離場 Flush 與 `visibilitychange`。
 * **Phase 4：UI 介面整合與驗證**
+  * 實作 `login-dialog.tsx`，確保同意 Checkbox 未勾選時登入按鈕完全禁用。
   * 在 `Header` 整合 36px 正圓大頭貼/訪客鈕與帳號下拉選單（含永久刪除雲端資料）。
-  * 驗證「手機記帳 $\rightarrow$ 桌機分頁喚醒 $\rightarrow$ 無感自動合併」完整閉環。
+  * 驗證「手機記帳 $\rightarrow$ 桌機分頁喚醒 $\rightarrow$ 無感自動合併（含體重/腰圍）」完整閉環。
   * 驗證「刪除雲端資料 $\rightarrow$ 雲端 Key 清空 $\rightarrow$ 本機 IndexedDB 紀錄安然無恙」的 Local-First 特性。
