@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CaloProvider } from "@/components/providers/calo-provider";
+import { SessionProvider } from "@/components/providers/session-provider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getSiteUrl, createAlternates } from "@/lib/alternatesMetadata";
@@ -112,24 +113,26 @@ export default function RootLayout({
       </head>
       {/* App-Shell 視窗高度鎖定與 iOS 底部 Safe Area Insets 避讓 (fixed inset-0 徹底鎖定視窗防範 WKWebView 位移) */}
       <body className="fixed inset-0 w-full h-full max-h-dvh overflow-hidden bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">
-        <CaloProvider>
-          {/* 全域主容器：min-h-0 允許子內容產生內部獨立垂直捲動 */}
-          <div className="w-full max-w-md flex flex-col flex-1 min-h-0 gap-3">
-            <div className="shrink-0">
-              <Header />
+        <SessionProvider>
+          <CaloProvider>
+            {/* 全域主容器：min-h-0 允許子內容產生內部獨立垂直捲動 */}
+            <div className="w-full max-w-md flex flex-col flex-1 min-h-0 gap-3">
+              <div className="shrink-0">
+                <Header />
+              </div>
+
+              <main className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
+                {children}
+                <Analytics />
+              </main>
             </div>
 
-            <main className="flex-1 min-h-0 w-full overflow-hidden flex flex-col">
-              {children}
-              <Analytics />
-            </main>
-          </div>
-
-          {/* 全域純淨 Footer：永遠固定貼在視窗最底端 */}
-          <div className="w-full max-w-md shrink-0 pt-2">
-            <Footer />
-          </div>
-        </CaloProvider>
+            {/* 全域純淨 Footer：永遠固定貼在視窗最底端 */}
+            <div className="w-full max-w-md shrink-0 pt-2">
+              <Footer />
+            </div>
+          </CaloProvider>
+        </SessionProvider>
       </body>
     </html>
   );

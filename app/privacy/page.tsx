@@ -1,5 +1,6 @@
-﻿import type { Metadata } from "next";
-import { ShieldCheck, ExternalLink, Cloud } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ShieldCheck, ExternalLink, Cloud, Mail } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { createAlternates } from "@/lib/alternatesMetadata";
 
@@ -106,36 +107,50 @@ export default function PrivacyPage() {
             <p><strong className="text-foreground">何謂選用同步？誰需要使用？</strong><br />若您僅在單一裝置使用 CaloLite，完全不需要此功能，無需登入。此功能專為有「跨裝置（如手機與電腦）無縫同步」需求的使用者設計。</p>
 
             <div className="space-y-1">
-              <p className="font-medium text-foreground/80">使用 Google 登入時，本服務取得：</p>
+              <p className="font-medium text-foreground/80">使用 Google 登入時，本服務僅取得：</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>顯示名稱（用於帳號介面顯示）</li>
-                <li>頭像網址（用於帳號圖示顯示）</li>
-                <li>Google 帳號唯一識別碼 (sub)（用於識別您的同步資料）</li>
-                <li className="text-foreground/60"><strong>不包含</strong>：Gmail 郵件內容、Google Drive、日曆或任何其他 Google 服務資料</li>
+                <li>顯示名稱（用於個人介面識別）</li>
+                <li>Google 帳號唯一識別碼 (sub)（用於跨裝置比對您的同步紀錄）</li>
+                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、Gmail 郵件、Google Drive、日曆或任何其他 Google 資料</li>
               </ul>
             </div>
 
             <div className="space-y-1">
-              <p className="font-medium text-foreground/80">使用 LINE 登入時，本服務取得：</p>
+              <p className="font-medium text-foreground/80">使用 LINE 登入時，本服務僅取得：</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>顯示名稱（用於帳號介面顯示）</li>
-                <li>頭像網址（用於帳號圖示顯示）</li>
-                <li>LINE userId（用於識別您的同步資料）</li>
-                <li className="text-foreground/60"><strong>不包含</strong>：LINE 聊天室訊息、通話記錄或任何通訊內容</li>
+                <li>顯示名稱（用於個人介面識別）</li>
+                <li>LINE 帳號識別碼 (userId)（用於跨裝置比對您的同步紀錄）</li>
+                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、LINE 聊天室訊息、通話紀錄、好友清單或通訊內容</li>
               </ul>
             </div>
 
-            <div className="space-y-1">
-              <p className="font-medium text-foreground/80">雲端儲存方式：</p>
-              <ul className="list-disc pl-4 space-y-0.5">
-                <li>您的飲食紀錄與身體指標數據以 <strong className="text-foreground">lz-string 演算法壓縮加密</strong>後傳輸</li>
-                <li>儲存於 <strong className="text-foreground">Upstash Redis 東京節點</strong>（AWS ap-northeast-1），資料不離開東亞區域</li>
-                <li>傳輸全程採用 <strong className="text-foreground">TLS 加密</strong>，Upstash 符合 <strong className="text-foreground">SOC 2 Type II</strong> 合規標準</li>
-                <li>您的原始帳號密碼或敏感金融資訊，<strong className="text-foreground">從不進入本系統</strong></li>
-              </ul>
+              <div className="space-y-1">
+                <p className="font-medium text-foreground/80">雲端儲存與加密方式：</p>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  <li>您的飲食紀錄與身體指標數據以 <strong className="text-foreground">lz-string 演算法壓縮</strong>後傳輸</li>
+                  <li>快照儲存於 <strong className="text-foreground">安全加密雲端資料庫（位於日本東京節點）</strong>，資料不離開東亞區域</li>
+                  <li>傳輸全程採用 <strong className="text-foreground">TLS 加密</strong>，資料庫基礎設施符合 <strong className="text-foreground">SOC 2 Type II</strong> 國際資安合規標準</li>
+                  <li>您的原始帳號密碼或敏感金融資訊，<strong className="text-foreground">從不進入本系統</strong></li>
+                </ul>
+              </div>
+
+              {/* Google API Services User Data Policy 合規聲明 (Google OAuth 審核必填) */}
+              <div className="pt-2 border-t border-border/60 text-3xs text-muted-foreground leading-relaxed space-y-1">
+                <p>
+                  <strong>Google API 政策遵循聲明</strong>：CaloLite 對自 Google API 接收之資訊的使用與向任何其他應用程式的移轉，均恪遵《
+                  <a
+                    href="https://developers.google.com/terms/api-services-user-data-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+                  >
+                    Google API Services User Data Policy
+                  </a>
+                  》，包括其「有限使用 (Limited Use)」要求。本服務絕不將您的個人資訊用於訓練人工智慧模型或轉售予任何第三方廣告商。
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
         {/* 條款 5：第三方服務隱私政策 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
@@ -156,14 +171,14 @@ export default function PrivacyPage() {
                 {
                   name: "LINE Platform",
                   desc: "身份驗證 LINE Login",
-                  href: "https://line.me/en/terms/policy/",
-                  label: "Privacy Policy",
+                  href: "https://terms.line.me/line_rules?country=TW&lang=zh-Hant",
+                  label: "隱私權政策 (台灣繁體中文)",
                 },
                 {
-                  name: "Upstash",
-                  desc: "雲端資料儲存（選用）",
+                  name: "雲端託管資料庫 (Tokyo Region)",
+                  desc: "加密快照隔離存放（選用同步）",
                   href: "https://upstash.com/trust",
-                  label: "Trust Center",
+                  label: "Trust & Compliance",
                 },
                 {
                   name: "Vercel",
@@ -193,11 +208,43 @@ export default function PrivacyPage() {
           </div>
         </div>
 
-        {/* 條款 6：Google Search Console（預留解除） */}
+        {/* 條款 6：隱私問題與聯絡方式 */}
+        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
+            <h3 className="text-xs font-semibold text-card-foreground">隱私權問題與聯絡管道</h3>
+          </div>
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2.5">
+            <p>
+              若您對本隱私權政策、個人資料處理方式有任何疑問，或希望進一步行使個人資料查詢、閱覽、補充、更正、停止處理利用或請求抹除之權利，歡迎隨時透過專屬電子郵件與我們聯繫：
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="mailto:energy9527z@gmail.com"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 font-mono text-xs transition border border-border"
+              >
+                <Mail className="w-3.5 h-3.5 text-primary stroke-[1.8]" />
+                <span>energy9527z@gmail.com</span>
+              </a>
+            </div>
+            <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">服務協議規範：</span>
+              <Link
+                href="/terms"
+                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors inline-flex items-center gap-1"
+              >
+                <span>查閱使用者服務條款 (Terms of Service)</span>
+                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* 搜尋引擎診斷與健康監控 (Google Search Console，上線時解除註解) */}
         {/*
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
             <h3 className="text-xs font-semibold text-card-foreground">搜尋引擎診斷與健康監控 (Google Search Console)</h3>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed pl-7">

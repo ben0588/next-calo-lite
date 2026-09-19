@@ -39,6 +39,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
     (typeof currentMetric.weightKg === "number" || typeof currentMetric.waistCm === "number");
 
   // 同步當前日期的既有紀錄至表單
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (currentMetric) {
       setWeightInput(
@@ -54,6 +55,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
       setIsEditing(true);
     }
   }, [currentMetric, selectedDate]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // 若體重與腰圍追蹤皆未啟用，零干擾不渲染
   if (!metricSettings.trackWeight && !metricSettings.trackWaist) {

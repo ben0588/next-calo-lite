@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       {
-        hostname: "localhost:3000",
+        hostname: "localhost",
       },
     ],
   },

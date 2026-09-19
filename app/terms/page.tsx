@@ -1,16 +1,17 @@
-﻿import type { Metadata } from "next";
-import { ScrollText, ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ScrollText, ExternalLink, Mail } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { createAlternates } from "@/lib/alternatesMetadata";
 
 export const metadata: Metadata = {
-  title: "使用者條款",
+  title: "服務條款 (Terms of Service)",
   description:
     "CaloLite 使用者條款說明服務性質、帳號責任、跨裝置同步資料範圍，以及您的資料自主權。",
-  alternates: createAlternates("/policy"),
+  alternates: createAlternates("/terms"),
 };
 
-export default function PolicyPage() {
+export default function TermsPage() {
   return (
     <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
       <PageHeader
@@ -119,21 +120,33 @@ export default function PolicyPage() {
           </div>
         </div>
 
-        {/* 條款 7：準據法 */}
+        {/* 條款 7：意見反映與友好協商 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
-            <h3 className="text-xs font-semibold text-card-foreground">準據法與相關政策</h3>
+            <h3 className="text-xs font-semibold text-card-foreground">意見反映與友好協商</h3>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed pl-7">本條款依中華民國法律解釋與適用。如有爭議，雙方同意以臺灣臺北地方法院為第一審管轄法院。</p>
-          <div className="pl-7 pt-1.5 border-t border-border/60">
-            <a
-              href="/privacy"
-              className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
-            >
-              <span>查閱完整隱私權政策</span>
-              <ExternalLink className="w-3 h-3 stroke-[1.8]" />
-            </a>
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
+            <p>CaloLite 是由個人獨立開發與維護的免費極簡工具。若您在使用過程中有任何疑問、功能建議或反饋，我們期盼以最友善的方式，透過專屬電子郵件直接與我們交流討論：</p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <a
+                href="mailto:energy9527z@gmail.com"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 font-mono text-xs transition border border-border"
+              >
+                <Mail className="w-3.5 h-3.5 text-primary stroke-[1.8]" />
+                <span>energy9527z@gmail.com</span>
+              </a>
+            </div>
+            <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">個人資料與隱私保護：</span>
+              <Link
+                href="/privacy"
+                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+              >
+                <span>查閱完整隱私權政策 (Privacy Policy)</span>
+                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
