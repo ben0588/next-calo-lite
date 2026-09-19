@@ -314,3 +314,200 @@ export function aggregateYearlyTrend(
     },
   };
 }
+
+// ==========================================
+// 月度與年度身體指標（體重/腰圍）數據聚合型別與演算法
+// ==========================================
+
+export interface MonthMetricDayPoint {
+  dateStr: string;       // YYYY-MM-DD
+  dayNum: number;        // 1 ~ 31
+  monthDay: string;      // M/D
+  value?: number;        // 當日體重或腰圍數值
+  isToday: boolean;
+  isSelected: boolean;
+  isWeekend: boolean;
+}
+
+export interface MonthMetricStats {
+  recordedDays: number;
+  totalDays: number;
+  startValue?: number;   // 當月第一筆記錄
+  latestValue?: number;  // 當月最後一筆記錄
+  monthChange?: number;  // 當月淨變化 (latest - start)
+  minVal?: number;
+  maxVal?: number;
+}
+
+/**
+ * 聚合指定年份與月份之每日身體指標數據（28~31天走勢）
+ */
+export function aggregateMonthlyMetricTrend(
+  metrics: { date: string; weightKg?: number; waistCm?: number; deletedAt?: number }[],
+  metricKey: "weightKg" | "waistCm",
+  year: number,
+  month: number, // 1 ~ 12
+  selectedDateStr: string
+): { days: MonthMetricDayPoint[]; stats: MonthMetricStats } {
+  const todayStr = formatTimestampToDate(Date.now());
+  const metricByDate = new Map<string, number>();
+
+  for (const m of metrics) {
+    if (m.deletedAt) continue;
+    const val = m[metricKey];
+    if (typeof val === "number" && val > 0) {
+      metricByDate.set(m.date, val);
+    }
+  }
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const days: MonthMetricDayPoint[] = [];
+  const recordedValues: number[] = [];
+  let firstVal: number | undefined;
+  let lastVal: number | undefined;
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month - 1, day);
+    const dateStr = formatTimestampToDate(d.getTime());
+    const val = metricByDate.get(dateStr);
+    const dayOfWeek = d.getDay();
+    const isToday = dateStr === todayStr;
+
+    if (typeof val === "number") {
+      recordedValues.push(val);
+      if (firstVal === undefined) firstVal = val;
+      lastVal = val;
+    }
+
+    days.push({
+      dateStr,
+      dayNum: day,
+      monthDay: `${month}/${day}`,
+      value: val,
+      isToday,
+      isSelected: dateStr === selectedDateStr,
+      isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
+    });
+  }
+
+  const monthChange =
+    firstVal !== undefined && lastVal !== undefined
+      ? Math.round((lastVal - firstVal) * 10) / 10
+      : undefined;
+
+  const minVal = recordedValues.length > 0 ? Math.min(...recordedValues) : undefined;
+  const maxVal = recordedValues.length > 0 ? Math.max(...recordedValues) : undefined;
+
+  return {
+    days,
+    stats: {
+      recordedDays: recordedValues.length,
+      totalDays: daysInMonth,
+      startValue: firstVal,
+      latestValue: lastVal,
+      monthChange,
+      minVal,
+      maxVal,
+    },
+  };
+}
+
+export interface YearMetricMonthPoint {
+  monthIndex: number;    // 0 ~ 11
+  monthLabel: string;    // 1月 ~ 12月
+  avgValue?: number;     // 當月平均體重或腰圍
+  latestValue?: number;  // 當月末最新值
+  recordedDays: number;
+  isCurrentMonth: boolean;
+}
+
+export interface YearMetricStats {
+  recordedDays: number;
+  startValue?: number;   // 全年最早一筆
+  latestValue?: number;  // 全年最新一筆
+  yearChange?: number;   // 全年總減重/總變化 (latest - start)
+  minVal?: number;
+  maxVal?: number;
+}
+
+/**
+ * 聚合指定年份之 12 個月份月均身體指標與年度總成果
+ */
+export function aggregateYearlyMetricTrend(
+  metrics: { date: string; weightKg?: number; waistCm?: number; deletedAt?: number }[],
+  metricKey: "weightKg" | "waistCm",
+  year: number
+): { months: YearMetricMonthPoint[]; stats: YearMetricStats } {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonthIdx = now.getMonth();
+
+  const monthSums = Array.from({ length: 12 }, () => ({
+    sum: 0,
+    count: 0,
+    lastVal: undefined as number | undefined,
+  }));
+
+  const validMetrics = metrics
+    .filter((m) => {
+      if (m.deletedAt) return false;
+      const val = m[metricKey];
+      return typeof val === "number" && val > 0;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  let earliestYearVal: number | undefined;
+  let latestYearVal: number | undefined;
+
+  for (const m of validMetrics) {
+    const [yStr, mStr] = m.date.split("-");
+    const y = parseInt(yStr, 10);
+    const mIdx = parseInt(mStr, 10) - 1;
+    const val = m[metricKey] as number;
+
+    if (y === year && mIdx >= 0 && mIdx < 12) {
+      if (earliestYearVal === undefined) earliestYearVal = val;
+      latestYearVal = val;
+
+      const data = monthSums[mIdx];
+      data.sum += val;
+      data.count += 1;
+      data.lastVal = val;
+    }
+  }
+
+  const months: YearMetricMonthPoint[] = monthSums.map((data, idx) => {
+    const avg = data.count > 0 ? Math.round((data.sum / data.count) * 10) / 10 : undefined;
+    return {
+      monthIndex: idx,
+      monthLabel: `${idx + 1}月`,
+      avgValue: avg,
+      latestValue: data.lastVal,
+      recordedDays: data.count,
+      isCurrentMonth: year === currentYear && idx === currentMonthIdx,
+    };
+  });
+
+  const totalRecordedDays = monthSums.reduce((acc, cur) => acc + cur.count, 0);
+  const yearChange =
+    earliestYearVal !== undefined && latestYearVal !== undefined
+      ? Math.round((latestYearVal - earliestYearVal) * 10) / 10
+      : undefined;
+
+  const allAvgs = months.map((m) => m.avgValue).filter((v): v is number => typeof v === "number");
+  const minVal = allAvgs.length > 0 ? Math.min(...allAvgs) : undefined;
+  const maxVal = allAvgs.length > 0 ? Math.max(...allAvgs) : undefined;
+
+  return {
+    months,
+    stats: {
+      recordedDays: totalRecordedDays,
+      startValue: earliestYearVal,
+      latestValue: latestYearVal,
+      yearChange,
+      minVal,
+      maxVal,
+    },
+  };
+}
+

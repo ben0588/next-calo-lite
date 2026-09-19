@@ -3,6 +3,14 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { get, set } from "idb-keyval";
 import { UserProfile } from "@/lib/tdee";
+import {
+  BodyMetricEntry,
+  BodyMetricsSettings,
+  DEFAULT_BODY_METRICS_SETTINGS,
+  generateMetricId,
+} from "@/lib/body-metrics";
+
+export type { BodyMetricEntry, BodyMetricsSettings };
 
 export interface CaloEntry {
   id: string;
@@ -18,12 +26,16 @@ interface BackupPayload {
   targetCalories: number;
   entries: CaloEntry[];
   userProfile?: UserProfile;
+  metrics?: BodyMetricEntry[];
+  metricSettings?: BodyMetricsSettings;
 }
 
 interface CaloContextValue {
   entries: CaloEntry[];
   targetCalories: number;
   userProfile: UserProfile | null;
+  metrics: BodyMetricEntry[];
+  metricSettings: BodyMetricsSettings;
   hasMounted: boolean;
   addEntry: (
     name: string,
@@ -34,11 +46,21 @@ interface CaloContextValue {
   deleteEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
   saveUserProfile: (profile: UserProfile) => Promise<void>;
+  updateMetricSettings: (settings: Partial<BodyMetricsSettings>) => Promise<void>;
+  saveDailyMetric: (metric: {
+    date: string;
+    weightKg?: number;
+    waistCm?: number;
+    note?: string;
+  }) => Promise<void>;
+  deleteDailyMetric: (date: string) => Promise<void>;
   exportBackup: () => void;
   restoreBackup: (
     importedEntries: CaloEntry[],
     importedTarget: number,
-    importedProfile?: UserProfile | null
+    importedProfile?: UserProfile | null,
+    importedMetrics?: BodyMetricEntry[],
+    importedMetricSettings?: BodyMetricsSettings | null
   ) => Promise<void>;
 }
 
@@ -46,6 +68,8 @@ const ALL_ENTRIES_KEY = "calo_lite_all_entries";
 const LEGACY_TODAY_KEY = "calo_lite_today_entries";
 const TARGET_STORAGE_KEY = "calo_lite_target_calories";
 const USER_PROFILE_KEY = "calo_lite_user_profile";
+const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
+const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 const DEFAULT_TARGET_CALORIES = 2000;
 
 const CaloContext = createContext<CaloContextValue | null>(null);
@@ -54,19 +78,30 @@ export function CaloProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<CaloEntry[]>([]);
   const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
+  const [metricSettings, setMetricSettings] = useState<BodyMetricsSettings>(DEFAULT_BODY_METRICS_SETTINGS);
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
 
-    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定與個人身體參數
+    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定、個人參數與身體指標
     async function loadData() {
       try {
-        const [savedAll, savedLegacy, savedTarget, savedProfile] = await Promise.all([
+        const [
+          savedAll,
+          savedLegacy,
+          savedTarget,
+          savedProfile,
+          savedMetrics,
+          savedSettings,
+        ] = await Promise.all([
           get<CaloEntry[]>(ALL_ENTRIES_KEY),
           get<CaloEntry[]>(LEGACY_TODAY_KEY),
           get<number>(TARGET_STORAGE_KEY),
           get<UserProfile>(USER_PROFILE_KEY),
+          get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
+          get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
         ]);
 
         if (isCurrent) {
@@ -96,6 +131,17 @@ export function CaloProvider({ children }: { children: ReactNode }) {
             typeof savedProfile.activityLevel === "number"
           ) {
             setUserProfile(savedProfile);
+          }
+
+          if (savedMetrics && Array.isArray(savedMetrics)) {
+            setMetrics(savedMetrics);
+          }
+
+          if (savedSettings && typeof savedSettings === "object") {
+            setMetricSettings({
+              ...DEFAULT_BODY_METRICS_SETTINGS,
+              ...savedSettings,
+            });
           }
         }
         // 請求瀏覽器將儲存模式設為永久保留 (Persistent Storage)
@@ -266,14 +312,102 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  // 一鍵匯出備份 JSON 檔案
+  // 更新身體指標開關與目標設定
+  async function updateMetricSettings(partial: Partial<BodyMetricsSettings>) {
+    const nextSettings: BodyMetricsSettings = {
+      ...metricSettings,
+      ...partial,
+    };
+    setMetricSettings(nextSettings);
+    try {
+      await set(BODY_METRICS_SETTINGS_KEY, nextSettings);
+    } catch (error) {
+      console.error("儲存身體指標設定失敗", error);
+    }
+  }
+
+  // 儲存或更新當日身體指標（每日至多 1 筆，以 date 為 key，支援 LWW）
+  async function saveDailyMetric(params: {
+    date: string;
+    weightKg?: number;
+    waistCm?: number;
+    note?: string;
+  }) {
+    const metricId = generateMetricId(params.date);
+    const existingIndex = metrics.findIndex(function match(m) {
+      return m.id === metricId || m.date === params.date;
+    });
+
+    const now = Date.now();
+    let nextMetrics: BodyMetricEntry[];
+
+    if (existingIndex >= 0) {
+      const existing = metrics[existingIndex];
+      const updated: BodyMetricEntry = {
+        ...existing,
+        weightKg: params.weightKg !== undefined ? params.weightKg : existing.weightKg,
+        waistCm: params.waistCm !== undefined ? params.waistCm : existing.waistCm,
+        note: params.note !== undefined ? params.note : existing.note,
+        updatedAt: now,
+        deletedAt: undefined, // 重新編輯時取消軟刪除
+      };
+      nextMetrics = [...metrics];
+      nextMetrics[existingIndex] = updated;
+    } else {
+      const newEntry: BodyMetricEntry = {
+        id: metricId,
+        date: params.date,
+        weightKg: params.weightKg,
+        waistCm: params.waistCm,
+        note: params.note,
+        updatedAt: now,
+      };
+      nextMetrics = [newEntry, ...metrics];
+    }
+
+    // 依日期遞減排序
+    nextMetrics.sort(function sortDate(a, b) {
+      return b.date.localeCompare(a.date);
+    });
+
+    setMetrics(nextMetrics);
+
+    try {
+      await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+    } catch (error) {
+      console.error("寫入身體指標至 IndexedDB 失敗", error);
+    }
+  }
+
+  // 軟刪除指定日期的身體指標
+  async function deleteDailyMetric(date: string) {
+    const metricId = generateMetricId(date);
+    const nextMetrics = metrics.map(function markDeleted(m) {
+      if (m.id === metricId || m.date === date) {
+        return { ...m, deletedAt: Date.now(), updatedAt: Date.now() };
+      }
+      return m;
+    });
+
+    setMetrics(nextMetrics);
+
+    try {
+      await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+    } catch (error) {
+      console.error("刪除身體指標失敗", error);
+    }
+  }
+
+  // 一鍵匯出備份 JSON 檔案（擴充支援身體指標與設定）
   function exportBackup() {
     const payload: BackupPayload = {
-      version: 1,
+      version: 2,
       exportedAt: Date.now(),
       targetCalories,
       entries,
       userProfile: userProfile || undefined,
+      metrics,
+      metricSettings,
     };
 
     const dataString = JSON.stringify(payload, null, 2);
@@ -291,16 +425,24 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(url);
   }
 
-  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile 之情況）
+  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile 或 metrics 之情況）
   async function restoreBackup(
     importedEntries: CaloEntry[],
     importedTarget: number,
-    importedProfile?: UserProfile | null
+    importedProfile?: UserProfile | null,
+    importedMetrics?: BodyMetricEntry[],
+    importedMetricSettings?: BodyMetricsSettings | null
   ) {
     setEntries(importedEntries);
     setTargetCalories(importedTarget);
     if (importedProfile) {
       setUserProfile(importedProfile);
+    }
+    if (importedMetrics && Array.isArray(importedMetrics)) {
+      setMetrics(importedMetrics);
+    }
+    if (importedMetricSettings) {
+      setMetricSettings(importedMetricSettings);
     }
 
     try {
@@ -310,6 +452,12 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       ];
       if (importedProfile) {
         promises.push(set(USER_PROFILE_KEY, importedProfile));
+      }
+      if (importedMetrics && Array.isArray(importedMetrics)) {
+        promises.push(set(BODY_METRICS_STORAGE_KEY, importedMetrics));
+      }
+      if (importedMetricSettings) {
+        promises.push(set(BODY_METRICS_SETTINGS_KEY, importedMetricSettings));
       }
       await Promise.all(promises);
     } catch (error) {
@@ -321,11 +469,16 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     entries,
     targetCalories,
     userProfile,
+    metrics,
+    metricSettings,
     hasMounted,
     addEntry,
     deleteEntry,
     updateTargetCalories,
     saveUserProfile,
+    updateMetricSettings,
+    saveDailyMetric,
+    deleteDailyMetric,
     exportBackup,
     restoreBackup,
   };

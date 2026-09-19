@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Settings, Database, ShieldCheck } from "lucide-react";
+import { Settings, Database, ShieldCheck, Scale } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { TdeeCalculator } from "@/components/tdee-calculator";
 import { Accordion } from "@/components/ui/accordion";
 import { UserProfile } from "@/lib/tdee";
+import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -19,15 +20,17 @@ export function SettingsModal(props: SettingsModalProps) {
     entries,
     targetCalories,
     userProfile,
+    metricSettings,
     saveUserProfile,
     updateTargetCalories,
+    updateMetricSettings,
     exportBackup,
     restoreBackup,
   } = useCalo();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  const [activeSection, setActiveSection] = useState<"tdee" | "backup" | null>("tdee");
+  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "backup" | null>("tdee");
 
   if (!isOpen) {
     return null;
@@ -36,6 +39,12 @@ export function SettingsModal(props: SettingsModalProps) {
   function handleToggleTdee() {
     setActiveSection(function toggle(prev) {
       return prev === "tdee" ? null : "tdee";
+    });
+  }
+
+  function handleToggleMetrics() {
+    setActiveSection(function toggle(prev) {
+      return prev === "metrics" ? null : "metrics";
     });
   }
 
@@ -141,8 +150,44 @@ export function SettingsModal(props: SettingsModalProps) {
           validProfile = parsed.userProfile;
         }
 
-        await restoreBackup(validEntries, validTarget, validProfile);
-        setFeedbackMessage(`還原成功！已恢復 ${validEntries.length} 筆紀錄${validProfile ? "與身體參數" : ""}。`);
+        const validMetrics: BodyMetricEntry[] = [];
+        if (Array.isArray(parsed.metrics)) {
+          for (const m of parsed.metrics) {
+            if (m && typeof m.id === "string" && typeof m.date === "string" && typeof m.updatedAt === "number") {
+              const entry: BodyMetricEntry = {
+                id: m.id,
+                date: m.date,
+                updatedAt: m.updatedAt,
+              };
+              if (typeof m.weightKg === "number" && !isNaN(m.weightKg)) {
+                entry.weightKg = m.weightKg;
+              }
+              if (typeof m.waistCm === "number" && !isNaN(m.waistCm)) {
+                entry.waistCm = m.waistCm;
+              }
+              if (typeof m.note === "string") {
+                entry.note = m.note;
+              }
+              if (typeof m.deletedAt === "number") {
+                entry.deletedAt = m.deletedAt;
+              }
+              validMetrics.push(entry);
+            }
+          }
+        }
+
+        let validMetricSettings: BodyMetricsSettings | null = null;
+        if (parsed.metricSettings && typeof parsed.metricSettings === "object") {
+          validMetricSettings = {
+            trackWeight: Boolean(parsed.metricSettings.trackWeight),
+            trackWaist: Boolean(parsed.metricSettings.trackWaist),
+            ...(typeof parsed.metricSettings.initialWeightKg === "number" ? { initialWeightKg: parsed.metricSettings.initialWeightKg } : {}),
+            ...(typeof parsed.metricSettings.targetWeightKg === "number" ? { targetWeightKg: parsed.metricSettings.targetWeightKg } : {}),
+          };
+        }
+
+        await restoreBackup(validEntries, validTarget, validProfile, validMetrics, validMetricSettings);
+        setFeedbackMessage(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與 ${validMetrics.length} 筆身體指標。`);
       } catch (err) {
         console.error("還原失敗", err);
         setFeedbackMessage("還原失敗：檔案格式不正確或已毀損。");
@@ -154,6 +199,16 @@ export function SettingsModal(props: SettingsModalProps) {
     };
 
     reader.readAsText(file);
+  }
+
+  // 切換體重追蹤開關
+  function handleToggleWeightTrack() {
+    updateMetricSettings({ trackWeight: !metricSettings.trackWeight });
+  }
+
+  // 切換腰圍追蹤開關
+  function handleToggleWaistTrack() {
+    updateMetricSettings({ trackWaist: !metricSettings.trackWaist });
   }
 
   return (
@@ -182,6 +237,97 @@ export function SettingsModal(props: SettingsModalProps) {
             isOpen={activeSection === "tdee"}
             onToggle={handleToggleTdee}
           />
+
+          {/* 身體指標追蹤開關模組 (Body Metrics) */}
+          <Accordion
+            title="身體指標追蹤"
+            description="每日體重與腰圍速記開關"
+            icon={<Scale className="w-4 h-4 stroke-[1.8]" />}
+            isOpen={activeSection === "metrics"}
+            onToggle={handleToggleMetrics}
+          >
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                啟用後可於主畫面每日速記 1 次體重或腰圍，並可在趨勢圖中檢視 7 日走勢。
+              </p>
+
+              <div className="flex flex-col gap-2.5 pt-1">
+                {/* 體重追蹤開關 */}
+                <div className="flex items-center justify-between py-1 border-b border-border/60">
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-foreground">體重追蹤 (Weight)</span>
+                    <span className="text-[11px] text-muted-foreground">記錄每日體重 (kg) 與 7 日變化</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={metricSettings.trackWeight}
+                    onClick={handleToggleWeightTrack}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                      metricSettings.trackWeight
+                        ? "bg-primary border-primary"
+                        : "bg-muted/80 border-border shadow-inner"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                        metricSettings.trackWeight
+                          ? "translate-x-5 bg-primary-foreground ring-transparent"
+                          : "translate-x-0 bg-background ring-border/50"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* 腰圍追蹤開關 */}
+                <div className="flex items-center justify-between py-1 border-b border-border/60">
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-foreground">腰圍追蹤 (Waist)</span>
+                    <span className="text-[11px] text-muted-foreground">記錄每日腰圍 (cm) 監測體態</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={metricSettings.trackWaist}
+                    onClick={handleToggleWaistTrack}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                      metricSettings.trackWaist
+                        ? "bg-primary border-primary"
+                        : "bg-muted/80 border-border shadow-inner"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                        metricSettings.trackWaist
+                          ? "translate-x-5 bg-primary-foreground ring-transparent"
+                          : "translate-x-0 bg-background ring-border/50"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* 輔助目標體重（若開啟體重追蹤） */}
+                {metricSettings.trackWeight && (
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <span className="text-muted-foreground">目標體重 (kg)：</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="20"
+                      max="300"
+                      placeholder="選填"
+                      value={metricSettings.targetWeightKg || ""}
+                      onChange={function handleTargetWeightChange(e) {
+                        const val = e.target.value ? parseFloat(e.target.value) : undefined;
+                        updateMetricSettings({ targetWeightKg: val });
+                      }}
+                      className="w-24 px-2.5 py-1 text-xs bg-muted border border-border rounded-md text-foreground text-right focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </Accordion>
 
           {/* 備份管理與隱私主權區塊 */}
           <Accordion

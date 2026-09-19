@@ -6,6 +6,7 @@ import { CalorieProgress } from "@/components/calorie-progress";
 import { DateNavigator } from "@/components/date-navigator";
 import { DateRange } from "@/hooks/useFlatpickr";
 import { QuickChips } from "@/components/quick-chips";
+import { MetricQuickInput } from "@/components/body-metrics/metric-quick-input";
 import { calculateProteinRange } from "@/lib/tdee";
 import "flatpickr/dist/flatpickr.min.css";
 
@@ -49,6 +50,7 @@ export default function Home() {
     entries,
     targetCalories,
     userProfile,
+    metricSettings,
     hasMounted,
     addEntry,
     deleteEntry,
@@ -190,6 +192,13 @@ export default function Home() {
           onUpdateTarget={updateTargetCalories}
         />
       </div>
+
+      {/* 身體數據每日極簡速記列 (Phase 2: 依設定開關有條件展示，維持 100dvh App-Shell) */}
+      {isSingleDay && (metricSettings.trackWeight || metricSettings.trackWaist) && (
+        <div className="shrink-0">
+          <MetricQuickInput selectedDate={selectedRange.startDate} />
+        </div>
+      )}
 
       {/* 食物與熱量/蛋白質輸入表單：對稱雙數值 + 全寬 CTA 佈局 */}
       <section className="shrink-0 bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

@@ -94,16 +94,29 @@ export function CalorieProgress(props: CalorieProgressProps) {
               <span>7 日趨勢</span>
             </Link>
           </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-semibold tracking-tight text-foreground">
-              {currentCalories}
-            </span>
-            <span className="text-xs text-muted-foreground">kcal</span>
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <div className="flex items-baseline gap-1">
+              <span className="text-3xl font-semibold tracking-tight text-foreground">
+                {currentCalories}
+              </span>
+              <span className="text-xs text-muted-foreground">kcal</span>
+            </div>
+
+            <div className="flex items-baseline gap-1 text-xs text-muted-foreground pb-0.5">
+              <span className="text-border">·</span>
+              <span>蛋白</span>
+              <span className="font-semibold text-foreground font-mono">{currentProtein}g</span>
+              {targetProteinRange && targetProteinRange.min > 0 && (
+                <span className="text-[10px] text-muted-foreground">
+                  ({targetProteinRange.min}~{targetProteinRange.max}g)
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
         {/* 剩餘或超標動態提示 */}
-        <div className="text-right">
+        <div className="text-right shrink-0">
           <span className="text-xs font-medium text-muted-foreground block">
             {isOver ? "超標額度" : "剩餘額度"}
           </span>
@@ -140,7 +153,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
           {/* 目標熱量設定區域（支援點擊切換行內編輯） */}
           {isEditing ? (
-            <form onSubmit={handleSaveTarget} className="flex items-center gap-1.5">
+            <form onSubmit={handleSaveTarget} className="flex items-center gap-1.5 shrink-0">
               <input
                 type="number"
                 value={editValue}
@@ -172,7 +185,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               type="button"
               onClick={handleStartEdit}
               title="點擊修改每日目標"
-              className="hover:text-foreground transition inline-flex items-center gap-1 group"
+              className="hover:text-foreground transition inline-flex items-center gap-1 group shrink-0"
             >
               <span>目標: {targetCalories} kcal</span>
               <span className="text-[10px] text-primary underline group-hover:opacity-80">
@@ -181,19 +194,6 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </button>
           )}
         </div>
-      </div>
-
-      {/* 蛋白質簡潔指標列 (P2 雙指標聯動展示) */}
-      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className="text-muted-foreground">今日蛋白</span>
-          <span className="font-semibold text-foreground">{currentProtein} g</span>
-        </div>
-        {targetProteinRange && targetProteinRange.min > 0 ? (
-          <span className="text-[11px] text-muted-foreground">
-            建議 {targetProteinRange.min}~{targetProteinRange.max} g
-          </span>
-        ) : null}
       </div>
     </section>
   );

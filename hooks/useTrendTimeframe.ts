@@ -64,6 +64,17 @@ export function useTrendTimeframe() {
     setSelectedDate(dateStr);
   }, []);
 
+  // 5.1 直接跳轉指定年份 (供年趨勢年份選擇下拉器使用)
+  const selectYear = useCallback((year: number) => {
+    setAnchorDate((prev) => {
+      const nextDate = new Date(prev);
+      nextDate.setFullYear(year);
+      return nextDate;
+    });
+  }, []);
+
+  const currentYear = anchorDate.getFullYear();
+
   // 6. 判定是否已達最新週期 (用於禁用「下一期」按鈕，避免瀏覽未來空白資料)
   const isLatestPeriod = useMemo(() => {
     const now = new Date();
@@ -110,5 +121,7 @@ export function useTrendTimeframe() {
     handleResetToday,
     drillDownToMonth,
     selectDate,
+    selectYear,
+    currentYear,
   };
 }
