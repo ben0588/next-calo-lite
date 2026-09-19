@@ -14,11 +14,20 @@ import {
 } from "lucide-react";
 import { useCrossDeviceSync } from "@/hooks/useCrossDeviceSync";
 import { LoginDialog } from "@/components/auth/login-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function UserAccountMenu() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    variant: "success" | "danger";
+  } | null>(null);
+
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -27,6 +36,7 @@ export function UserAccountMenu() {
     errorMessage,
     syncNow,
     clearCloudBackup,
+    isAuthLoading,
     isAuthenticated,
     user,
   } = useCrossDeviceSync();
@@ -57,34 +67,57 @@ export function UserAccountMenu() {
     return `${month}/${date} ${hours}:${minutes}`;
   }
 
-  // 清空雲端快照二次防呆
-  async function handleDeleteCloudData() {
-    const confirmed = window.confirm(
-      "確定要清空存放在雲端的同步快照嗎？\n\n此操作僅會抹除雲端伺服器備份，您此台裝置上的飲食紀錄與身體指標將完整保留不受任何影響。"
-    );
-    if (!confirmed) return;
-
+  // 執行清空雲端快照
+  async function handleConfirmDelete() {
     try {
       setIsDeleting(true);
       await clearCloudBackup();
-      alert("雲端快照已成功清空！本機資料依然完整。");
+      setIsConfirmOpen(false);
       setIsMenuOpen(false);
+      setFeedback({
+        isOpen: true,
+        title: "雲端資料已清空",
+        message: "雲端備份快照已徹底銷毀。您此台裝置上的飲食紀錄與身體指標依然完整保留。",
+        variant: "success",
+      });
     } catch {
-      alert("清空失敗，請檢查網路連線或稍後再試。");
+      setIsConfirmOpen(false);
+      setFeedback({
+        isOpen: true,
+        title: "清空失敗",
+        message: "目前無法連線至雲端伺服器，請檢查網路連線或稍後再試。本機資料不受影響。",
+        variant: "danger",
+      });
     } finally {
       setIsDeleting(false);
     }
   }
 
+  // 身分驗證載入中：共用完全相同的 36px 圓形按鈕外殼，邊框與位置 100% 穩固，僅內部圓心微呼吸
+  if (isAuthLoading) {
+    return (
+      <div className="relative shrink-0" aria-label="身分載入中">
+        <button
+          type="button"
+          disabled
+          tabIndex={-1}
+          className="relative h-9 w-9 rounded-full bg-card border border-border shadow-2xs flex items-center justify-center cursor-default"
+        >
+          <span className="w-3.5 h-3.5 rounded-full bg-muted animate-pulse" />
+        </button>
+      </div>
+    );
+  }
+
   // 未登入時：顯示輕巧的「雲端同步」按鈕
   if (!isAuthenticated) {
     return (
-      <>
+      <div className="shrink-0">
         <button
           type="button"
           onClick={() => setIsLoginDialogOpen(true)}
           title="開啟跨裝置雲端同步"
-          className="h-9 px-3 flex items-center gap-1.5 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/30 hover:bg-muted transition-all active:scale-95 shadow-2xs shrink-0"
+          className="h-9 px-3 flex items-center gap-1.5 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 hover:bg-muted transition-all active:scale-95 shadow-2xs shrink-0"
         >
           <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary" />
           <span>登入同步</span>
@@ -94,21 +127,21 @@ export function UserAccountMenu() {
           isOpen={isLoginDialogOpen}
           onClose={() => setIsLoginDialogOpen(false)}
         />
-      </>
+      </div>
     );
   }
 
-  // 已登入：顯示頭像與狀態指示圓點
+  // 已登入：顯示頭像與狀態指示圓點（外框固定無任何位移）
   return (
     <div className="relative shrink-0" ref={menuRef}>
       <button
         type="button"
         onClick={() => setIsMenuOpen((prev) => !prev)}
         title="跨裝置同步與帳號管理"
-        className="relative h-9 w-9 rounded-full bg-card border border-border hover:border-foreground/40 hover:bg-muted transition-all active:scale-95 shadow-2xs flex items-center justify-center overflow-visible"
+        className="relative h-9 w-9 rounded-full bg-card border border-border hover:border-foreground/40 hover:bg-muted transition-colors active:scale-95 shadow-2xs flex items-center justify-center overflow-visible"
       >
         {user?.name ? (
-          <span className="text-xs font-semibold text-foreground tracking-tight select-none">
+          <span className="text-xs font-semibold text-foreground tracking-tight select-none leading-none">
             {user.name.trim().charAt(0).toUpperCase()}
           </span>
         ) : (
@@ -212,13 +245,29 @@ export function UserAccountMenu() {
             </button>
           </div>
 
+          {/* 同步異常時之安心提示（保證本地資料安全） */}
+          {syncState === "error" && (
+            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-950 dark:text-amber-200 rounded-xl p-2 text-[11px] leading-relaxed flex flex-col gap-0.5">
+              <div className="font-semibold flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                <CloudAlert className="w-3.5 h-3.5 shrink-0" />
+                <span>雲端連線異常</span>
+              </div>
+              <p className="text-muted-foreground text-2xs">
+                {errorMessage || "伺服器暫時無法回應"}。請放心，所有紀錄均完整安全地儲存在此裝置中，日常記錄完全不受影響。
+              </p>
+            </div>
+          )}
+
           {/* 動作按鈕群組 */}
           <div className="flex flex-col gap-1 text-xs">
             {/* 清空雲端快照 */}
             <button
               type="button"
               disabled={isDeleting}
-              onClick={handleDeleteCloudData}
+              onClick={() => {
+                setIsConfirmOpen(true);
+                setIsMenuOpen(false);
+              }}
               className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition text-left"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
@@ -236,6 +285,33 @@ export function UserAccountMenu() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* 二次防呆確認彈窗 */}
+      <ConfirmDialog
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title="確定清空雲端備份？"
+        description="此操作將永久抹除存放在雲端伺服器上的備份快照。您這台裝置上的飲食紀錄與身體指標將完整保留，日常記帳不受任何影響。"
+        confirmText="確定永久清空"
+        cancelText="取消"
+        variant="danger"
+        isLoading={isDeleting}
+      />
+
+      {/* 結果反饋通知彈窗 */}
+      {feedback && (
+        <ConfirmDialog
+          isOpen={feedback.isOpen}
+          onClose={() => setFeedback(null)}
+          onConfirm={() => setFeedback(null)}
+          title={feedback.title}
+          description={feedback.message}
+          confirmText="我知道了"
+          cancelText={null}
+          variant={feedback.variant}
+        />
       )}
     </div>
   );

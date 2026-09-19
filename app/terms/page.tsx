@@ -76,7 +76,7 @@ export default function TermsPage() {
             <p>當您選擇使用第三方登入（Google 或 LINE）啟用同步功能時：</p>
             <ul className="list-disc pl-4 space-y-1">
               <li>系統將取得您的<strong className="text-foreground">顯示名稱、頭像網址與帳號唯一識別碼 (UID)</strong>，用於識別您的同步資料所有權。</li>
-              <li>您的飲食紀錄與身體指標（體重、腰圍）將以<strong className="text-foreground">加密壓縮格式</strong>傳輸至 Upstash Redis（東京 ap-northeast-1 節點）進行雲端備份。</li>
+              <li>您的飲食紀錄與身體指標（體重、腰圍）將以<strong className="text-foreground">加密壓縮格式</strong>傳輸至安全的雲端伺服器（位於日本東京節點）進行備份儲存。</li>
               <li>您可隨時在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」，雲端備份將被徹底銷毀，但本機資料完整保留。</li>
             </ul>
           </div>
@@ -108,15 +108,19 @@ export default function TermsPage() {
           <p className="text-xs text-muted-foreground leading-relaxed pl-7">CaloLite 的程式碼、設計與品牌識別，均為本服務提供者所有。您記錄的個人飲食與身體指標資料的所有權歸屬您個人，本服務不主張對使用者個人資料的所有權。</p>
         </div>
 
-        {/* 條款 6：責任限制 */}
+        {/* 條款 6：責任限制與雲端服務免責聲明 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
-            <h3 className="text-xs font-semibold text-card-foreground">責任限制與服務變更</h3>
+            <h3 className="text-xs font-semibold text-card-foreground">責任限制與服務變更（免責聲明）</h3>
           </div>
-          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
-            <p>本服務以「現狀」提供，不作任何明示或暗示的保證。對於因服務中斷、資料遺失或錯誤計算所造成的損失，本服務提供者不承擔任何責任。</p>
-            <p>我們保留隨時修改或終止本服務的權利。重大變更將透過本服務告知，繼續使用本服務即視為接受修改後的條款。</p>
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
+            <p>CaloLite 是由個人獨立開發與維護的免費極簡工具，所有功能均以「現狀 (AS-IS)」及「現有」基礎提供，不作任何明示或暗示的持續性、可用性或零錯誤保證。</p>
+            <p>本服務之跨裝置同步功能仰賴第三方免費雲端基礎設施。若發生包括但不限於：雲端伺服器中斷、免費額度耗盡、服務異動、架構調整或不可抗力之意外事故，導致雲端資料損毀、快照遺失或無法恢復，本服務提供者不負擔任何資料復原、賠償或補償之法律責任。</p>
+            <div className="bg-amber-500/10 text-amber-900 dark:text-amber-200 p-2.5 rounded-lg text-2xs leading-relaxed border border-amber-500/20">
+              💡 <strong>重要提醒（本機優先原則）：</strong>CaloLite 採用 Local-First 架構，您的所有歷史紀錄均最先且完整儲存於您個人的瀏覽器中。為確保長期資料安全，建議您定期使用「設定 &gt; 匯出資料」功能，將記錄儲存為 JSON 備份檔妥善保存。
+            </div>
+            <p>我們保留隨時修改、暫停或終止本服務全部或部分功能的權利。繼續使用本服務即代表您知悉並同意上述聲明。</p>
           </div>
         </div>
 
