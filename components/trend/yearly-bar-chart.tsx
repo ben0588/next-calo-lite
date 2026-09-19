@@ -200,12 +200,18 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
           <span className="text-xs font-semibold text-foreground">年度飲食節奏</span>
         )}
 
-        {/* 右側：僅在熱量 Tab 呈現目標數值，其餘指標留白以維持呼吸感 */}
-        {activeTab === "calories" && (
-          <span className="text-[11px] text-muted-foreground font-mono">
-            目標 {targetCalories} kcal
-          </span>
-        )}
+        {/* 右側：熱量 Tab 呈現年均攝取（宏觀資訊優先，避免與摘要列重複目標數值） */}
+        {activeTab === "calories" && (() => {
+          const activMonths = months.filter((m) => m.avgCalories > 0);
+          const yearAvg = activMonths.length > 0
+            ? Math.round(activMonths.reduce((s, m) => s + m.avgCalories, 0) / activMonths.length)
+            : null;
+          return yearAvg !== null ? (
+            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+              年均 {yearAvg} kcal
+            </span>
+          ) : null;
+        })()}
       </div>
 
       {/* 2. 統一指標摘要列 (固定高度 h-5，嚴格防範切換時垂直抖動) */}
@@ -213,10 +219,11 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
         {activeTab === "calories" && (
           <>
             <span className="font-semibold text-foreground">
-              {year} 年 1~12 月均值
+              {year} 年月均
             </span>
-            <span className="font-mono text-muted-foreground">
-              目標 {targetCalories} kcal
+            {/* 右側唯一目標對照 — 已移除頂部切換列之重複呈現，此為唯一目標參考 */}
+            <span className="font-mono text-muted-foreground tabular-nums">
+              日目標 {targetCalories} kcal
             </span>
           </>
         )}
