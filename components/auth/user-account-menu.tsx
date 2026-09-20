@@ -250,22 +250,77 @@ export function UserAccountMenu() {
       {/* 展開之浮動卡片選單 */}
       {isMenuOpen && (
         <div className="absolute right-0 mt-2 w-64 bg-card text-card-foreground border border-border rounded-2xl shadow-xl p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
-          {/* 使用者資訊摘要 */}
+          {/* 使用者資訊摘要：左側官方品牌圓章，右側純淨姓名與信箱 */}
           <div className="flex items-center gap-2.5 px-2 py-1.5 border-b border-border/60">
-            <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center shrink-0">
-              {user?.name ? (
-                <span className="text-sm font-semibold text-foreground select-none">
-                  {user.name.trim().charAt(0).toUpperCase()}
-                </span>
-              ) : (
-                <User className="w-4 h-4 text-muted-foreground" />
-              )}
-            </div>
+            {/* 左側：官方品牌圓徽章 (Google 白底四色 / LINE 綠底泡泡，消除與頂部按鈕重複之首字) */}
+            {(() => {
+              const provider =
+                user?.provider ||
+                (user?.id?.startsWith("line_") ? "line" : user?.id?.startsWith("google_") ? "google" : null);
+              const isLine = provider?.toLowerCase() === "line";
+              const isGoogle = provider?.toLowerCase() === "google";
+
+              if (isLine) {
+                return (
+                  <div
+                    title="已連結 LINE 帳號"
+                    className="w-9 h-9 rounded-full bg-[#06C755] shadow-2xs flex items-center justify-center shrink-0 select-none overflow-hidden"
+                  >
+                    <svg className="w-5 h-5 fill-white" viewBox="0 0 24 24">
+                      <path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.019 9.587.39.085.922.26 1.057.595.122.302.08.775.039 1.081l-.167 1.006c-.051.306-.245 1.197 1.05 1.05 1.294-.147 6.985-4.114 9.53-7.042C23.048 14.856 24 12.695 24 10.304z" />
+                    </svg>
+                  </div>
+                );
+              }
+
+              if (isGoogle) {
+                return (
+                  <div
+                    title="已連結 Google 帳號"
+                    className="w-9 h-9 rounded-full bg-white border border-border/80 shadow-2xs flex items-center justify-center shrink-0 select-none overflow-hidden"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.57.38-2.27V6.58H1.25A11.96 11.96 0 0 0 0 12c0 1.92.45 3.74 1.25 5.42l4.03-3.15z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+                      />
+                    </svg>
+                  </div>
+                );
+              }
+
+              // 無特定 Provider 時之安全保底呈現
+              return (
+                <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center shrink-0">
+                  {user?.name ? (
+                    <span className="text-sm font-semibold text-foreground select-none">
+                      {user.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                  ) : (
+                    <User className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* 右側：純淨姓名與信箱/狀態 (100% 乾淨文字階層，零漂浮雜訊) */}
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-xs font-semibold truncate text-foreground">
+              <span className="text-xs font-semibold truncate text-foreground leading-snug">
                 {user?.name || "已登入用戶"}
               </span>
-              <span className="text-[11px] text-muted-foreground truncate">
+              <span className="text-[11px] text-muted-foreground truncate leading-snug">
                 {user?.email || "跨裝置已連線"}
               </span>
             </div>
