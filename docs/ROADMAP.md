@@ -78,6 +78,8 @@
 * ❌ **自建 Email + 密碼帳號體系**：杜絕維護雜湊密碼庫、防撞庫與「忘記密碼發信鏈路」的資安與維護負擔。
 * ❌ **碳水 / 脂肪 / 微量元素拆解**：維持熱量與蛋白質雙指標，避免回到臃腫記帳地獄。
 * ❌ **傳統 SQL 關聯資料庫**：禁止引入 PostgreSQL、Prisma、Supabase 等重型關聯庫，堅守 Serverless Redis 極致輕量。
+* ❌ **平板雙欄與桌機全螢幕寬版排版**：維持行動優先 (Mobile-First) 置中 App-Shell (`max-w-md`)，桌機與平板統一以優雅的置中容器呈現，杜絕無意義拉伸、雙滾動條與破壞 3 秒速記心智模型（詳見 [ADR 決策紀錄](execution-records/decisions/2026-09-20_rejection-of-tablet-and-desktop-wide-layout.md)）。
+
 
 ---
 
