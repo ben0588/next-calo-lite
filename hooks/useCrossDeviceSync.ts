@@ -32,6 +32,10 @@ const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 const LAST_SYNC_KEY = "calo_lite_last_synced_at";
 /** LocalStorage 記錄使用者主動清空雲端快照後暫停背景自動同步之鍵名 */
 const SYNC_PAUSED_KEY = "calo_lite_sync_paused";
+/** LocalStorage 記錄本機偏好設定最後修改時間戳之鍵名 */
+const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
+/** 本地資料異動事件名稱 */
+const LOCAL_MUTATION_EVENT = "calo_local_mutated";
 
 // React 19 標準：外部儲存 (LocalStorage) 訂閱與廣播機制，杜絕 Hydration Mismatch 與 Cascading Render
 function subscribeStorage(callback: () => void) {
@@ -117,9 +121,13 @@ export function useCrossDeviceSync() {
       get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
     ]);
 
+    const configTimestampStr =
+      typeof window !== "undefined" ? localStorage.getItem(CONFIG_UPDATED_AT_KEY) : null;
+    const configUpdatedAt = configTimestampStr ? parseInt(configTimestampStr, 10) : 0;
+
     return {
       version: 2,
-      exportedAt: Date.now(),
+      exportedAt: configUpdatedAt,
       targetCalories: target || 2000,
       entries: entries || [],
       userProfile: profile || null,
@@ -216,8 +224,11 @@ export function useCrossDeviceSync() {
             set(BODY_METRICS_STORAGE_KEY, mergedData.metrics),
             set(BODY_METRICS_SETTINGS_KEY, mergedData.metricSettings),
           ]);
-          // 發送廣播事件通知 CaloProvider 刷新 React 狀態
+          // 同步雲端時間戳回寫至本機 LocalStorage，杜絕時序倒置
           if (typeof window !== "undefined") {
+            if (mergedData.exportedAt) {
+              localStorage.setItem(CONFIG_UPDATED_AT_KEY, mergedData.exportedAt.toString());
+            }
             window.dispatchEvent(new CustomEvent("calo_data_synced"));
           }
         }
@@ -327,10 +338,29 @@ export function useCrossDeviceSync() {
     }
   }, [authStatus, session?.user?.id, syncNow]);
 
-  // 視窗聚焦與網路恢復時自動觸發同步檢查
+  // 本機資料異動 1.5 秒防抖自動同步，與視窗離開時立即 Flush
   useEffect(() => {
+    let debounceTimer: NodeJS.Timeout | null = null;
+
+    function handleMutation() {
+      if (!session?.user?.id) return;
+      if (typeof window !== "undefined" && localStorage.getItem(SYNC_PAUSED_KEY) === "true") {
+        return;
+      }
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        syncNow();
+      }, 1500);
+    }
+
     function handleVisibility() {
       if (document.visibilityState === "visible" && session?.user?.id) {
+        syncNow();
+      } else if (document.visibilityState === "hidden" && debounceTimer) {
+        // 離場立即 Flush：若有防抖等待中的異動，立刻送出
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
         syncNow();
       }
     }
@@ -341,10 +371,13 @@ export function useCrossDeviceSync() {
       }
     }
 
+    window.addEventListener(LOCAL_MUTATION_EVENT, handleMutation);
     window.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("online", handleOnline);
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      window.removeEventListener(LOCAL_MUTATION_EVENT, handleMutation);
       window.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("online", handleOnline);
     };

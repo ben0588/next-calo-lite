@@ -1,4 +1,4 @@
-﻿import { UserProfile } from "@/lib/tdee";
+import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 
 /**
@@ -55,12 +55,12 @@ export interface MergeResult {
 
 /**
  * 取得條目的有效修改時間戳記
- * @remarks 優先採用最後修改時間 `updatedAt`；若為舊版資料缺失則以建立時間 `createdAt` 代替
+ * @remarks 優先採用最後修改時間 `updatedAt` 或軟刪除 `deletedAt`；若為舊版資料缺失則以建立時間 `createdAt` 代替
  * @param entry 單筆飲食紀錄項目
  * @returns 有效毫秒時間戳記
  */
 function getEntryTimestamp(entry: SyncDietEntry): number {
-  return entry.updatedAt || entry.createdAt || 0;
+  return Math.max(entry.deletedAt || 0, entry.updatedAt || 0, entry.createdAt || 0);
 }
 
 /**
@@ -90,7 +90,7 @@ export function mergeSnapshots(
   for (const cloudEntry of cloud.entries || []) {
     entryMap.set(cloudEntry.id, {
       ...cloudEntry,
-      updatedAt: cloudEntry.updatedAt || cloudEntry.createdAt,
+      updatedAt: getEntryTimestamp(cloudEntry),
     });
   }
 
