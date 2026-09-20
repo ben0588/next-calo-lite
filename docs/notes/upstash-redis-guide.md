@@ -18,7 +18,7 @@ Upstash 專為 Serverless 與 Edge Runtime 設計：
 - **基於 HTTP REST API**：每次執行 `redis.set()` 或 `redis.get()`，底層都只是一次乾淨輕巧的單次 HTTP 請求。
 - **無狀態 (Stateless)**：不需要維護長連線，連線池由 Upstash 伺服器端託管，完全不怕連線數爆炸。
 - **Edge 相容**：傳統 Node.js 的 `net` / `tls` 模組在 Vercel Edge Runtime 無法使用，而 `@upstash/redis` 使用原生 `fetch`，天然可在 Edge 端點高速運行。
-- **慷慨的免費額度 (Free Tier)**：每日 10,000 次指令請求、256 MB 儲存空間（足以支撐數萬名使用者的輕量應用）。
+- **慷慨的免費額度 (Free Tier)**：每月 500,000 次指令請求（日均約 16,666 次）、256 MB 儲存空間與 10 GB 頻寬（詳細規格與 Pipeline 計費邊界見 [`docs/spec/sync/upstash-redis.md`](../spec/sync/upstash-redis.md)）。
 
 ## 2. 外部準備：Upstash 後台建立資料庫與取得金鑰
 

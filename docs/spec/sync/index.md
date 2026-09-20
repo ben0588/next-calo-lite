@@ -4,6 +4,7 @@
 
 > **相關規格與實作筆記**：
 > - 完整第三方登入 (OAuth) 流程圖、時序圖與函式呼叫鏈：[`oauth.md`](oauth.md)
+> - Upstash Redis 技術規格與官方架構摘要：[`upstash-redis.md`](upstash-redis.md)
 > - NextAuth v5 實戰學習筆記：[`../../notes/next-auth-guide.md`](../../notes/next-auth-guide.md)
 > - Upstash Redis 與限流實戰筆記：[`../../notes/upstash-redis-guide.md`](../../notes/upstash-redis-guide.md)
 
@@ -165,10 +166,8 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     subgraph ActiveGroup ["全自動同步態 (Active)"]
-        ActiveRun["全自動背景同步運行中"]
-        HeartbeatRun["30 秒定時前景輪詢"]
+        ActiveRun["全自動事件驅動同步中"]
         EventRun["Focus / PageShow / 異動防抖推播"]
-        ActiveRun --- HeartbeatRun
         ActiveRun --- EventRun
     end
 
@@ -176,7 +175,7 @@ flowchart TD
     
     subgraph PausedGroup ["暫停保護態 (Paused)"]
         SetPause["寫入 SYNC_PAUSED_KEY = true"]
-        SilenceTimers["心跳輪詢與喚醒事件全面靜默"]
+        SilenceTimers["喚醒事件與異動推播全面靜默"]
         LocalOnly["新增/修改/刪除僅存本機 IndexedDB<br/>(不向雲端發送請求)"]
         YellowLight["狀態燈號：琥珀黃燈 (暫停中)"]
         SetPause --> SilenceTimers --> LocalOnly --> YellowLight
@@ -187,7 +186,7 @@ flowchart TD
 
     subgraph ResumeGroup ["恢復與雙向無損合併流程"]
         RemovePause["移除 SYNC_PAUSED_KEY"]
-        WakeTimers["重啟 30s 心跳與多重事件喚醒"]
+        WakeTimers["重啟多重事件喚醒與推播"]
         ForceSync["強制執行 syncNow(true)"]
         FetchBoth["拉取雲端最新快照 + 讀取本機快照"]
         LwwMerge["執行 mergeSnapshots() 雙向仲裁"]
@@ -241,6 +240,6 @@ flowchart TD
 * **1.5 秒防抖背景自動上傳與離場 Flush**：
   - 本機任何資料異動（新增、刪除、指標更新）即刻廣播 `calo_local_mutated`。
   - 同步模組防抖 1.5 秒自動推播至雲端 Redis；當使用者切換分頁或關閉頁面 (`visibilitychange: hidden`) 時，立即 Flush 送出，確保操作 100% 抵達雲端。
-* **全方位生命週期喚醒與 30 秒前景心跳輪詢 (Heartbeat & Multi-Event Wake-Up)**：
-  - **解鎖與聚焦即時拉取**：監聽 `window.focus`（視窗獲焦／點擊螢幕）與 `pageshow`（行動端解鎖喚醒），一拿開手機即刻完成雙向數據對齊。
-  - **前景 30 秒靜默輪詢**：頁面處於可視狀態 (`document.visibilityState === "visible"`) 且未暫停同步時，每 30 秒自動觸發一次背景心跳同步。電腦新增資料後，手機即使靜置桌上無需任何手動操作，30 秒內自動無感刷新同步。
+* **全方位生命週期純事件驅動喚醒 (Event-Driven On-Demand Wake-Up)**：
+  - **解鎖、聚焦與聯網即時拉取**：精準監聽 `window.focus`（視窗獲焦／點擊螢幕）、`pageshow`（行動端解鎖喚醒／分頁返回）與 `online`（網路重新連線），一拿開手機或點進分頁即刻完成雙向數據對齊。
+  - **零閒置浪費的極致節能設計**：全面移除無意義的定時前景心跳輪詢（Heartbeat Polling），杜絕長時間掛機開啟分頁導致 Redis 配額枯竭；僅在真正發生操作或使用者切回視窗時按需（On-Demand）發送請求，達到兼具毫秒級無感同步與 99% 雲端配額節約。

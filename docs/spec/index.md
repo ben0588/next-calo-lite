@@ -5,6 +5,7 @@
 <details>
 <summary>CHANGELOG</summary>
 
+-   2026.09.20 新增 Upstash Redis 官方規格手冊 [`sync/upstash-redis.md`](sync/upstash-redis.md)（500K/月額度、Pipeline 計費認知、Lua 節能與 @upstash/ratelimit 實作範式）。
 -   2026.09.20 完成行動端自然流暢捲動架構、Header 水合聯動 animate-pulse 雙態微光、React 19 useSyncExternalStore 外部儲存機制（根除 Hydration Mismatch）、以及 Modal 彈窗小螢幕空間適應優化。
 -   2026.09.19 依照 CaloLite 單一消費者 PWA App 實際架構重構，移除原多平台後台系統（Center/Beauty/Sport 等）的平台索引，改為功能模組索引表，並更新「找什麼去哪」對照表
 
@@ -30,7 +31,7 @@
 | 身體指標追蹤 | 每日體重 / 腰圍速記、目標設定 | [body-metrics/index.md](body-metrics/index.md) | ✅ DONE |
 | 多維度趨勢 (週/月/年) | 條形圖、折線圖、下鑽、指標卡聯動 | [trend/index.md](trend/index.md) | ✅ DONE |
 | 熱量赤字與激勵 | 7 日體脂代謝推估、正向心理學文案 | [trend/deficit-motivation.md](trend/deficit-motivation.md) | ✅ DONE |
-| 跨裝置同步 (OAuth+Redis) | Google / LINE 登入、Upstash Redis 同步 | [sync/index.md](sync/index.md) | ✅ DONE |
+| 跨裝置同步 (OAuth+Redis) | Google / LINE 登入、Upstash Redis、限流與規格手冊 | [sync/index.md](sync/index.md)（含 [upstash-redis.md](sync/upstash-redis.md)） | ✅ DONE |
 | 使用者條款 /terms | 服務性質、帳號責任、Opt-in 同步說明 | [legal/terms.md](legal/terms.md) | ✅ DONE |
 | 隱私權政策 /privacy | 本機優先、第三方服務資料使用說明 | [legal/privacy.md](legal/privacy.md) | ✅ DONE |
 | 介面美學與交互規格 | 空間節奏、防抖動 (Zero CLS)、水合骨架屏規範 | [ui-ux.md](ui-ux.md) | ✅ DONE |
@@ -51,7 +52,10 @@ docs/spec/
 ├── body-metrics/         ← 身體指標追蹤
 ├── trend/                ← 多維度趨勢分析
 ├── data/                 ← 資料備份與還原
-├── sync/                 ← 跨裝置同步（OAuth + Redis）
+├── sync/                 ← 跨裝置同步（OAuth、Redis 規格、限流）
+│   ├── index.md          ← 同步架構與時序規格
+│   ├── oauth.md          ← 第三方登入與 Callback 規格
+│   └── upstash-redis.md  ← Upstash Redis 官方規格手冊與特殊設定
 └── legal/                ← 法規頁面（/terms、/privacy）
 ```
 
