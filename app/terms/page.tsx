@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ScrollText, ExternalLink, Mail } from "lucide-react";
+import { ScrollText, Mail, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { createAlternates } from "@/lib/alternatesMetadata";
+import { createAlternates, getSiteUrl } from "@/lib/alternatesMetadata";
 
 export const metadata: Metadata = {
   title: "服務條款 (Terms of Service)",
@@ -12,8 +12,36 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const siteUrl = getSiteUrl().replace(/\/$/, "");
+
+  // Schema.org BreadcrumbList 麵包屑導航結構化資料
+  // 提供搜尋引擎解析「首頁 > 服務條款」路徑階層
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "首頁",
+        item: siteUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "服務條款",
+        item: `${siteUrl}/terms`,
+      },
+    ],
+  };
+
   return (
     <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
+      {/* 注入結構化資料 JSON-LD */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <PageHeader
         backHref="/"
         backLabel="返回紀錄"
@@ -34,7 +62,7 @@ export default function TermsPage() {
         <p className="text-xs text-muted-foreground leading-relaxed">
           歡迎使用 CaloLite (輕卡日記)。使用本服務即代表您同意以下條款。請在使用前詳閱本文件。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-09-19</p>
+        <p className="text-3xs text-muted-foreground">最後更新日期：2026-09-20</p>
       </section>
 
       <div className="flex-1 flex flex-col gap-2.5 min-h-0">
@@ -75,7 +103,7 @@ export default function TermsPage() {
             <p>跨裝置雲端同步為<strong className="text-foreground">純選用功能</strong>。若您無多裝置同步需求，無需登入，所有資料完全保存於本機，不涉及任何雲端傳輸。</p>
             <p>當您選擇使用第三方登入（Google 或 LINE）啟用同步功能時：</p>
             <ul className="list-disc pl-4 space-y-1">
-              <li>系統將取得您的<strong className="text-foreground">顯示名稱、頭像網址與帳號唯一識別碼 (UID)</strong>，用於識別您的同步資料所有權。</li>
+              <li>系統將取得您的<strong className="text-foreground">顯示名稱、電子郵件地址與帳號唯一識別碼 (UID / sub)</strong>，用於識別您的同步資料所有權（本服務絕不索取或儲存個人照片頭像）。</li>
               <li>您的飲食紀錄與身體指標（體重、腰圍）將以<strong className="text-foreground">加密壓縮格式</strong>傳輸至安全的雲端伺服器（位於日本東京節點）進行備份儲存。</li>
               <li>您可隨時在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」，雲端備份將被徹底銷毀，但本機資料完整保留。</li>
             </ul>
@@ -88,14 +116,17 @@ export default function TermsPage() {
             <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">4</span>
             <h3 className="text-xs font-semibold text-card-foreground">服務使用規範（禁止行為）</h3>
           </div>
-          <div className="text-xs text-muted-foreground leading-relaxed pl-7">
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
             <p>使用本服務時，您不得：</p>
             <ul className="list-disc pl-4 space-y-0.5 mt-1">
-              <li>使用自動化工具或腳本對伺服器發起非正常的大量請求</li>
+              <li>使用自動化工具或腳本對伺服器發起非正常的大量請求（惡意消耗伺服器額度）</li>
               <li>嘗試逆向工程、修改或破壞本服務的任何部分</li>
               <li>上傳包含惡意程式碼的備份檔案</li>
               <li>冒用他人帳號或身份進行操作</li>
             </ul>
+            <p className="text-3xs text-muted-foreground pt-0.5">
+              若使用者蓄意違反上述規範，本服務有權不經事先通知，逕行暫停或終止該帳號之跨裝置同步服務，並得自雲端伺服器中清理其同步備份。
+            </p>
           </div>
         </div>
 
@@ -120,7 +151,7 @@ export default function TermsPage() {
             <div className="bg-amber-500/10 text-amber-900 dark:text-amber-200 p-2.5 rounded-lg text-2xs leading-relaxed border border-amber-500/20">
               💡 <strong>重要提醒（本機優先原則）：</strong>CaloLite 採用 Local-First 架構，您的所有歷史紀錄均最先且完整儲存於您個人的瀏覽器中。為確保長期資料安全，建議您定期使用「設定 &gt; 匯出資料」功能，將記錄儲存為 JSON 備份檔妥善保存。
             </div>
-            <p>我們保留隨時修改、暫停或終止本服務全部或部分功能的權利。繼續使用本服務即代表您知悉並同意上述聲明。</p>
+            <p>我們保留隨時修改、暫停或終止本服務之權利。修訂後條款自網頁公布日起即時生效，繼續使用本服務即代表您知悉並同意受修訂後條款拘束。</p>
           </div>
         </div>
 
@@ -131,7 +162,7 @@ export default function TermsPage() {
             <h3 className="text-xs font-semibold text-card-foreground">意見反映與友好協商</h3>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
-            <p>CaloLite 是由個人獨立開發與維護的免費極簡工具。若您在使用過程中有任何疑問、功能建議或反饋，我們期盼以最友善的方式，透過專屬電子郵件直接與我們交流討論：</p>
+            <p>CaloLite 是由個人獨立開發與維護的免費極簡工具。若您在使用過程中有任何疑問、功能建議或反饋，我們期盼以最友善的方式，透過專屬電子郵件直接與我們交流討論。若有爭議協商不成，雙方同意以中華民國法律為準據法，並以臺灣臺北地方法院為第一審管轄法院：</p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <a
                 href="mailto:energy9527z@gmail.com"
@@ -145,10 +176,10 @@ export default function TermsPage() {
               <span className="text-muted-foreground">個人資料與隱私保護：</span>
               <Link
                 href="/privacy"
-                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors group"
               >
                 <span>查閱完整隱私權政策 (Privacy Policy)</span>
-                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-muted-foreground group-hover:text-primary" />
               </Link>
             </div>
           </div>

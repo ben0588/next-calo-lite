@@ -8,26 +8,33 @@
 
 ```mermaid
 graph TD
-    A[CaloLite 產品演進] --> B[第一階段: 基礎與核心體驗]
-    A --> C[第二階段: 科學試算與營養速記]
-    A --> D[第三階段: 多維度宏觀趨勢分析]
+    A["CaloLite 產品演進"] --> B["第一階段: 基礎與核心體驗"]
+    A --> C["第二階段: 科學試算與營養速記"]
+    A --> D["第三階段: 多維度宏觀趨勢分析"]
+    A --> E["第四階段: 第三方社交登入與雲端同步"]
 
-    B --> B1[P0 生命線: 速記與本機存儲]
-    B --> B2[P1 體驗核心: 進度條與目標設定]
-    B --> B3[P2 功能擴充: 歷史日期與 JSON 備份]
-    B --> B4[架構體驗: 100dvh App-Shell & Cal.com SaaS 美學]
-    B --> B5[計畫 1: PWA 離線安裝與全套圖標]
-    B --> B6[計畫 2: 常用食物快捷標籤 Quick Chips]
-    B --> B7[計畫 3: 近 7 日熱量微型趨勢圖 Micro Trend]
+    B --> B1["P0 生命線: 速記與本機存儲"]
+    B --> B2["P1 體驗核心: 進度條與目標設定"]
+    B --> B3["P2 功能擴充: 歷史日期與 JSON 備份"]
+    B --> B4["架構體驗: 100dvh App-Shell 與 Cal.com 美學"]
+    B --> B5["計畫 1: PWA 離線安裝與全套圖標"]
+    B --> B6["計畫 2: 常用食物快捷標籤 Quick Chips"]
+    B --> B7["計畫 3: 近 7 日熱量微型趨勢圖 Micro Trend"]
 
-    C --> C1[P1: TDEE / BMR 科學試算助手]
-    C --> C2[P2: 蛋白質可選填速記與雙指標聯動]
-    C --> C3[P3: 7 日熱量赤字與成果心理激勵]
+    C --> C1["P1: TDEE / BMR 科學試算助手"]
+    C --> C2["P2: 蛋白質可選填速記與雙指標聯動"]
+    C --> C3["P3: 7 日熱量赤字與成果心理激勵"]
 
-    D --> D1[週/月/年 Cal.com nav-pill-group 膠囊導航]
-    D --> D2[月度 28~31 天自適應條形圖 (週末淡槽/每5日刻度)]
-    D --> D3[年度 12 個月月均柱狀圖 (點選下鑽月視圖)]
-    D --> D4[四大成果指標卡動態聚合聯動]
+    D --> D1["週/月/年 Cal.com nav-pill-group 膠囊導航"]
+    D --> D2["月度 28~31 天自適應條形圖 (週末淡槽/每5日刻度)"]
+    D --> D3["年度 12 個月月均柱狀圖 (點選下鑽月視圖)"]
+    D --> D4["四大成果指標卡動態聚合聯動"]
+
+    E --> E1["Google 與 LINE 雙身分驗證"]
+    E --> E2["Upstash Redis Zero-RDBMS 輕量同步"]
+    E --> E3["365 天長效滾動 JWT 與多裝置不互踢"]
+    E --> E4["2 秒操作防抖與離場強制 Flush"]
+    E --> E5["資料自主權: 永久銷毀雲端資料保留本機"]
 ```
 
 ---
@@ -260,11 +267,35 @@ graph TD
 
 ---
 
-## 藍圖現況：三階段全數圓滿交付 (Milestones Completed)
+## 藍圖現況：四階段全數圓滿交付 (Milestones Completed)
 
 - 🎉 **第一階段 (P0 ~ P2、PWA、Quick Chips、Micro Trend)**：全量驗收完成。
 - 🎉 **第二階段 (P1 TDEE 試算、P2 蛋白質速記、P3 近 7 日成果激勵)**：全量驗收完成。
 - 🎉 **第三階段 (週/月/年多維度趨勢分析、雙向下鑽、每日體態數據追蹤、一體化膠囊與防沾黏排版)**：全量驗收完成。
-- 🚀 **第四階段準備啟動**：方案 B 第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步。
+- 🎉 **第四階段 (第三方社交登入 Google / LINE + Upstash Redis 雲端同步)**：全量驗收完成。
+- 🌐 **搜尋引擎與上線就緒 (GSC 驗證、開放索引、全站 JSON-LD 麵包屑、OAuth 預解析、OG 架構)**：全量交付完成。
 - 🛡️ **目前全站體系健全穩定，恪守 Local-First、Cal.com SaaS 美學、100dvh 與極簡速記之最高品質邊界。**
+
+---
+
+### 17. 第四階段：第三方社交登入 (Google / LINE) 與 Upstash Redis 雲端同步 — ✅ 已完成驗收
+- [x] **雙身分驗證支援**：整合 Auth.js (NextAuth v5)，完整支援 Google OAuth 2.0 與 LINE Login，提供 365 天長效滾動 JWT Session，免密碼負擔。
+- [x] **Zero-RDBMS 極簡雲端同步**：以 `calo:sync:user:{provider}_{uid}` 為唯一鍵，透過 Upstash Redis 儲存 `lz-string` 高壓縮 Base64 資料，零資料庫維護負擔。
+- [x] **多裝置並存與操作防抖**：無狀態 Cookie 確保電腦與手機各自同步不互踢，本機操作 2 秒防抖合併送出與離場 Flush。
+- [x] **資料自主權 (Data Ownership)**：支援「永久刪除雲端資料」，銷毀 Upstash Key 並登出，本機 IndexedDB 紀錄完整保留，平滑退回單機離線模式。
+- [x] **合規登入 Dialog**：整合服務條款 (`/terms`) 與隱私權政策 (`/privacy`) 同意勾選框 (Opt-in，未勾選前禁用按鈕)。
+
+---
+
+### 18. 搜尋引擎公開索引、結構化資料與 SEO 強化 — ✅ 已完成交付
+- [x] **正式公開爬蟲檢索 (`app/robots.ts`)**：從封閉模式切換為 `allow: "/"`，排除內部路徑 (`/api/`, `/_next/`)，配置 Sitemap 指向。
+- [x] **GSC 權限驗證與診斷條款**：透過靜態 HTML 檔 (`public/google8faa3f590ebe28ae.html`) 完成 GSC 權限驗證，解開 `app/privacy/page.tsx` 第 7 條 GSC 診斷條款。
+- [x] **全站 WebApplication 結構化資料 (`app/layout.tsx`)**：豐富 featureList、browserRequirements、inLanguage、screenshot 等 Schema.org 屬性。
+- [x] **子頁面 BreadcrumbList 麵包屑導航**：於 `/trend`、`/privacy`、`/terms` 注入麵包屑 JSON-LD，提升 Google 搜尋結果路徑層級展現。
+- [x] **OAuth 跳轉連線預解析 (DNS Prefetch)**：在 `<head>` 配置 `accounts.google.com` 與 `access.line.me` 預解析，加速登入跳轉。
+- [x] **Open Graph 社群分享圖架構**：設定 `summary_large_image` 與 1200x630 大圖 metadata，預留 `public/og-image.png`。
+- [x] **隱私權政策條款重構 (Privacy Information Hierarchy)**：重組為 7 大循序條款（本機儲存 $\rightarrow$ 雲端同步 $\rightarrow$ 匿名統計 $\rightarrow$ GSC 診斷 $\rightarrow$ 資料掌控權 $\rightarrow$ 第三方政策 $\rightarrow$ 聯絡管道），消除概念倒置並提供標準法務閱讀體驗。
+- [x] **隱私合規補強與 UI 導覽語意優化**：對齊 Google OAuth `email` scope 宣告消除審核死角、增列 COPPA/GDPR 未成年人保護與政策修訂條款、載明功能性 Storage/Cookie 政策、承諾 GDPR 即時實體抹除；並將 `/privacy` 與 `/terms` 站內互連改為 `ChevronRight` 圖示，麵包屑全面套用 URL 斜線正規化防呆。
+- [x] **服務條款 (Terms of Service) 雙向對齊與底線防護**：消除「頭像網址」矛盾（與隱私權政策一致聲明不索取頭像）、增加防刷惡意請求停權與清理雲端備份宣告、明確條款修訂即時生效機制，並載明中華民國法律為準據法與臺灣臺北地方法院為第一審管轄法院。
+- [x] **政策修訂公告規範化**：修訂條款 7 政策更新說明為標準默示生效（自公布日起即時生效，繼續使用視為同意，不同意可停止使用並清除快取），避免不必要的首頁彈窗阻擋。
 

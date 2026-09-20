@@ -40,11 +40,18 @@ export const metadata: Metadata = {
     },
   ],
   creator: "ben0588",
-  // 當前模式：禁止搜尋引擎爬蟲索引
+  // 正式上線模式：開放搜尋引擎索引與檢索
   robots: {
-      index: true, // false=禁止搜尋引擎索引
-      follow: true, // false=禁止搜尋引擎跟隨鏈接
-      nocache: false, // true=禁止搜尋引擎將此頁面存儲在其暫存中
+    index: true, // true=允許搜尋引擎索引頁面；false=禁止搜尋引擎索引 (noindex)
+    follow: true, // true=允許搜尋引擎跟隨頁面內的連結；false=禁止跟隨連結 (nofollow)
+    nocache: false, // true=禁止搜尋引擎暫存快取快照；false=允許快取
+    googleBot: {
+      index: true, // true=允許 Googlebot 索引；false=禁止 Googlebot 索引
+      follow: true, // true=允許 Googlebot 追蹤連結；false=禁止追蹤
+      "max-video-preview": -1, // -1=不限制影片預覽秒數
+      "max-image-preview": "large", // large=允許搜尋結果顯示大尺寸預覽圖 (提高社群/搜尋 CTR)
+      "max-snippet": -1, // -1=不限制搜尋結果文字摘要字數
+    },
   },
   openGraph: {
     title: "CaloLite 輕卡日記｜極簡每日飲食與熱量速記",
@@ -55,18 +62,18 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/logo.svg",
-        width: 512,
-        height: 512,
-        alt: "CaloLite 輕卡日記",
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "CaloLite 輕卡日記 - 極簡每日飲食與熱量速記",
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "CaloLite 輕卡日記｜極簡每日飲食與熱量速記",
     description: "專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。",
-    images: ["/logo.svg"],
+    images: ["/og-image.png"],
   },
 };
 
@@ -86,6 +93,7 @@ export default async function RootLayout({
   const session = await auth();
 
   // Schema.org WebApplication 結構化資料 (JSON-LD)
+  // 提供 Google 搜尋引擎完整的應用程式中繼資訊與功能特徵，提升 Rich Results 展現
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -94,6 +102,16 @@ export default async function RootLayout({
     description: "專為無負擔記錄打造的極簡卡路里追蹤工具，三秒快速記下日常飲食。",
     applicationCategory: "HealthApplication",
     operatingSystem: "All",
+    browserRequirements: "Requires JavaScript. Requires HTML5.",
+    inLanguage: "zh-TW",
+    screenshot: `${siteUrl}/og-image.png`,
+    featureList: [
+      "極簡三秒飲食熱量速記",
+      "本機優先 (Local-First) IndexedDB 離線可用",
+      "多維度熱量趨勢 (週 / 月 / 年)",
+      "身體數據 (每日體重 / 腰圍) 追蹤與走勢圖",
+      "第三方快速登入與雲端備份同步",
+    ],
     offers: {
       "@type": "Offer",
       price: "0",
@@ -113,6 +131,10 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        {/* DNS 預解析 (dns-prefetch)：預先解析使用者觸發第三方登入時之跳轉網域，縮減初次點擊連線等待時間 */}
+        {/* 備註：Google Fonts (Geist) 已於 build-time 由 Next.js 16 自動自託管 (self-hosted)，無須且不應對 fonts.googleapis.com 建立無效預連線 */}
+        <link rel="dns-prefetch" href="https://accounts.google.com" />
+        <link rel="dns-prefetch" href="https://access.line.me" />
       </head>
       {/* 行動端標準流式 App-Shell：自然垂直捲動，支援所有手機螢幕尺寸與 iOS 底部 Safe Area Insets */}
       <body className="min-h-dvh w-full overflow-x-hidden overflow-y-auto bg-background text-foreground flex flex-col justify-between items-center px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-5">

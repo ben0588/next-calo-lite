@@ -1,8 +1,9 @@
 # 方案 B：第三方登入 (Google / LINE) 與 Upstash Redis 雲端同步規劃書 (Sync OAuth Implementation Plan)
-> **狀態**：規劃中 (Draft - 已補強 Body Metrics 資料模型、選用性質說明與登入同意規範)  
+> **狀態**：✅ 已完成驗收 (Completed - 通過多裝置並存、長效免登入、資料自主權與同步防抖驗收)  
 > **建立日期**：2026-09-17  
+> **驗收日期**：2026-09-20  
 > **適用專案**：CaloLite (Next.js 16 / React 19 / Tailwind 4)  
-> **設計規範遵循**：[`docs/DESIGN.md`](file:///c:/Users/user/Desktop/各式資料保存/個人筆記/功能作品區/next-calo-lite/docs/DESIGN.md) (Cal.com SaaS 設計系統)
+> **設計規範遵循**：[`docs/DESIGN.md`](../../DESIGN.md) (Cal.com SaaS 設計系統)
 
 ---
 
