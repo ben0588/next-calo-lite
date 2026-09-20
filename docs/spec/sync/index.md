@@ -171,3 +171,18 @@ sequenceDiagram
   - 按鈕載入態與首頁刷新水合生命週期深度綁定：
     - **未登入狀態**：加載時呈現長橢圓 `animate-pulse` 閃動微光，水合完成後平滑切換為「☁️ 登入同步」按鈕，圖標與文字水平垂直絕對居中，加載前後幾何外框 1:1，**0 位移、0 抖動**。
     - **已登入狀態**：加載時呈現 36px 圓形 `animate-pulse` 閃動微光，水合完成後平滑切換為 36px 圓形頭像與指示燈，**尺寸自始至終維持正圓，絕無長短拉伸**。
+
+---
+
+## 9. 本地異動即時推播與時序對齊防護 (Debounced Mutation & Clock Protection)
+
+* **飲食條目軟刪除墓碑 (Tombstones)**：
+  - `deleteEntry(id)` 不進行物理刪除，而是標記 `deletedAt = Date.now()` 與 `updatedAt = Date.now()`。
+  - `useCalo()` 自動透過 `useMemo` 過濾 `!entry.deletedAt`，保持前端畫面清爽無殘留。
+  - 墓碑在雲端與本機保留 30 天，讓所有跨端設備皆能接收到刪除指示，杜絕舊資料死灰復燃。
+* **偏好設定時間戳固化 (`CONFIG_UPDATED_AT_KEY`)**：
+  - `targetCalories`、`userProfile`、`metricSettings` 修改時持久化儲存最後修改毫秒數。
+  - `getLocalSnapshot()` 嚴禁使用動態 `Date.now()`，解決次級設備連線時時間戳倒置反向覆蓋最新設定之缺陷。
+* **1.5 秒防抖背景自動上傳與離場 Flush**：
+  - 本機任何資料異動（新增、刪除、指標更新）即刻廣播 `calo_local_mutated`。
+  - 同步模組防抖 1.5 秒自動推播至雲端 Redis；當使用者切換分頁或關閉頁面 (`visibilitychange: hidden`) 時，立即 Flush 送出，確保操作 100% 抵達雲端。

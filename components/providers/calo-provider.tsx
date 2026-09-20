@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from "react";
 import { get, set } from "idb-keyval";
 import { UserProfile } from "@/lib/tdee";
 import {
@@ -18,6 +18,8 @@ export interface CaloEntry {
   calories: number;
   protein?: number;
   createdAt: number;
+  updatedAt?: number;
+  deletedAt?: number;
 }
 
 interface BackupPayload {
@@ -72,10 +74,22 @@ const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 const DEFAULT_TARGET_CALORIES = 2000;
 
+export const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
+export const LOCAL_MUTATION_EVENT = "calo_local_mutated";
+
+function dispatchLocalMutation() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(LOCAL_MUTATION_EVENT));
+  }
+}
+
 const CaloContext = createContext<CaloContextValue | null>(null);
 
 export function CaloProvider({ children }: { children: ReactNode }) {
-  const [entries, setEntries] = useState<CaloEntry[]>([]);
+  const [rawEntries, setRawEntries] = useState<CaloEntry[]>([]);
+  const entries = useMemo(() => {
+    return rawEntries.filter((entry) => !entry.deletedAt);
+  }, [rawEntries]);
   const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
@@ -115,7 +129,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
             await set(ALL_ENTRIES_KEY, savedLegacy);
           }
 
-          setEntries(loadedEntries);
+          setRawEntries(loadedEntries);
 
           if (typeof savedTarget === "number" && savedTarget >= 500 && savedTarget <= 10000) {
             setTargetCalories(savedTarget);
@@ -265,41 +279,53 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 新增飲食紀錄（支援選填蛋白質）
+  // 新增飲食紀錄（支援選填蛋白質與更新時間戳）
   async function addEntry(
     name: string,
     calories: number,
     protein?: number,
     recordTimestamp?: number
   ) {
+    const now = Date.now();
     const newEntry: CaloEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
       name,
       calories,
       ...(typeof protein === "number" && !isNaN(protein) && protein > 0 ? { protein } : {}),
-      createdAt: recordTimestamp || Date.now(),
+      createdAt: recordTimestamp || now,
+      updatedAt: now,
     };
 
-    const nextEntries = [newEntry, ...entries];
-    setEntries(nextEntries);
+    const nextRawEntries = [newEntry, ...rawEntries];
+    setRawEntries(nextRawEntries);
 
     try {
-      await set(ALL_ENTRIES_KEY, nextEntries);
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("寫入 IndexedDB 失敗", error);
     }
   }
 
-  // 刪除單筆飲食紀錄
+  // 軟刪除單筆飲食紀錄（標記墓碑防止跨裝置復活）
   async function deleteEntry(id: string) {
-    const nextEntries = entries.filter(function matchNot(entry) {
-      return entry.id !== id;
+    const now = Date.now();
+    const nextRawEntries = rawEntries.map(function markDeleted(entry) {
+      if (entry.id === id) {
+        return {
+          ...entry,
+          deletedAt: now,
+          updatedAt: now,
+        };
+      }
+      return entry;
     });
 
-    setEntries(nextEntries);
+    setRawEntries(nextRawEntries);
 
     try {
-      await set(ALL_ENTRIES_KEY, nextEntries);
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("刪除自 IndexedDB 失敗", error);
     }
@@ -310,6 +336,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setTargetCalories(newTarget);
     try {
       await set(TARGET_STORAGE_KEY, newTarget);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("更新目標熱量失敗", error);
     }
@@ -320,6 +350,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setUserProfile(profile);
     try {
       await set(USER_PROFILE_KEY, profile);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("儲存個人身體參數失敗", error);
     }
@@ -334,6 +368,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setMetricSettings(nextSettings);
     try {
       await set(BODY_METRICS_SETTINGS_KEY, nextSettings);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("儲存身體指標設定失敗", error);
     }
@@ -387,6 +425,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
     try {
       await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("寫入身體指標至 IndexedDB 失敗", error);
     }
@@ -406,6 +445,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
     try {
       await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("刪除身體指標失敗", error);
     }
@@ -446,7 +486,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     importedMetrics?: BodyMetricEntry[],
     importedMetricSettings?: BodyMetricsSettings | null
   ) {
-    setEntries(importedEntries);
+    setRawEntries(importedEntries);
     setTargetCalories(importedTarget);
     if (importedProfile) {
       setUserProfile(importedProfile);
@@ -473,6 +513,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
         promises.push(set(BODY_METRICS_SETTINGS_KEY, importedMetricSettings));
       }
       await Promise.all(promises);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("還原寫入 IndexedDB 失敗", error);
     }

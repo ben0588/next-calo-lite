@@ -307,4 +307,13 @@ graph TD
 - [x] **三步驟標準指引與健康標準**：條列「定位基準點」、「水平服貼」、「自然吐氣結束瞬間讀取」三大準則，並附上衛福部成人健康腰圍標準（男 < 90cm / 女 < 80cm）。
 - [x] **雙入口引導整合**：於主畫面速記列 `MetricQuickInput` 腰圍輸入框與設定面板 `SettingsModal` 腰圍開關標題旁整合 `Info` 微型按鈕，零版面抖動 (Zero CLS)。
 
+---
+
+### 20. 跨裝置同步強健性修復：軟刪除墓碑、時序倒置防護與防抖推播 — ✅ 已完成交付
+- [x] **飲食條目軟刪除墓碑機制 (Tombstone)**：`deleteEntry` 改採標記 `deletedAt` 軟刪除，`useCalo()` 自動透過 `useMemo` 過濾未刪除項目，保留 30 天墓碑傳遞給跨端設備，徹底杜絕已刪除資料死灰復燃。
+- [x] **有效仲裁時間戳納入 `deletedAt`**：修復 `getEntryTimestamp`，以 `Math.max(deletedAt, updatedAt, createdAt)` 進行 LWW 裁決，保證刪除動作在多端同步中穩健勝出。
+- [x] **偏好設定時間戳持久化 (`CONFIG_UPDATED_AT_KEY`)**：修正 `getLocalSnapshot()` 使用動態 `Date.now()` 造成的時序倒置問題，確保次級設備連線時依據真實修改時間戳決定新舊，避免手機舊設定反向覆蓋雲端。
+- [x] **本地資料異動 1.5 秒防抖自動同步**：在所有資料寫入操作觸發 `calo_local_mutated` 事件，同步模組防抖 1.5 秒自動推送到雲端 Redis，並在視窗關閉/切換分頁 (`visibilitychange: hidden`) 時立即 Flush 送出。
+
+
 
