@@ -314,6 +314,8 @@ graph TD
 - [x] **有效仲裁時間戳納入 `deletedAt`**：修復 `getEntryTimestamp`，以 `Math.max(deletedAt, updatedAt, createdAt)` 進行 LWW 裁決，保證刪除動作在多端同步中穩健勝出。
 - [x] **偏好設定時間戳持久化 (`CONFIG_UPDATED_AT_KEY`)**：修正 `getLocalSnapshot()` 使用動態 `Date.now()` 造成的時序倒置問題，確保次級設備連線時依據真實修改時間戳決定新舊，避免手機舊設定反向覆蓋雲端。
 - [x] **本地資料異動 1.5 秒防抖自動同步**：在所有資料寫入操作觸發 `calo_local_mutated` 事件，同步模組防抖 1.5 秒自動推送到雲端 Redis，並在視窗關閉/切換分頁 (`visibilitychange: hidden`) 時立即 Flush 送出。
+- [x] **全方位喚醒與 30 秒前景心跳輪詢 (Heartbeat Polling)**：補齊 `window.focus` 與 `pageshow` 事件，手機解鎖拿開即刻對齊雲端；分頁前景開啟時每 30 秒自動靜默心跳檢查，達成免手動按鍵、雙端即時互聯的無感同步體驗。
+
 
 
 
