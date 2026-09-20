@@ -338,10 +338,9 @@ export function useCrossDeviceSync() {
     }
   }, [authStatus, session?.user?.id, syncNow]);
 
-  // 本機資料異動 1.5 秒防抖自動同步、全方位喚醒監聽與 30 秒前景心跳輪詢
+  // 本機資料異動 1.5 秒防抖自動同步與全方位事件喚醒（純事件驅動，零背景空轉）
   useEffect(() => {
     let debounceTimer: NodeJS.Timeout | null = null;
-    let heartbeatInterval: NodeJS.Timeout | null = null;
 
     function triggerAutoSync() {
       if (!session?.user?.id) return;
@@ -386,13 +385,6 @@ export function useCrossDeviceSync() {
       triggerAutoSync();
     }
 
-    // 啟動 30 秒前景心跳輪詢：僅在頁面處於可視狀態且未暫停同步時運作
-    heartbeatInterval = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "visible") {
-        triggerAutoSync();
-      }
-    }, 30000);
-
     window.addEventListener(LOCAL_MUTATION_EVENT, handleMutation);
     window.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("focus", handleFocus);
@@ -401,7 +393,6 @@ export function useCrossDeviceSync() {
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
-      if (heartbeatInterval) clearInterval(heartbeatInterval);
       window.removeEventListener(LOCAL_MUTATION_EVENT, handleMutation);
       window.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleFocus);
