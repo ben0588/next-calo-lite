@@ -73,7 +73,6 @@ export function UserAccountMenu() {
     lastSyncedAt,
     errorMessage,
     isSyncPaused,
-    syncNow,
     pauseSync,
     resumeSync,
     clearCloudBackup,
@@ -376,7 +375,7 @@ export function UserAccountMenu() {
               )}
             </div>
 
-            {/* 操作按鈕群組：暫停/恢復 + 即時同步 */}
+            {/* 操作按鈕群組：暫停/恢復 */}
             <div className="flex items-center gap-1 shrink-0">
               {isSyncPaused ? (
                 <button
@@ -389,27 +388,14 @@ export function UserAccountMenu() {
                   <span>恢復</span>
                 </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => pauseSync()}
-                    className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition active:scale-95"
-                    title="暫停雲端同步（維持登入）"
-                  >
-                    <Pause className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={syncState === "syncing"}
-                    onClick={() => syncNow(true)}
-                    className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition disabled:opacity-40 active:scale-95"
-                    title="立即與雲端同步"
-                  >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 ${syncState === "syncing" ? "animate-spin" : ""}`}
-                    />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => pauseSync()}
+                  className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition active:scale-95"
+                  title="暫停雲端同步（維持登入）"
+                >
+                  <Pause className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
           </div>
