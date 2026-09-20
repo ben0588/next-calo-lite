@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Scale, Ruler, Check, Pencil, Plus } from "lucide-react";
+import { Scale, Ruler, Check, Pencil, Plus, Info } from "lucide-react";
 import { useCalo } from "@/components/providers/calo-provider";
+import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import {
   isValidWeight,
   isValidWaist,
@@ -25,6 +26,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
   const [waistInput, setWaistInput] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
 
   const weightInputRef = useRef<HTMLInputElement | null>(null);
   const waistInputRef = useRef<HTMLInputElement | null>(null);
@@ -248,8 +250,17 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                       handleSave();
                     }
                   }}
-                  className="w-full pl-8 pr-2 py-1.5 bg-background border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition"
+                  className="w-full pl-8 pr-7 py-1.5 bg-background border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition"
                 />
+                <button
+                  type="button"
+                  onClick={() => setIsWaistGuideOpen(true)}
+                  title="如何測量腰圍？"
+                  aria-label="如何測量腰圍？"
+                  className="absolute right-1.5 p-1 text-muted-foreground hover:text-foreground active:scale-90 transition rounded-md"
+                >
+                  <Info className="w-3.5 h-3.5 stroke-[1.8]" />
+                </button>
               </div>
             )}
           </div>
@@ -277,6 +288,12 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
           </div>
         </div>
       )}
+
+      {/* 腰圍測量指引彈窗 */}
+      <WaistGuideModal
+        isOpen={isWaistGuideOpen}
+        onClose={() => setIsWaistGuideOpen(false)}
+      />
     </div>
   );
 }

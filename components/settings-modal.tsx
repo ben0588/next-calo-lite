@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Settings, Database, ShieldCheck, Scale } from "lucide-react";
+import { Settings, Database, ShieldCheck, Scale, Info } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
+import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import { TdeeCalculator } from "@/components/tdee-calculator";
 import { Accordion } from "@/components/ui/accordion";
 import { UserProfile } from "@/lib/tdee";
@@ -32,6 +33,7 @@ export function SettingsModal(props: SettingsModalProps) {
 
   // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
   const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "backup" | null>(null);
+  const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
 
   if (!isOpen) {
     return null;
@@ -283,7 +285,18 @@ export function SettingsModal(props: SettingsModalProps) {
                 {/* 腰圍追蹤開關 */}
                 <div className="flex items-center justify-between py-1 border-b border-border/60">
                   <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-foreground">腰圍追蹤 (Waist)</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-foreground">腰圍追蹤 (Waist)</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsWaistGuideOpen(true)}
+                        className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground transition underline-offset-2 hover:underline"
+                        title="查看標準測量方式"
+                      >
+                        <Info className="w-3 h-3 stroke-[1.8]" />
+                        <span>如何測量？</span>
+                      </button>
+                    </div>
                     <span className="text-[11px] text-muted-foreground">記錄每日腰圍 (cm) 監測體態</span>
                   </div>
                   <button
@@ -406,6 +419,12 @@ export function SettingsModal(props: SettingsModalProps) {
           </button>
         </div>
       </div>
+
+      {/* 腰圍測量指引彈窗 */}
+      <WaistGuideModal
+        isOpen={isWaistGuideOpen}
+        onClose={() => setIsWaistGuideOpen(false)}
+      />
     </div>
   );
 }
