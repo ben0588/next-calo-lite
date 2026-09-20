@@ -50,8 +50,8 @@ export interface CloudSyncRecord {
 /** Redis 快照 Key 前綴 (版本 v2 隔離命名空間) */
 const SNAPSHOT_KEY_PREFIX = "sync:snapshot:v2:";
 
-/** 快照在 Redis 上的保存期限：180 天 (單位：秒) */
-const SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 180;
+/** 快照在 Redis 上的保存期限：365 天 / 1 年 (單位：秒，只要期間內有記錄即自動滾動重設) */
+const SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 365;
 
 /**
  * 檢查指定使用者的同步請求頻率 (Rate Limiting)
@@ -97,7 +97,7 @@ export async function getUserCloudSnapshot(
 }
 
 /**
- * 將使用者壓縮後之快照寫入 Redis，並自動重設 180 天過期倒數 (TTL)
+ * 將使用者壓縮後之快照寫入 Redis，並自動重設 365 天 (1 年) 滾動過期倒數 (TTL)
  *
  * @param userId 使用者唯一識別 ID
  * @param compressedPayload 由 lz-string 壓縮後之 UTF-16 資料字串

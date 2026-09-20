@@ -15,6 +15,9 @@
 | **[`docs/MOBILE_BROWSER_QUIRKS.md`](MOBILE_BROWSER_QUIRKS.md)** | **行動端踩坑與排版防禦經驗庫**<br>記錄 iOS Safari / Chrome 虛擬鍵盤彈出收合破版、滾動位移、Safe Area 與持久儲存修復方案。 | 處理行動端鍵盤排版異常、排查 Safari 偶發破版時。 |
 | **[`docs/plans/`](plans/)** | **功能與架構規劃專區 (Architecture Plans)**<br>按生命週期劃分為三個子目錄：<br>• `completed/`：已完成交付（多維度趨勢規劃書、身體數據追蹤規劃書）<br>• `future/`：待開發規劃（第三方雲端同步）<br>• `history/`：歷史備選方案封存（Passkey 配對、初版同步評估） | 評估新功能架構、檢閱技術實作方案或回溯歷史備選方案時。 |
 | **[`docs/execution-records/`](execution-records/)** | **歷史執行軌跡存檔與架構決策 (ADR)**<br>存放各階段執行脈絡與重大架構決策記錄（`decisions/`，如儲存策略、拒絕飲水功能決策）。 | 回溯過往重大決策推導脈絡、查閱技術定案理由時。 |
+| **[`docs/spec/`](spec/)** | **功能規格與流程圖庫 (Specifications)**<br>記載全站各模組之詳細規格、時序圖、狀態機與 API 邊界合約（含第三方登入與同步）。 | 查閱特定功能詳細行為、交互邏輯與驗收基準時。 |
+| **[`docs/notes/`](notes/)** | **技術整合與個人開發筆記 (Developer Guides & Notes)**<br>記載關鍵套件（NextAuth v5、Upstash Redis、限流演算法等）之底層原理、生命週期、踩坑避雷與個人學習心得。 | 學習技術細節、回溯套件整合觀念或作為個人筆記查閱時。 |
+
 
 ---
 

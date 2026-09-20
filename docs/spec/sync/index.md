@@ -2,6 +2,12 @@
 
 本文件定義 CaloLite 的跨裝置資料同步機制，包含 OAuth 第三方身份驗證、Upstash Redis 快照儲存架構、LWW (Last-Write-Wins) 雙向無損合併演算法與資料流時序。
 
+> **相關規格與實作筆記**：
+> - 完整第三方登入 (OAuth) 流程圖、時序圖與函式呼叫鏈：[`oauth.md`](oauth.md)
+> - NextAuth v5 實戰學習筆記：[`../../notes/next-auth-guide.md`](../../notes/next-auth-guide.md)
+> - Upstash Redis 與限流實戰筆記：[`../../notes/upstash-redis-guide.md`](../../notes/upstash-redis-guide.md)
+
+
 ---
 
 ## 1. 核心設計原則
