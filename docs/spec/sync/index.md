@@ -67,7 +67,7 @@ sequenceDiagram
     participant DAL as lib/dal/sync.ts
     participant Redis as Upstash Redis (東京節點)
 
-    User->>Hook: 觸發同步 (登入 / 切換視窗 / 手動)
+    User->>Hook: 觸發同步 (登入 / 異動防抖 / 30s心跳 / 解鎖喚醒)
     Hook->>Hook: 標記狀態：syncing (同步中)
     
     par 平行讀取本機快照與雲端快照
@@ -97,7 +97,7 @@ sequenceDiagram
             API->>DAL: checkSyncRateLimit(userId)
             DAL->>API: 檢查通過 (30 req / 1 min)
             API->>DAL: saveUserCloudSnapshot(userId, payload, meta)
-            DAL->>Redis: redis.set(key, record, ex: 180天)
+            DAL->>Redis: redis.set(key, record, ex: 365天)
             Redis-->>DAL: OK
             DAL-->>API: 回傳 meta
             API-->>Hook: HTTP 200 Success
@@ -107,7 +107,7 @@ sequenceDiagram
         Hook->>Hook: lz-string 壓縮 localSnapshot
         Hook->>API: POST /api/sync (推播首份備份)
         API->>DAL: saveUserCloudSnapshot(...)
-        DAL->>Redis: redis.set(key, record, ex: 180天)
+        DAL->>Redis: redis.set(key, record, ex: 365天)
         Redis-->>DAL: OK
         API-->>Hook: HTTP 200 Success
     end
@@ -124,9 +124,9 @@ sequenceDiagram
 
 | 資料類型 | 衝突識別鍵 (Key) | 仲裁依據 (Resolution) | 墓碑機制 (Tombstone) |
 | :--- | :--- | :--- | :--- |
-| **飲食紀錄 (`entries`)** | `entry.id` (UUID) | 比較 `updatedAt`（缺失則以 `createdAt` 代替），時間戳大者勝出。 | 支援 `deletedAt`。已刪除項目保留 30 天墓碑防跨裝置復活，滿 30 天自動清除。 |
+| **飲食紀錄 (`entries`)** | `entry.id` (UUID) | 比較 `Math.max(deletedAt, updatedAt, createdAt)`，時間戳大者勝出。 | 支援 `deletedAt`。已刪除項目保留 30 天墓碑防跨裝置復活，滿 30 天自動清除。 |
 | **身體指標 (`metrics`)** | `id` (格式 `metric_YYYY-MM-DD`) | 每日最多一筆，比較 `updatedAt` 取較新記錄。 | 支援 `deletedAt` 軟刪除同步。 |
-| **個人參數與設定** | `targetCalories`, `userProfile`, `metricSettings` | 比較整包快照的 `exportedAt` 時間戳，新者覆蓋舊者。 | 無。 |
+| **個人參數與設定** | `targetCalories`, `userProfile`, `metricSettings` | 比較整包快照的 `exportedAt` 時間戳（來源為 `CONFIG_UPDATED_AT_KEY` 持久化修改時間戳，杜絕動態倒置）。 | 無。 |
 
 ---
 
@@ -135,7 +135,8 @@ sequenceDiagram
 * **頻率限制 (Rate Limiting)**：每個用戶每分鐘上限 30 次同步請求，滑動窗口防刷機制。
 * **資料體積防護**：單次壓縮封包超過 5MB 自動拒絕 (HTTP 413)。
 * **傳輸壓縮**：採用 LZ-String UTF-16 格式，節省 70%~90% 傳輸頻寬與 Redis 儲存空間。
-* **有效期 (TTL)**：雲端快照設定 180 天過期淘汰機制（使用者每次同步會自動刷新 180 天）。
+* **有效期 (TTL)**：雲端快照設定 365 天 (1 年) 滾動過期淘汰機制（使用者每次同步會自動刷新 365 天）。
+
 
 ---
 
@@ -151,10 +152,64 @@ sequenceDiagram
 
 ## 7. 手動暫停與恢復同步機制 (Pause & Resume Sync)
 
-* **自主傳輸控制權**：
+### 7.1 自主傳輸控制權
+* **暫停同步 (Pause)**：
   - 允許使用者在不登出、不刪除雲端資料的前提下，手動暫停雲端同步（透過選單狀態列中的 `Pause` 按鈕）。
-  - 暫停時狀態燈號呈現琥珀色（黃燈），背景自動事件（分頁切換、網路重連）停止推播與拉取，退回「純本機模式」。
-  - 點擊 `Play`（恢復同步）或手動點擊 `RefreshCw`（立即同步）時，即刻解除暫停保護並執行雙向合併。
+  - **暫停保護態**：寫入 `SYNC_PAUSED_KEY = true`，狀態燈號呈現琥珀色（黃燈），背景自動事件（30s 心跳輪詢、分頁切換、網路重連、視窗喚醒）全面停止推播與拉取，退回「純本機模式」，所有增刪改僅保留於本機 IndexedDB。
+* **恢復同步 (Resume)**：
+  - 點擊 `Play`（恢復同步）時，即刻銷毀暫停標記，喚醒背景事件，並立即執行一次強制雙向無損合併 (`syncNow(true)`)。
+  - 暫停期間在本地做的所有更動（帶有最新 `updatedAt` / `deletedAt`）會被判定為較新並一次性推送至雲端 Redis，同時安全吸納其他設備的新資料，不覆蓋、不丟失。
+
+### 7.2 暫停與恢復生命週期流程圖 (Lifecycle Flowchart)
+
+```mermaid
+flowchart TD
+    subgraph ActiveGroup ["全自動同步態 (Active)"]
+        ActiveRun["全自動背景同步運行中"]
+        HeartbeatRun["30 秒定時前景輪詢"]
+        EventRun["Focus / PageShow / 異動防抖推播"]
+        ActiveRun --- HeartbeatRun
+        ActiveRun --- EventRun
+    end
+
+    ActiveGroup -->|"使用者點擊『暫停同步』"| TriggerPause["呼叫 pauseSync()"]
+    
+    subgraph PausedGroup ["暫停保護態 (Paused)"]
+        SetPause["寫入 SYNC_PAUSED_KEY = true"]
+        SilenceTimers["心跳輪詢與喚醒事件全面靜默"]
+        LocalOnly["新增/修改/刪除僅存本機 IndexedDB<br/>(不向雲端發送請求)"]
+        YellowLight["狀態燈號：琥珀黃燈 (暫停中)"]
+        SetPause --> SilenceTimers --> LocalOnly --> YellowLight
+    end
+    TriggerPause --> PausedGroup
+
+    PausedGroup -->|"使用者點擊『恢復同步』"| TriggerResume["呼叫 resumeSync()"]
+
+    subgraph ResumeGroup ["恢復與雙向無損合併流程"]
+        RemovePause["移除 SYNC_PAUSED_KEY"]
+        WakeTimers["重啟 30s 心跳與多重事件喚醒"]
+        ForceSync["強制執行 syncNow(true)"]
+        FetchBoth["拉取雲端最新快照 + 讀取本機快照"]
+        LwwMerge["執行 mergeSnapshots() 雙向仲裁"]
+        
+        RemovePause --> WakeTimers --> ForceSync --> FetchBoth --> LwwMerge
+    end
+    TriggerResume --> ResumeGroup
+
+    subgraph MergeDecision ["仲裁決策與更新"]
+        LwwMerge --> CheckDiff{"仲裁比對結果"}
+        CheckDiff -->|"暫停期間本機有更動"| PushCloud["本機較新資料打包上傳至 Redis"]
+        CheckDiff -->|"其他設備有新紀錄"| UpdateLocal["雲端較新資料回寫至 IndexedDB"]
+        CheckDiff -->|"雙端皆有更動"| MergeAll["雙向互相補齊無損寫入"]
+        
+        PushCloud --> SyncDone["更新最後同步時間<br/>狀態燈號切換為綠燈 (已同步)"]
+        UpdateLocal --> SyncDone
+        MergeAll --> SyncDone
+    end
+
+    SyncDone --> ActiveGroup
+```
+
 
 ---
 
