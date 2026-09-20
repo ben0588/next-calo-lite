@@ -338,9 +338,18 @@ export function useCrossDeviceSync() {
     }
   }, [authStatus, session?.user?.id, syncNow]);
 
-  // 本機資料異動 1.5 秒防抖自動同步，與視窗離開時立即 Flush
+  // 本機資料異動 1.5 秒防抖自動同步、全方位喚醒監聽與 30 秒前景心跳輪詢
   useEffect(() => {
     let debounceTimer: NodeJS.Timeout | null = null;
+    let heartbeatInterval: NodeJS.Timeout | null = null;
+
+    function triggerAutoSync() {
+      if (!session?.user?.id) return;
+      if (typeof window !== "undefined" && localStorage.getItem(SYNC_PAUSED_KEY) === "true") {
+        return;
+      }
+      syncNow();
+    }
 
     function handleMutation() {
       if (!session?.user?.id) return;
@@ -355,8 +364,8 @@ export function useCrossDeviceSync() {
     }
 
     function handleVisibility() {
-      if (document.visibilityState === "visible" && session?.user?.id) {
-        syncNow();
+      if (document.visibilityState === "visible") {
+        triggerAutoSync();
       } else if (document.visibilityState === "hidden" && debounceTimer) {
         // 離場立即 Flush：若有防抖等待中的異動，立刻送出
         clearTimeout(debounceTimer);
@@ -365,20 +374,38 @@ export function useCrossDeviceSync() {
       }
     }
 
-    function handleOnline() {
-      if (session?.user?.id) {
-        syncNow();
-      }
+    function handleFocus() {
+      triggerAutoSync();
     }
+
+    function handlePageShow() {
+      triggerAutoSync();
+    }
+
+    function handleOnline() {
+      triggerAutoSync();
+    }
+
+    // 啟動 30 秒前景心跳輪詢：僅在頁面處於可視狀態且未暫停同步時運作
+    heartbeatInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        triggerAutoSync();
+      }
+    }, 30000);
 
     window.addEventListener(LOCAL_MUTATION_EVENT, handleMutation);
     window.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
     window.addEventListener("online", handleOnline);
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
       window.removeEventListener(LOCAL_MUTATION_EVENT, handleMutation);
       window.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("online", handleOnline);
     };
   }, [session?.user?.id, syncNow]);

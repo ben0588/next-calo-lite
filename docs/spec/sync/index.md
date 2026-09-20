@@ -186,3 +186,6 @@ sequenceDiagram
 * **1.5 秒防抖背景自動上傳與離場 Flush**：
   - 本機任何資料異動（新增、刪除、指標更新）即刻廣播 `calo_local_mutated`。
   - 同步模組防抖 1.5 秒自動推播至雲端 Redis；當使用者切換分頁或關閉頁面 (`visibilitychange: hidden`) 時，立即 Flush 送出，確保操作 100% 抵達雲端。
+* **全方位生命週期喚醒與 30 秒前景心跳輪詢 (Heartbeat & Multi-Event Wake-Up)**：
+  - **解鎖與聚焦即時拉取**：監聽 `window.focus`（視窗獲焦／點擊螢幕）與 `pageshow`（行動端解鎖喚醒），一拿開手機即刻完成雙向數據對齊。
+  - **前景 30 秒靜默輪詢**：頁面處於可視狀態 (`document.visibilityState === "visible"`) 且未暫停同步時，每 30 秒自動觸發一次背景心跳同步。電腦新增資料後，手機即使靜置桌上無需任何手動操作，30 秒內自動無感刷新同步。
