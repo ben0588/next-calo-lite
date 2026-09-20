@@ -11,19 +11,17 @@ export default function robots(): MetadataRoute.Robots {
   // ==========================================
   // 【當前模式】：完全禁止搜尋引擎爬蟲索引（內部/私有工具模式）
   // ==========================================
-  return {
-    rules: {
-      userAgent: "*",
-      disallow: "/", // 禁止爬取所有頁面路徑
-    },
-    sitemap: `${siteUrl}/sitemap.xml`,
-  };
+  // return {
+  //   rules: {
+  //     userAgent: "*",
+  //     disallow: "/", // 禁止爬取所有頁面路徑
+  //   },
+  //   sitemap: `${siteUrl}/sitemap.xml`,
+  // };
 
   // ==========================================
-  // 【未來範例】：正式上線公開模式（開放搜尋引擎索引）
-  // 未來若需公開索引，將上方 return 註解，改為下方回傳即可：
+  // 【【正式上線公開模式】：開放搜尋引擎索引
   // ==========================================
-  /*
   return {
     rules: [
       {
@@ -38,5 +36,4 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${siteUrl}/sitemap.xml`,
     host: siteUrl,
   };
-  */
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShieldCheck, ExternalLink, Cloud, Mail } from "lucide-react";
+import { ShieldCheck, ExternalLink, Cloud, Mail, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { createAlternates } from "@/lib/alternatesMetadata";
+import { createAlternates, getSiteUrl } from "@/lib/alternatesMetadata";
 
 export const metadata: Metadata = {
   title: "隱私權政策",
@@ -12,8 +12,36 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
+  const siteUrl = getSiteUrl().replace(/\/$/, "");
+
+  // Schema.org BreadcrumbList 麵包屑導航結構化資料
+  // 提供搜尋引擎解析「首頁 > 隱私權政策」路徑階層
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "首頁",
+        item: siteUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "隱私權政策",
+        item: `${siteUrl}/privacy`,
+      },
+    ],
+  };
+
   return (
     <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
+      {/* 注入結構化資料 JSON-LD */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       {/* 通用頂部返回導覽列 */}
       <PageHeader
         backHref="/"
@@ -36,27 +64,94 @@ export default function PrivacyPage() {
         <p className="text-xs text-muted-foreground leading-relaxed">
           CaloLite 是一套秉持極簡與隱私自主的個人飲食速記工具。我們深信生活數據應完全由您個人掌控。本文件說明本服務涉及的所有資料收集與處理方式。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-09-19</p>
+        <p className="text-3xs text-muted-foreground">最後更新日期：2026-09-20</p>
       </section>
 
       {/* 核心條款卡片列表 */}
       <div className="flex-1 flex flex-col gap-2.5 min-h-0">
-        {/* 條款 1：本機優先 */}
+        {/* 條款 1：本機優先與儲存技術 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">1</span>
-            <h3 className="text-xs font-semibold text-card-foreground">本機優先儲存 (Local-First) — 預設行為</h3>
+            <h3 className="text-xs font-semibold text-card-foreground">本機優先儲存與功能性技術 (Local-First & Storage) — 預設行為</h3>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed pl-7">
-            您記錄的所有食物名稱、卡路里數值、蛋白質克數、體重與腰圍數值，均直接儲存於您目前使用的瀏覽器本地端 (IndexedDB)。<strong className="text-foreground">預設情況下，本站沒有遠端伺服器資料庫，所有運算皆在您的本機裝置內完成。</strong>
-          </p>
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
+            <p>
+              您記錄的所有食物名稱、卡路里數值、蛋白質克數、體重與腰圍數值，均直接儲存於您目前使用的瀏覽器本地端 (IndexedDB)。<strong className="text-foreground">預設情況下，本站沒有遠端伺服器資料庫，所有運算皆在您的本機裝置內完成。</strong>
+            </p>
+            <p>
+              除 IndexedDB 外，本服務僅使用少量純功能性本機技術（localStorage）保存深淺色主題偏好與介面狀態，以及必要的安全性工作階段 Cookie（維持您的登入 JWT）。<strong className="text-foreground">本站 100% 絕不使用任何用於跨站行為追蹤或商業廣告投放的第三方 Cookie。</strong>
+            </p>
+          </div>
         </div>
 
-        {/* 條款 2：匿名統計 */}
+        {/* 條款 2：雲端跨裝置同步（選用） */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">2</span>
+              <h3 className="text-xs font-semibold text-card-foreground">雲端跨裝置同步（選用功能）</h3>
+            </div>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border flex items-center gap-1">
+              <Cloud className="w-2.5 h-2.5" />
+              Opt-in
+            </span>
+          </div>
+          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
+            <p><strong className="text-foreground">何謂選用同步？誰需要使用？</strong><br />若您僅在單一裝置使用 CaloLite，完全不需要此功能，無需登入。此功能專為有「跨裝置（如手機與電腦）無縫同步」需求的使用者設計。</p>
+
+            <div className="space-y-1">
+              <p className="font-medium text-foreground/80">使用 Google 登入時，本服務僅取得：</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>顯示名稱（用於個人介面識別）</li>
+                <li>電子郵件地址（僅用於 Google 帳號所有權比對與身分識別，絕不主動發送未經許可之宣傳郵件）</li>
+                <li>Google 帳號唯一識別碼 (sub)（用於跨裝置比對您的同步紀錄）</li>
+                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、Gmail 郵件內容、Google Drive、日曆或任何其他 Google 私人資料</li>
+              </ul>
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-medium text-foreground/80">使用 LINE 登入時，本服務僅取得：</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>顯示名稱（用於個人介面識別）</li>
+                <li>LINE 帳號識別碼 (userId)（用於跨裝置比對您的同步紀錄）</li>
+                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、LINE 聊天室訊息、通話紀錄、好友清單或通訊內容</li>
+              </ul>
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-medium text-foreground/80">雲端儲存與加密方式：</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>您的飲食紀錄與身體指標數據以 <strong className="text-foreground">lz-string 演算法壓縮</strong>後傳輸</li>
+                <li>快照儲存於 <strong className="text-foreground">安全加密雲端資料庫（位於日本東京節點）</strong>，資料不離開東亞區域</li>
+                <li>傳輸全程採用 <strong className="text-foreground">TLS 加密</strong>，資料庫基礎設施符合 <strong className="text-foreground">SOC 2 Type II</strong> 國際資安合規標準</li>
+                <li>您的原始帳號密碼或敏感金融資訊，<strong className="text-foreground">從不進入本系統</strong></li>
+              </ul>
+            </div>
+
+            {/* Google API Services User Data Policy 合規聲明 (Google OAuth 審核必填) */}
+            <div className="pt-2 border-t border-border/60 text-3xs text-muted-foreground leading-relaxed space-y-1">
+              <p>
+                <strong>Google API 政策遵循聲明</strong>：CaloLite 對自 Google API 接收之資訊的使用與向任何其他應用程式的移轉，均恪遵《
+                <a
+                  href="https://developers.google.com/terms/api-services-user-data-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-foreground underline underline-offset-2 hover:text-primary transition-colors"
+                >
+                  Google API Services User Data Policy
+                </a>
+                》，包括其「有限使用 (Limited Use)」要求。本服務絕不將您的個人資訊用於訓練人工智慧模型或轉售予任何第三方廣告商。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* 條款 3：匿名統計 */}
+        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">3</span>
               <h3 className="text-xs font-semibold text-card-foreground">匿名造訪人次統計 (Privacy-Friendly Analytics)</h3>
             </div>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">Vercel Analytics</span>
@@ -79,83 +174,33 @@ export default function PrivacyPage() {
           </div>
         </div>
 
-        {/* 條款 3：完整掌控權 */}
+        {/* 條款 4：搜尋引擎診斷與健康監控 (Google Search Console) */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">3</span>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">4</span>
+            <h3 className="text-xs font-semibold text-card-foreground">搜尋引擎診斷與健康監控 (Google Search Console)</h3>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed pl-7">
+            本站使用 Google Search Console 等標準工具監控公開網站的檢索健康度、網路安全性與搜尋收錄狀態。此服務僅針對本站公開靜態網頁進行技術診斷，絕不存取、讀取或傳輸您儲存於瀏覽器本地端的任何個人飲食記錄。
+          </p>
+        </div>
+
+        {/* 條款 5：完整掌控權 */}
+        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">5</span>
             <h3 className="text-xs font-semibold text-card-foreground">完整的資料掌控權 (Data Ownership)</h3>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
             <p>您的數據永遠屬於您。您可以隨時在主頁點擊設定按鈕執行「匯出備份」保存標準 JSON 歷史檔案，或透過清除瀏覽器快取完全銷毀本地紀錄。</p>
-            <p>若您已啟用雲端同步，可在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」徹底清除伺服器端備份，本機資料仍完整保留。</p>
+            <p>若您已啟用雲端同步，可在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」。系統將即刻發送指令自生產資料庫中實體抹除 (Immediate Hard Delete)，不留存任何個人雲端備份，本機資料仍完整保留。</p>
           </div>
         </div>
 
-        {/* 條款 4：雲端跨裝置同步（選用） */}
-        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">4</span>
-              <h3 className="text-xs font-semibold text-card-foreground">雲端跨裝置同步（選用功能）</h3>
-            </div>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border flex items-center gap-1">
-              <Cloud className="w-2.5 h-2.5" />
-              Opt-in
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
-            <p><strong className="text-foreground">何謂選用同步？誰需要使用？</strong><br />若您僅在單一裝置使用 CaloLite，完全不需要此功能，無需登入。此功能專為有「跨裝置（如手機與電腦）無縫同步」需求的使用者設計。</p>
-
-            <div className="space-y-1">
-              <p className="font-medium text-foreground/80">使用 Google 登入時，本服務僅取得：</p>
-              <ul className="list-disc pl-4 space-y-0.5">
-                <li>顯示名稱（用於個人介面識別）</li>
-                <li>Google 帳號唯一識別碼 (sub)（用於跨裝置比對您的同步紀錄）</li>
-                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、Gmail 郵件、Google Drive、日曆或任何其他 Google 資料</li>
-              </ul>
-            </div>
-
-            <div className="space-y-1">
-              <p className="font-medium text-foreground/80">使用 LINE 登入時，本服務僅取得：</p>
-              <ul className="list-disc pl-4 space-y-0.5">
-                <li>顯示名稱（用於個人介面識別）</li>
-                <li>LINE 帳號識別碼 (userId)（用於跨裝置比對您的同步紀錄）</li>
-                <li className="text-foreground/60"><strong>不索取</strong>：個人照片頭像、LINE 聊天室訊息、通話紀錄、好友清單或通訊內容</li>
-              </ul>
-            </div>
-
-              <div className="space-y-1">
-                <p className="font-medium text-foreground/80">雲端儲存與加密方式：</p>
-                <ul className="list-disc pl-4 space-y-0.5">
-                  <li>您的飲食紀錄與身體指標數據以 <strong className="text-foreground">lz-string 演算法壓縮</strong>後傳輸</li>
-                  <li>快照儲存於 <strong className="text-foreground">安全加密雲端資料庫（位於日本東京節點）</strong>，資料不離開東亞區域</li>
-                  <li>傳輸全程採用 <strong className="text-foreground">TLS 加密</strong>，資料庫基礎設施符合 <strong className="text-foreground">SOC 2 Type II</strong> 國際資安合規標準</li>
-                  <li>您的原始帳號密碼或敏感金融資訊，<strong className="text-foreground">從不進入本系統</strong></li>
-                </ul>
-              </div>
-
-              {/* Google API Services User Data Policy 合規聲明 (Google OAuth 審核必填) */}
-              <div className="pt-2 border-t border-border/60 text-3xs text-muted-foreground leading-relaxed space-y-1">
-                <p>
-                  <strong>Google API 政策遵循聲明</strong>：CaloLite 對自 Google API 接收之資訊的使用與向任何其他應用程式的移轉，均恪遵《
-                  <a
-                    href="https://developers.google.com/terms/api-services-user-data-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-foreground underline underline-offset-2 hover:text-primary transition-colors"
-                  >
-                    Google API Services User Data Policy
-                  </a>
-                  》，包括其「有限使用 (Limited Use)」要求。本服務絕不將您的個人資訊用於訓練人工智慧模型或轉售予任何第三方廣告商。
-                </p>
-              </div>
-            </div>
-          </div>
-
-        {/* 條款 5：第三方服務隱私政策 */}
+        {/* 條款 6：第三方服務隱私政策 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">5</span>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
             <h3 className="text-xs font-semibold text-card-foreground">第三方服務官方隱私政策</h3>
           </div>
           <div className="pl-7 space-y-2">
@@ -208,13 +253,17 @@ export default function PrivacyPage() {
           </div>
         </div>
 
-        {/* 條款 6：隱私問題與聯絡方式 */}
+        {/* 條款 7：隱私問題、未成年人保護與聯絡管道 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
-            <h3 className="text-xs font-semibold text-card-foreground">隱私權問題與聯絡管道</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
+            <h3 className="text-xs font-semibold text-card-foreground">隱私問題、法規遵循與聯絡管道</h3>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2.5">
+            <div className="space-y-1 bg-muted/40 p-2.5 rounded-lg border border-border/70 text-3xs">
+              <p><strong className="text-foreground">未成年人隱私保護 (Children&apos;s Privacy)</strong>：本服務面向一般大眾，不主動向未滿 13 歲（或當地法定成年年齡）之兒童收集個人資料。若監護人發現兒童誤傳資訊，請透過下方信箱聯繫，我們將即刻協助自伺服器完全移除。</p>
+              <p><strong className="text-foreground">政策修訂公告 (Policy Updates)</strong>：本政策得視服務演進修訂。更新後將即時修改頁面上方之「最後更新日期」並即時生效。若您在修訂後繼續使用本服務，即代表您知悉並同意受修訂後條款約束；若不同意，可隨時停止使用並自本機清除瀏覽紀錄與快取。</p>
+            </div>
             <p>
               若您對本隱私權政策、個人資料處理方式有任何疑問，或希望進一步行使個人資料查詢、閱覽、補充、更正、停止處理利用或請求抹除之權利，歡迎隨時透過專屬電子郵件與我們聯繫：
             </p>
@@ -231,27 +280,14 @@ export default function PrivacyPage() {
               <span className="text-muted-foreground">服務協議規範：</span>
               <Link
                 href="/terms"
-                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors inline-flex items-center gap-1"
+                className="font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors inline-flex items-center gap-1 group"
               >
                 <span>查閱使用者服務條款 (Terms of Service)</span>
-                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-muted-foreground group-hover:text-primary" />
               </Link>
             </div>
           </div>
         </div>
-
-        {/* 搜尋引擎診斷與健康監控 (Google Search Console，上線時解除註解) */}
-        {/*
-        <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
-            <h3 className="text-xs font-semibold text-card-foreground">搜尋引擎診斷與健康監控 (Google Search Console)</h3>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed pl-7">
-            本站使用 Google Search Console 等標準工具監控公開網站的檢索健康度、網路安全性與搜尋收錄狀態。此服務僅針對本站公開靜態網頁進行技術診斷，絕不存取、讀取或傳輸您儲存於瀏覽器本地端的任何個人飲食記錄。
-          </p>
-        </div>
-        */}
       </div>
     </div>
   );
