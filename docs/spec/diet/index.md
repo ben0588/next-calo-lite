@@ -1,4 +1,4 @@
-﻿# 飲食速記功能模組規格 (Diet Module Specification)
+# 飲食速記功能模組規格 (Diet Module Specification)
 
 本文件定義 CaloLite 的核心模組——「飲食速記 (Diet Entry)」，涵蓋食物速記、熱量累計、蛋白質追蹤、常用標籤與歷史日期導航。
 
@@ -84,5 +84,5 @@ export interface CaloEntry {
 
 1. **食物名稱**：去除首尾空白，不允許全空白字串。
 2. **熱量 (Calories)**：必須為合法正整數，有效範圍 `1 <= calories <= 10000`。
-3. **蛋白質 (Protein)**：選填，若輸入則限制在 `0 <= protein <= 500` 克，四捨五入至整數。
+3. **蛋白質 (Protein)**：選填，若輸入則限制在 `0 <= protein <= 500` 克，精確至小數點後 1 位 (0.1g)，整數時不帶零顯示。
 4. **Enter 跳格機制**：在食物名稱框按下 Enter 鍵時，自動阻擋表單送出並將游標聚焦移至熱量輸入框，保持盲打快速輸入體驗。

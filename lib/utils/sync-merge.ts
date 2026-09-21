@@ -143,6 +143,11 @@ export function mergeSnapshots(
     mergedEntries.push(item);
   }
 
+  // 跨裝置同步排序保證：依用餐記錄時間 (createdAt) 降序排序，最新紀錄置於最上方
+  mergedEntries.sort(function compareCreatedAt(a, b) {
+    return (b.createdAt || 0) - (a.createdAt || 0) || b.id.localeCompare(a.id);
+  });
+
   // 2. 合併身體指標 (metrics: 每日唯一體重與腰圍)
   const metricMap = new Map<string, BodyMetricEntry>();
 

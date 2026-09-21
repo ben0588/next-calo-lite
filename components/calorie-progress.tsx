@@ -105,7 +105,9 @@ export function CalorieProgress(props: CalorieProgressProps) {
             <div className="flex items-baseline gap-1 text-xs text-muted-foreground pb-0.5">
               <span className="text-border">·</span>
               <span>蛋白</span>
-              <span className="font-semibold text-foreground font-mono">{currentProtein}g</span>
+              <span className="font-semibold text-foreground font-mono">
+                {Math.round(currentProtein * 10) / 10}g
+              </span>
               {targetProteinRange && targetProteinRange.min > 0 && (
                 <span className="text-[10px] text-muted-foreground">
                   ({targetProteinRange.min}~{targetProteinRange.max}g)

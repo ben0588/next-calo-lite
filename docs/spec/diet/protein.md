@@ -1,4 +1,4 @@
-﻿# 蛋白質追蹤與建議區間規格書 (Protein Tracking Specification)
+# 蛋白質追蹤與建議區間規格書 (Protein Tracking Specification)
 
 本文件定義 CaloLite 的「蛋白質 (Protein)」選填速記與科學建議攝取區間聯動機制。
 
@@ -74,3 +74,14 @@ flowchart TD
     CompareTarget -->|"未達成"| ShowProgress["進度指示：45 / 75~90g (進行中)"]
     CompareTarget -->|"已達成"| ShowSuccess["顯示綠色達成徽章 (達標)"]
 ```
+
+---
+
+## 4. 數值精度與呈現規範 (Decimal Precision & Formatting)
+
+- **輸入精度**：支援小數點後 1 位輸入（原生表單屬性 `step="0.1"`，範圍 `0 <= protein <= 500`）。
+- **四捨五入防抖**：存入前透過 `Math.round(parsedProtein * 10) / 10` 四捨五入至第 1 位小數，累加計算亦執行精度收斂，杜絕 IEEE 754 浮點數精度漂移（如 `25.300000000000004`）。
+- **呈現規則**：
+  - 當數值為整數時，省略尾隨小數點（如 `12g`、`20g`）。
+  - 當數值含小數時，顯示至第 1 位（如 `12.5g`、`24.8g`）。
+- **快捷標籤聯動**：點擊快捷食物標籤 (Quick Chips) 時，完整回填包含小數點的蛋白質數值至輸入表單。
