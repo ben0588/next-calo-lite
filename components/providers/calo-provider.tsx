@@ -88,7 +88,11 @@ const CaloContext = createContext<CaloContextValue | null>(null);
 export function CaloProvider({ children }: { children: ReactNode }) {
   const [rawEntries, setRawEntries] = useState<CaloEntry[]>([]);
   const entries = useMemo(() => {
-    return rawEntries.filter((entry) => !entry.deletedAt);
+    return rawEntries
+      .filter((entry) => !entry.deletedAt)
+      .sort(function compareCreatedAt(a, b) {
+        return (b.createdAt || 0) - (a.createdAt || 0) || b.id.localeCompare(a.id);
+      });
   }, [rawEntries]);
   const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -205,48 +209,17 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 解決 iOS Safari / Chrome 鍵盤收合 (縮小鍵盤) 時殘留 window 滾動偏移之 WebKit 破版 Bug
+  // 解決 iOS Safari / Chrome 虛擬鍵盤收合時之 WebKit 殘留狀態（維持自然捲動，不強制歸零 scrollTo）
   useEffect(() => {
-    // 硬歸零視窗與根容器滾動位移，避免 smooth 動畫在 WKWebView 中被瀏覽器排版中斷
-    function forceResetScroll() {
-      if (
-        window.scrollY !== 0 ||
-        document.documentElement.scrollTop !== 0 ||
-        document.body.scrollTop !== 0
-      ) {
-        window.scrollTo(0, 0);
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
-      }
-    }
-
-    // 階梯式排程重置：涵蓋 Safari 快速收合 (50ms) 與 Chrome 工具列長動畫 (150ms, 300ms, 500ms)
-    function scheduleReset() {
-      setTimeout(forceResetScroll, 50);
-      setTimeout(forceResetScroll, 150);
-      setTimeout(forceResetScroll, 300);
-      setTimeout(forceResetScroll, 500);
-    }
-
-    function handleFocusOut(e: Event) {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-      ) {
-        scheduleReset();
-      }
-    }
-
     const viewport = window.visualViewport;
     let lastViewportHeight = viewport ? viewport.height : window.innerHeight;
 
     function handleViewportResize() {
       if (!viewport) return;
       const currentHeight = viewport.height;
-      // 關鍵突破：當可視高度顯著增加超過 100px（代表虛擬鍵盤已退下）
+      // 當可視高度顯著增加超過 100px（代表虛擬鍵盤已退下）
       if (currentHeight > lastViewportHeight + 100) {
-        // iOS Chrome 152 縮小鍵盤時不會主動觸發 blur，此處主動 blur 強制解除輸入狀態
+        // iOS Chrome 縮小鍵盤時主動解除焦點，避免殘留輸入游標
         const active = document.activeElement;
         if (
           active instanceof HTMLInputElement ||
@@ -255,26 +228,17 @@ export function CaloProvider({ children }: { children: ReactNode }) {
         ) {
           active.blur();
         }
-        scheduleReset();
       }
       lastViewportHeight = currentHeight;
     }
 
-    // 同時監聽 focusout 與 Capture 階段的 blur，確保在 Chrome WKWebView 中第一時間捕獲
-    window.addEventListener("focusout", handleFocusOut);
-    window.addEventListener("blur", handleFocusOut, true);
-
     if (viewport) {
       viewport.addEventListener("resize", handleViewportResize);
-      viewport.addEventListener("scroll", forceResetScroll);
     }
 
     return function cleanup() {
-      window.removeEventListener("focusout", handleFocusOut);
-      window.removeEventListener("blur", handleFocusOut, true);
       if (viewport) {
         viewport.removeEventListener("resize", handleViewportResize);
-        viewport.removeEventListener("scroll", forceResetScroll);
       }
     };
   }, []);

@@ -51,7 +51,7 @@ CaloLite 嚴格遵守「原生 TypeScript + 原生 HTML5 約束」規範，**禁
 | 欄位類型 | TypeScript 型別 | HTML5 約束 | 說明 |
 | -------- | --------------- | ---------- | ---- |
 | 熱量 (kcal) | `number` | `min="1" max="10000" step="1"` | 整數，防禦異常值 |
-| 蛋白質 (g) | `number \| undefined` | `min="0" max="500" step="1"` | 選填，undefined 代表未記錄 |
+| 蛋白質 (g) | `number \| undefined` | `min="0" max="500" step="0.1"` | 選填，支援小數點後 1 位 (0.1g) |
 | 體重 (kg) | `number \| undefined` | `min="20" max="300" step="0.1"` | 選填，保留一位小數 |
 | 腰圍 (cm) | `number \| undefined` | `min="40" max="200" step="0.1"` | 選填，保留一位小數 |
 

@@ -125,7 +125,7 @@ sequenceDiagram
 
 | 資料類型 | 衝突識別鍵 (Key) | 仲裁依據 (Resolution) | 墓碑機制 (Tombstone) |
 | :--- | :--- | :--- | :--- |
-| **飲食紀錄 (`entries`)** | `entry.id` (UUID) | 比較 `Math.max(deletedAt, updatedAt, createdAt)`，時間戳大者勝出。 | 支援 `deletedAt`。已刪除項目保留 30 天墓碑防跨裝置復活，滿 30 天自動清除。 |
+| **飲食紀錄 (`entries`)** | `entry.id` (UUID) | 比較 `Math.max(deletedAt, updatedAt, createdAt)`，時間戳大者勝出；合併後統一依 `createdAt` 降序排序，確保最新紀錄置頂。 | 支援 `deletedAt`。已刪除項目保留 30 天墓碑防跨裝置復活，滿 30 天自動清除。 |
 | **身體指標 (`metrics`)** | `id` (格式 `metric_YYYY-MM-DD`) | 每日最多一筆，比較 `updatedAt` 取較新記錄。 | 支援 `deletedAt` 軟刪除同步。 |
 | **個人參數與設定** | `targetCalories`, `userProfile`, `metricSettings` | 比較整包快照的 `exportedAt` 時間戳（來源為 `CONFIG_UPDATED_AT_KEY` 持久化修改時間戳，杜絕動態倒置）。 | 無。 |
 

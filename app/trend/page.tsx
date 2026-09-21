@@ -121,12 +121,13 @@ export default function TrendPage() {
     [selectedDayEntries]
   );
 
-  // 計算選定日期的總蛋白質
+  // 計算選定日期的總蛋白質 (四捨五入至小數點後 1 位防浮點數誤差)
   const selectedDayTotalProtein = useMemo(
     function calculateDayTotalProtein() {
-      return selectedDayEntries.reduce(function sum(total, item) {
+      const rawSum = selectedDayEntries.reduce(function sum(total, item) {
         return total + (item.protein || 0);
       }, 0);
+      return Math.round(rawSum * 10) / 10;
     },
     [selectedDayEntries]
   );
@@ -325,7 +326,7 @@ export default function TrendPage() {
                           </span>
                           {typeof item.protein === "number" && item.protein > 0 ? (
                             <span className="text-[11px] font-medium text-muted-foreground font-mono">
-                              P: {item.protein}g
+                              P: {Math.round(item.protein * 10) / 10}g
                             </span>
                           ) : null}
                         </div>

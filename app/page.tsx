@@ -64,11 +64,15 @@ export default function Home() {
   const [formData, setFormData] = useState<CaloFormData>(INITIAL_FORM_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // 根據當前選定的日期區間過濾飲食紀錄
-  const filteredEntries = entries.filter(function matchRange(item) {
-    const itemDate = formatTimestampToDate(item.createdAt);
-    return itemDate >= selectedRange.startDate && itemDate <= selectedRange.endDate;
-  });
+  // 根據當前選定的日期區間過濾飲食紀錄，並保證依 createdAt 降序（最新在最上方）
+  const filteredEntries = entries
+    .filter(function matchRange(item) {
+      const itemDate = formatTimestampToDate(item.createdAt);
+      return itemDate >= selectedRange.startDate && itemDate <= selectedRange.endDate;
+    })
+    .sort(function compareCreatedAt(a, b) {
+      return (b.createdAt || 0) - (a.createdAt || 0) || b.id.localeCompare(a.id);
+    });
 
   // 累加所選區間的總攝取熱量
   function calculateTotalCalories(): number {
@@ -78,11 +82,12 @@ export default function Home() {
   }
   const totalCalories = calculateTotalCalories();
 
-  // 累加所選區間的總蛋白質攝取量 (P2)
+  // 累加所選區間的總蛋白質攝取量 (P2，四捨五入至小數點後 1 位防浮點數誤差)
   function calculateTotalProtein(): number {
-    return filteredEntries.reduce(function sum(total, item) {
+    const rawSum = filteredEntries.reduce(function sum(total, item) {
       return total + (item.protein || 0);
     }, 0);
+    return Math.round(rawSum * 10) / 10;
   }
   const totalProtein = calculateTotalProtein();
 
@@ -115,7 +120,7 @@ export default function Home() {
     setFormData({
       name,
       calories: calories.toString(),
-      protein: protein && protein > 0 ? protein.toString() : "",
+      protein: protein && protein > 0 ? (Math.round(protein * 10) / 10).toString() : "",
     });
   }
 
@@ -128,7 +133,7 @@ export default function Home() {
     const parsedProtein = formData.protein.trim() ? parseFloat(formData.protein) : undefined;
     const validProtein =
       parsedProtein !== undefined && !isNaN(parsedProtein) && parsedProtein >= 0 && parsedProtein <= 500
-        ? Math.round(parsedProtein)
+        ? Math.round(parsedProtein * 10) / 10
         : undefined;
 
     if (!trimmedName || isNaN(parsedCalories) || parsedCalories <= 0 || parsedCalories > 10000) {
@@ -254,10 +259,10 @@ export default function Home() {
                 type="number"
                 value={formData.protein}
                 onChange={handleInputChange}
-                placeholder="例如：20"
+                placeholder="例如：20 或 12.5"
                 min="0"
                 max="500"
-                step="1"
+                step="0.1"
                 className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
               />
             </div>
@@ -321,8 +326,8 @@ export default function Home() {
                         {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
                       </span>
                       {typeof entry.protein === "number" && entry.protein > 0 ? (
-                        <span className="text-[11px] font-medium text-muted-foreground leading-tight">
-                          P: {entry.protein}g
+                        <span className="text-[11px] font-medium text-muted-foreground leading-tight font-mono">
+                          P: {Math.round(entry.protein * 10) / 10}g
                         </span>
                       ) : null}
                     </div>
