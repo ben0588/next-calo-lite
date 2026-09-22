@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { CaloEntry } from "@/components/providers/calo-provider";
+import { useDragScroll } from "@/hooks/useDragScroll";
 
 /**
  * 常用速選標籤組件屬性介面
@@ -87,6 +88,9 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
     [entries]
   );
 
+  // 支援桌面端滑鼠左鍵按壓拖曳與滾輪滑動
+  const { ref: scrollRef, isDragging } = useDragScroll<HTMLDivElement>();
+
   // 冷啟動或無資料時平滑隱藏，保持介面極簡乾淨
   if (frequentFoods.length === 0) {
     return null;
@@ -97,7 +101,12 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">常用速選</span>
       </div>
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1">
+      <div
+        ref={scrollRef}
+        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 transition-colors ${
+          isDragging ? "cursor-grabbing select-none" : "cursor-grab"
+        }`}
+      >
         {frequentFoods.map(function renderChip(food) {
           return (
             <button

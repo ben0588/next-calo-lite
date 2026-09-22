@@ -112,6 +112,8 @@ interface QuickChipsProps {
 * **容器佈局**：
   * 水平流動排版：`flex items-center gap-1.5 overflow-x-auto no-scrollbar`。
   * 支援行動端單指滑動瀏覽，隱藏捲軸保持極簡。
+  * **桌面端滑鼠拖曳滾動 (Drag-to-Scroll)**：透過 `useDragScroll` Hook 支援桌面環境按住滑鼠左鍵橫向拖曳滑動，並具備垂直滑鼠滾輪轉換水平滾動支援。
+  * **手勢游標與防誤觸機制**：常態下顯示 `cursor-grab`，按壓拖曳中呈現 `cursor-grabbing select-none`；位移超過門檻（> 5px）判定為拖曳並在放開時阻斷 `click` 捕獲事件，杜絕誤填食物資料。
 * **標籤膠囊 (Chip)**：
   * **高度**：`h-7` (28px)，維持高密度資訊視覺。
   * **形狀**：`rounded-full` 圓角膠囊。
