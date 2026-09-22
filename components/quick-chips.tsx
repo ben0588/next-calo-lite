@@ -15,6 +15,26 @@ interface QuickChipsProps {
 }
 
 /**
+ * 常用速選標籤最大顯示數量（透過水平滑動瀏覽）
+ */
+const MAX_CHIPS = 10;
+
+/**
+ * 近期記錄判定窗口（14 天毫秒數）
+ */
+const RECENT_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * 近 14 天記錄之計分加權倍數
+ */
+const RECENT_WEIGHT = 2.5;
+
+/**
+ * 超過 14 天之歷史記錄基礎權重
+ */
+const BASE_WEIGHT = 1.0;
+
+/**
  * 頻率統計聚合內部資料結構
  */
 interface FrequentFood {
@@ -26,6 +46,8 @@ interface FrequentFood {
   protein?: number;
   /** 歷史累計出現頻率計數 */
   count: number;
+  /** 結合近期加權的綜合評分 */
+  score: number;
   /** 最後記錄時間戳記（用於時間仲裁，毫秒） */
   lastRecordedAt: number;
 }
@@ -34,16 +56,17 @@ interface FrequentFood {
  * 常用速選標籤 (Quick Chips) 組件
  * 
  * @remarks
- * 自動由歷史紀錄統計出現頻率最高的前 5 項食物，提供一鍵快速填寫。若無歷史紀錄則自動隱藏不渲染。
+ * 自動由歷史紀錄統計並結合近 14 天近期加權，計算出推薦度最高的前 10 項食物，提供一鍵快速填寫。若無歷史紀錄則自動隱藏不渲染。
  */
 export function QuickChips({ entries, onSelect }: QuickChipsProps) {
-  // 純前端計算歷史出現頻率最高前 5 項食物
+  // 純前端計算推薦度最高前 10 項食物（近 14 天記錄享 2.5 倍權重）
   const frequentFoods = useMemo(
     function calculateFrequentFoods() {
       if (!entries || entries.length === 0) {
         return [];
       }
 
+      const now = Date.now();
       // Key 為正規化小寫字串（如 "latte"），Value 為呈現用物件
       const foodMap = new Map<string, FrequentFood>();
 
@@ -52,10 +75,13 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
         if (!trimmedName) continue;
 
         const normalizedKey = trimmedName.toLowerCase();
+        const isRecent = now - entry.createdAt <= RECENT_WINDOW_MS;
+        const entryWeight = isRecent ? RECENT_WEIGHT : BASE_WEIGHT;
         const existing = foodMap.get(normalizedKey);
 
         if (existing) {
           existing.count += 1;
+          existing.score += entryWeight;
           // 若同一食物在歷史上有不同數值，以最近一次記錄的熱量、蛋白質與顯示名稱為準
           if (entry.createdAt > existing.lastRecordedAt) {
             existing.name = trimmedName;
@@ -69,21 +95,22 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
             calories: entry.calories,
             protein: entry.protein,
             count: 1,
+            score: entryWeight,
             lastRecordedAt: entry.createdAt,
           });
         }
       }
 
       const sorted = Array.from(foodMap.values()).sort(function compare(a, b) {
-        // 1. 出現頻率高者優先
-        if (b.count !== a.count) {
-          return b.count - a.count;
+        // 1. 綜合加權得分高者優先（近期常吃或高頻累積者優先）
+        if (b.score !== a.score) {
+          return b.score - a.score;
         }
-        // 2. 頻率相同時，以最近記錄時間較新者優先
+        // 2. 得分相同時，以最近記錄時間較新者優先
         return b.lastRecordedAt - a.lastRecordedAt;
       });
 
-      return sorted.slice(0, 5);
+      return sorted.slice(0, MAX_CHIPS);
     },
     [entries]
   );
