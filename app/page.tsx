@@ -6,8 +6,17 @@ import { CalorieProgress } from "@/components/calorie-progress";
 import { DateNavigator } from "@/components/date-navigator";
 import { DateRange } from "@/hooks/useFlatpickr";
 import { QuickChips } from "@/components/quick-chips";
+import { MealSegmentControl } from "@/components/meal-segment-control";
+import { FoodAutocomplete } from "@/components/food-autocomplete";
+import { FoodLibraryDrawer } from "@/components/food-library-drawer";
 import { MetricQuickInput } from "@/components/body-metrics/metric-quick-input";
 import { calculateProteinRange } from "@/lib/tdee";
+import {
+  MealType,
+  MEAL_LABELS,
+  resolveMealType,
+  getMealTypeForEntry,
+} from "@/lib/utils/meal-time";
 import "flatpickr/dist/flatpickr.min.css";
 
 interface CaloFormData {
@@ -63,6 +72,11 @@ export default function Home() {
   });
   const [formData, setFormData] = useState<CaloFormData>(INITIAL_FORM_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedMeal, setSelectedMeal] = useState<MealType>(function getInitialMeal() {
+    return resolveMealType();
+  });
+  const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
   // 根據當前選定的日期區間過濾飲食紀錄，並保證依 createdAt 降序（最新在最上方）
   const filteredEntries = entries
@@ -102,12 +116,16 @@ export default function Home() {
     setFormData(function update(prev) {
       return { ...prev, [name]: value };
     });
+    if (name === "name") {
+      setIsAutocompleteOpen(value.trim().length > 0);
+    }
   }
 
   // 食物名稱按下 Enter 自動將焦點移至熱量輸入框 (維持 3 秒速記流暢度)
   function handleNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter") {
       e.preventDefault();
+      setIsAutocompleteOpen(false);
       const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
       if (caloriesInput) {
         caloriesInput.focus();
@@ -115,13 +133,28 @@ export default function Home() {
     }
   }
 
-  // 點擊快捷標籤自動填入表單 (若曾記錄過蛋白質亦智慧帶入)
-  function handleQuickSelect(name: string, calories: number, protein?: number) {
+  // 點擊快捷標籤或聯想項目自動填入表單並將焦點移至熱量輸入框
+  function handleFoodSelect(name: string, calories: number, protein?: number) {
     setFormData({
       name,
       calories: calories.toString(),
       protein: protein && protein > 0 ? (Math.round(protein * 10) / 10).toString() : "",
     });
+    setIsAutocompleteOpen(false);
+    // 依 /grill-me 決策：焦點自動跳轉至熱量輸入框，方便直接確認或敲 Enter 送出
+    const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
+    if (caloriesInput) {
+      caloriesInput.focus();
+    }
+  }
+
+  // 接收單一物件形式之食物回調轉接函式（供 Autocomplete 與 LibraryDrawer 使用）
+  function handleSelectFoodItem(item: {
+    name: string;
+    calories: number;
+    protein?: number;
+  }) {
+    handleFoodSelect(item.name, item.calories, item.protein);
   }
 
   // 新增飲食紀錄
@@ -141,6 +174,7 @@ export default function Home() {
     }
 
     setIsSubmitting(true);
+    setIsAutocompleteOpen(false);
 
     // 若使用者正在查詢過去單日，紀錄日期錨定於該日當前時分
     let recordTime = Date.now();
@@ -151,7 +185,7 @@ export default function Home() {
       recordTime = targetDate.getTime();
     }
 
-    await addEntry(trimmedName, parsedCalories, validProtein, recordTime);
+    await addEntry(trimmedName, parsedCalories, validProtein, recordTime, selectedMeal);
     setFormData(INITIAL_FORM_DATA);
     setIsSubmitting(false);
   }
@@ -208,7 +242,13 @@ export default function Home() {
       {/* 食物與熱量/蛋白質輸入表單：對稱雙數值 + 全寬 CTA 佈局 */}
       <section className="shrink-0 bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
         <form onSubmit={handleAddEntry} className="flex flex-col gap-2.5">
-          <div className="flex flex-col gap-1">
+          {/* 頂部四餐別膠囊切換器 (44px 觸控面積，依時間自動預設) */}
+          <MealSegmentControl
+            selectedMeal={selectedMeal}
+            onSelectMeal={setSelectedMeal}
+          />
+
+          <div className="relative flex flex-col gap-1">
             <label htmlFor="food-name" className="text-xs font-medium text-muted-foreground">
               食物名稱
             </label>
@@ -219,14 +259,38 @@ export default function Home() {
               value={formData.name}
               onChange={handleInputChange}
               onKeyDown={handleNameKeyDown}
+              onFocus={function handleFocus() {
+                if (formData.name.trim().length > 0) {
+                  setIsAutocompleteOpen(true);
+                }
+              }}
               placeholder="例如：茶葉蛋、拿鐵"
               required
+              autoComplete="off"
               className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+            />
+
+            {/* 食物名稱即時歷史聯想下拉浮層 */}
+            <FoodAutocomplete
+              query={formData.name}
+              entries={entries}
+              isOpen={isAutocompleteOpen}
+              onSelect={handleSelectFoodItem}
+              onClose={function handleClose() {
+                setIsAutocompleteOpen(false);
+              }}
             />
           </div>
 
-          {/* 常用食物快捷標籤 (Quick Chips) */}
-          <QuickChips entries={entries} onSelect={handleQuickSelect} />
+          {/* 常用食物快捷標籤 (Quick Chips) - 依選定餐別分流 */}
+          <QuickChips
+            entries={entries}
+            selectedMeal={selectedMeal}
+            onSelect={handleFoodSelect}
+            onOpenLibrary={function handleOpen() {
+              setIsLibraryOpen(true);
+            }}
+          />
 
           {/* 第二排：熱量 (50%) + 蛋白質 (50%) 左右對稱並排 */}
           <div className="grid grid-cols-2 gap-2">
@@ -306,16 +370,24 @@ export default function Home() {
         ) : (
           <ul className="flex flex-col gap-2 w-full">
             {filteredEntries.map(function renderEntry(entry) {
+              const entryMeal = getMealTypeForEntry(entry);
+              const mealLabel = MEAL_LABELS[entryMeal];
+
               return (
                 <li
                   key={entry.id}
                   className="bg-card border border-border rounded-lg p-2.5 flex items-center justify-between gap-3 shadow-2xs shrink-0"
                 >
                   <div className="flex flex-col min-w-0">
-                    <span className="font-medium text-card-foreground text-sm truncate">
-                      {entry.name}
-                    </span>
-                    <time className="text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded border border-border/60 shrink-0">
+                        {mealLabel}
+                      </span>
+                      <span className="font-medium text-card-foreground text-sm truncate">
+                        {entry.name}
+                      </span>
+                    </div>
+                    <time className="text-xs text-muted-foreground mt-0.5">
                       {formatTimestampToDate(entry.createdAt)} {formatTime(entry.createdAt)}
                     </time>
                   </div>
@@ -348,6 +420,17 @@ export default function Home() {
           </ul>
         )}
       </section>
+
+      {/* 歷史常用標籤庫抽屜 (Food Library Drawer) */}
+      <FoodLibraryDrawer
+        isOpen={isLibraryOpen}
+        onClose={function handleCloseLibrary() {
+          setIsLibraryOpen(false);
+        }}
+        entries={entries}
+        defaultMeal={selectedMeal}
+        onSelect={handleSelectFoodItem}
+      />
     </div>
   );
 }

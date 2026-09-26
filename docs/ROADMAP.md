@@ -28,7 +28,7 @@
 | **第三階段** | **多維度熱量趨勢 (週 / 月 / 年)**：<br>• Cal.com `nav-pill-group` 膠囊分頁與 36x36 圓形翻頁<br>• 月度 28~31 天連續條形圖 (週末淡槽、自適應排版)<br>• 年度 12 個月月均柱狀圖 (點擊下鑽月視圖)<br>• 四大指標卡隨選取時段動態聚合聯動 | ✅ **已驗收完成** | [`docs/plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md`](plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md) |
 | **第三階段 (擴充)** | **身體數據 (每日體重 / 腰圍) 追蹤計畫**：<br>• 每日限記 1 次體態指標 (體重/腰圍)<br>• SettingsModal 手風琴高對比開關 (預設關閉零干擾)<br>• 7 日 / 30 日 / 年度月均體態平滑折線圖 (零高度抖動)<br>• 備份 Payload 升級 v2 (雙向 LWW 合併) | ✅ **已驗收完成** | [`docs/plans/completed/BODY_METRICS_TRACKING_PLAN.md`](plans/completed/BODY_METRICS_TRACKING_PLAN.md) |
 | **第四階段** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/terms` 服務條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• [x] 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• [x] 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• [x] 多裝置並存不互踢 (Stateless Cookie)<br>• [x] 2 秒操作防抖合併與離場強制 Flush<br>• [x] Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | ✅ **已驗收完成** | [`docs/plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
-| **第五階段 (規劃中)** | **智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete)**：<br>• 早/午/晚/點心 四餐別時間自動推導與切換膠囊 (容量擴增 4 倍，畫面維持 10 顆)<br>• 食物名稱 1 字即時聯想下拉浮層 (Autocomplete)<br>• 標籤列末端次級「＋更多」微型膠囊，喚起分類標籤抽屜 (Drawer)<br>• `CaloEntry` 選填 `mealType` 向下完全相容，零額外設定開關 | 📋 **規劃中** | [`docs/plans/future/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/future/MEAL_TAGS_AUTOCOMPLETE_PLAN.md) |
+| **第五階段** | **智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete)**：<br>• [x] 早/午/晚/點心 四餐別時間自動推導與切換膠囊 (容量擴增 4 倍，畫面維持 10 顆)<br>• [x] 食物名稱 1 字即時聯想下拉浮層 (Autocomplete)<br>• [x] 標籤列末端次級「＋更多」微型膠囊，喚起分類標籤抽屜 (Drawer)<br>• [x] `CaloEntry` 選填 `mealType` 向下完全相容，零額外設定開關<br>• [x] 今日明細清單微型餐別徽章標記 | ✅ **已驗收完成** | [`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md) |
 | **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
 
 ---
@@ -70,6 +70,19 @@
   - [x] **操作防抖合併**：打字零請求；明確操作後 2 秒防抖送出；切回桌面即時 Flush。
   - [x] **資料自主權**：點擊「永久刪除雲端資料」時銷毀 Upstash Key 並登出，本機 IndexedDB 紀錄安然保留，退回純離線單機模式。
   - [x] **雙管道登入驗收**：Google OAuth 2.0 與 LINE Login 完成全鏈路驗收。
+
+---
+
+### 4. 智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete) — ✅ 已驗收完成
+
+* **規劃書**：[`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md)
+* **核心防線與交付成果**：
+  - [x] **時段自動預設切換**：`MealSegmentControl` 依當前鐘點自動預選早/午/晚/點心，44px 觸控面積與 Cal.com 等寬佈局。
+  - [x] **餐別獨立標籤池**：`QuickChips` 依餐別過濾 Top 8~10 高頻食物，早餐再也不會被昨晚宵夜洗掉。
+  - [x] **食物名稱 1 鍵聯想 (Autocomplete)**：輸入 $\ge 1$ 個字元浮現歷史候選，點擊自動帶入數值並將焦點移至熱量框。
+  - [x] **50 項歷史分類抽屜 (FoodLibraryDrawer)**：底部滑出抽屜，支援即時搜尋與全日/早/午/晚/點心 5 大分頁。
+  - [x] **明細單一流水帳與餐別徽章**：維持 100dvh 單頁時間倒序，每筆紀錄前綴極簡 `[早餐]`、`[午餐]` 徽章。
+  - [x] **向下完全相容**：`CaloEntry.mealType` 為可選欄位，歷史舊資料動態透過時間戳推導，備份還原與同步零破壞。
 
 ---
 
