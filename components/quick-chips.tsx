@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { Plus } from "lucide-react";
 import { CaloEntry } from "@/components/providers/calo-provider";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { MealType, MEAL_LABELS, getMealTypeForEntry } from "@/lib/utils/meal-time";
 
 /**
  * 常用速選標籤組件屬性介面
@@ -10,14 +12,18 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 interface QuickChipsProps {
   /** 全量歷史飲食紀錄條目 */
   entries: CaloEntry[];
+  /** 當前選定之餐別 */
+  selectedMeal: MealType;
   /** 點選特定食物標籤時之回調函式，自動回填名稱、熱量與蛋白質至輸入表單 */
   onSelect: (name: string, calories: number, protein?: number) => void;
+  /** 點選「＋更多」展開歷史標籤庫抽屜之回調函式 */
+  onOpenLibrary?: () => void;
 }
 
 /**
- * 常用速選標籤最大顯示數量（透過水平滑動瀏覽）
+ * 常用速選標籤最大顯示數量（扣除末端「更多」按鈕，實質呈現 9 項）
  */
-const MAX_CHIPS = 10;
+const MAX_CHIPS = 9;
 
 /**
  * 近期記錄判定窗口（14 天毫秒數）
@@ -53,13 +59,19 @@ interface FrequentFood {
 }
 
 /**
- * 常用速選標籤 (Quick Chips) 組件
- * 
+ * 智慧常用速選標籤 (Quick Chips) 組件
+ *
  * @remarks
- * 自動由歷史紀錄統計並結合近 14 天近期加權，計算出推薦度最高的前 10 項食物，提供一鍵快速填寫。若無歷史紀錄則自動隱藏不渲染。
+ * 依據當前選取餐別（早/午/晚/點心）動態過濾歷史紀錄，結合近 14 天近期加權，
+ * 計算出該餐別推薦度最高的前 9 項食物，末端附帶「＋更多」按鈕調出完整標籤庫。
  */
-export function QuickChips({ entries, onSelect }: QuickChipsProps) {
-  // 純前端計算推薦度最高前 10 項食物（近 14 天記錄享 2.5 倍權重）
+export function QuickChips({
+  entries,
+  selectedMeal,
+  onSelect,
+  onOpenLibrary,
+}: QuickChipsProps) {
+  // 純前端計算當前餐別推薦度最高前 9 項食物
   const frequentFoods = useMemo(
     function calculateFrequentFoods() {
       if (!entries || entries.length === 0) {
@@ -71,8 +83,15 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
       const foodMap = new Map<string, FrequentFood>();
 
       for (const entry of entries) {
+        // 排除已刪除紀錄
+        if (entry.deletedAt) continue;
+
         const trimmedName = entry.name.trim();
         if (!trimmedName) continue;
+
+        // 僅計算符合當前餐別之紀錄（向下相容：無 mealType 則依時間動態推導）
+        const entryMeal = getMealTypeForEntry(entry);
+        if (entryMeal !== selectedMeal) continue;
 
         const normalizedKey = trimmedName.toLowerCase();
         const isRecent = now - entry.createdAt <= RECENT_WINDOW_MS;
@@ -82,7 +101,7 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
         if (existing) {
           existing.count += 1;
           existing.score += entryWeight;
-          // 若同一食物在歷史上有不同數值，以最近一次記錄的熱量、蛋白質與顯示名稱為準
+          // 若同一食物在歷史上有不同數值，以最近一次記錄的數值為準
           if (entry.createdAt > existing.lastRecordedAt) {
             existing.name = trimmedName;
             existing.calories = entry.calories;
@@ -102,7 +121,7 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
       }
 
       const sorted = Array.from(foodMap.values()).sort(function compare(a, b) {
-        // 1. 綜合加權得分高者優先（近期常吃或高頻累積者優先）
+        // 1. 綜合加權得分高者優先
         if (b.score !== a.score) {
           return b.score - a.score;
         }
@@ -112,22 +131,36 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
 
       return sorted.slice(0, MAX_CHIPS);
     },
-    [entries]
+    [entries, selectedMeal]
   );
 
   // 支援桌面端滑鼠左鍵按壓拖曳與滾輪滑動
   const { ref: scrollRef, isDragging } = useDragScroll<HTMLDivElement>();
 
-  // 冷啟動或無資料時平滑隱藏，保持介面極簡乾淨
-  if (frequentFoods.length === 0) {
+  // 當無任何紀錄時不渲染標籤區塊
+  if (!entries || entries.length === 0) {
     return null;
   }
 
+  const mealLabel = MEAL_LABELS[selectedMeal];
+
   return (
-    <div className="flex flex-col gap-1 pt-0.5">
+    <div className="flex flex-col gap-1 pt-0.5 min-h-[52px]">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-muted-foreground">常用速選</span>
+        <span className="text-[11px] font-medium text-muted-foreground">
+          常用速選 · {mealLabel}
+        </span>
+        {onOpenLibrary && (
+          <button
+            type="button"
+            onClick={onOpenLibrary}
+            className="text-[11px] text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+          >
+            全部標籤
+          </button>
+        )}
       </div>
+
       <div
         ref={scrollRef}
         className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 transition-colors ${
@@ -145,12 +178,31 @@ export function QuickChips({ entries, onSelect }: QuickChipsProps) {
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium bg-muted/40 text-card-foreground border border-border hover:bg-muted active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-2xs"
             >
               <span>{food.name}</span>
-              <span className="text-[11px] text-muted-foreground font-normal">
-                {food.calories} kcal
+              <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
+                {food.calories}
               </span>
             </button>
           );
         })}
+
+        {/* 冷啟動保護提示：若當前餐別尚無紀錄 */}
+        {frequentFoods.length === 0 && (
+          <span className="text-xs text-muted-foreground/70 py-1 px-1 whitespace-nowrap">
+            尚無{mealLabel}常用項目，新增紀錄後自動推薦
+          </span>
+        )}
+
+        {/* 次級「＋更多」按鈕：調出完整標籤庫抽屜 */}
+        {onOpenLibrary && (
+          <button
+            type="button"
+            onClick={onOpenLibrary}
+            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium bg-muted/20 text-muted-foreground border border-dashed border-border hover:text-foreground hover:bg-muted/40 active:scale-95 transition-all whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-3 h-3 stroke-[1.8]" />
+            <span>更多</span>
+          </button>
+        )}
       </div>
     </div>
   );

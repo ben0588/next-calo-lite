@@ -10,7 +10,9 @@ import {
   generateMetricId,
 } from "@/lib/body-metrics";
 
-export type { BodyMetricEntry, BodyMetricsSettings };
+import { MealType } from "@/lib/utils/meal-time";
+
+export type { BodyMetricEntry, BodyMetricsSettings, MealType };
 
 export interface CaloEntry {
   id: string;
@@ -20,6 +22,7 @@ export interface CaloEntry {
   createdAt: number;
   updatedAt?: number;
   deletedAt?: number;
+  mealType?: MealType;
 }
 
 interface BackupPayload {
@@ -43,7 +46,8 @@ interface CaloContextValue {
     name: string,
     calories: number,
     protein?: number,
-    recordTimestamp?: number
+    recordTimestamp?: number,
+    mealType?: MealType
   ) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
@@ -243,12 +247,13 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 新增飲食紀錄（支援選填蛋白質與更新時間戳）
+  // 新增飲食紀錄（支援選填蛋白質、更新時間戳與餐別）
   async function addEntry(
     name: string,
     calories: number,
     protein?: number,
-    recordTimestamp?: number
+    recordTimestamp?: number,
+    mealType?: MealType
   ) {
     const now = Date.now();
     const newEntry: CaloEntry = {
@@ -256,6 +261,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       name,
       calories,
       ...(typeof protein === "number" && !isNaN(protein) && protein > 0 ? { protein } : {}),
+      ...(mealType ? { mealType } : {}),
       createdAt: recordTimestamp || now,
       updatedAt: now,
     };
