@@ -14,7 +14,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user, account }) {
+    jwt({ token, account }) {
       if (account?.provider && account?.providerAccountId) {
         // console.log("🎉 [OAuth 授權回調握手成功 - 僅初次登入觸發]", {
         //   provider: account.provider,

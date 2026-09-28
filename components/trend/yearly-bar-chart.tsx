@@ -4,7 +4,6 @@ import { useState, useMemo } from "react";
 import {
   MonthBarData,
   aggregateYearlyMetricTrend,
-  YearMetricMonthPoint,
 } from "@/lib/trend-aggregator";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 

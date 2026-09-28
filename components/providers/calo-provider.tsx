@@ -87,6 +87,21 @@ function dispatchLocalMutation() {
   }
 }
 
+// ==========================================
+// [資安防護] 使用者輸入消毒與長度限制
+// ==========================================
+// 所有使用者輸入的食物名稱在寫入 IndexedDB / 雲端同步前進行消毒，
+// 移除 HTML 特殊字元並限制長度，作為 React 自動 escape 之外的縱深防禦層，
+// 防止 Stored XSS 攻擊透過雲端同步傳播至其他裝置
+const MAX_FOOD_NAME_LENGTH = 50;
+
+function sanitizeFoodName(rawName: string): string {
+  return rawName
+    .trim()
+    .slice(0, MAX_FOOD_NAME_LENGTH)
+    .replace(/[<>"'&]/g, "");  // 過濾 HTML 特殊字元
+}
+
 const CaloContext = createContext<CaloContextValue | null>(null);
 
 export function CaloProvider({ children }: { children: ReactNode }) {
@@ -258,7 +273,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     const newEntry: CaloEntry = {
       id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
-      name,
+      name: sanitizeFoodName(name),  // [資安] 消毒後寫入
       calories,
       ...(typeof protein === "number" && !isNaN(protein) && protein > 0 ? { protein } : {}),
       ...(mealType ? { mealType } : {}),

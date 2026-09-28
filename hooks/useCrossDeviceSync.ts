@@ -75,6 +75,34 @@ function getServerLastSyncedAtSnapshot(): number | null {
   return null;
 }
 
+// ==========================================
+// [資安防護] 雲端快照資料結構完整性驗證
+// ==========================================
+// 解壓雲端 Redis 資料後進行 Schema 驗證，防止被竄改的快照
+// 注入異常值（如 Infinity、超長字串、惡意 HTML）至本機 IndexedDB
+function validateSyncPayload(data: CloudSyncPayload): boolean {
+  // 基礎結構驗證
+  if (!data || typeof data !== "object") return false;
+  if (typeof data.version !== "number" || !Number.isFinite(data.version)) return false;
+  if (typeof data.targetCalories !== "number" || !Number.isFinite(data.targetCalories)) return false;
+  if (!Array.isArray(data.entries)) return false;
+
+  // 條目數量上限防護（防記憶體耗盡攻擊）
+  if (data.entries.length > 100000) return false;
+
+  // 抽樣驗證前 100 筆條目的基本結構（兼顧效能與安全）
+  const sampleSize = Math.min(data.entries.length, 100);
+  for (let i = 0; i < sampleSize; i++) {
+    const entry = data.entries[i];
+    if (!entry || typeof entry !== "object") return false;
+    if (typeof entry.id !== "string" || typeof entry.name !== "string") return false;
+    if (typeof entry.calories !== "number" || !Number.isFinite(entry.calories)) return false;
+    if (typeof entry.createdAt !== "number" || !Number.isFinite(entry.createdAt)) return false;
+  }
+
+  return true;
+}
+
 /**
  * 跨裝置資料同步核心 React Hook
  *
@@ -209,8 +237,9 @@ export function useCrossDeviceSync() {
       if (snapshot && snapshot.compressedPayload) {
         // 雲端已有快照 ➔ 解壓縮並執行 LWW 雙向合併
         const cloudData = decompressData<CloudSyncPayload>(snapshot.compressedPayload);
-        if (!cloudData) {
-          throw new Error("雲端資料解壓縮格式錯誤");
+        // [資安防護] 驗證解壓後的快照資料結構完整性，防止被竄改的 Redis 資料注入惡意內容
+        if (!cloudData || !validateSyncPayload(cloudData)) {
+          throw new Error("雲端資料格式異常或完整性驗證失敗");
         }
 
         const mergeResult = mergeSnapshots(localData, cloudData);

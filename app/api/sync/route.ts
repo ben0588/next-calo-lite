@@ -7,6 +7,24 @@ import {
   checkSyncRateLimit,
 } from "@/lib/dal/sync";
 
+// ==========================================
+// [資安防護] CSRF 跨站請求偽造驗證
+// ==========================================
+// 驗證 HTTP Origin Header 是否來自允許的來源，
+// 防止惡意網站利用使用者已登入的 Session Cookie 發送偽造請求（如 DELETE 刪除雲端備份）。
+// 僅套用於具副作用的 mutating 請求（POST / DELETE），GET 為安全方法無需驗證。
+const ALLOWED_ORIGINS = [
+  process.env.NEXTAUTH_URL?.replace(/\/$/, ""),
+  "https://next-calo-lite.vercel.app",
+].filter(Boolean) as string[];
+
+function isValidOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  // 若無 Origin Header（如瀏覽器同源請求或 Server-Side 內部調用），視為合法
+  if (!origin) return true;
+  return ALLOWED_ORIGINS.includes(origin);
+}
+
 /**
  * GET: 下載使用者的雲端快照
  */
@@ -32,6 +50,11 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "UNAUTHORIZED", message: "請先登入以使用雲端同步功能" }, { status: 401 });
+  }
+
+  // [CSRF 防護] 驗證請求來源，防止跨站偽造上傳覆蓋使用者雲端備份
+  if (!isValidOrigin(req)) {
+    return NextResponse.json({ error: "FORBIDDEN", message: "非法的請求來源" }, { status: 403 });
   }
 
   // 1. 請求頻率限制
@@ -84,10 +107,15 @@ export async function POST(req: NextRequest) {
 /**
  * DELETE: 清空使用者的雲端快照（保留本機 IndexedDB）
  */
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "UNAUTHORIZED", message: "請先登入以執行此操作" }, { status: 401 });
+  }
+
+  // [CSRF 防護] 驗證請求來源，防止跨站偽造刪除使用者雲端備份
+  if (!isValidOrigin(req)) {
+    return NextResponse.json({ error: "FORBIDDEN", message: "非法的請求來源" }, { status: 403 });
   }
 
   try {

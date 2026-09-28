@@ -53,13 +53,18 @@ export function FoodLibraryDrawer({
   const [selectedTab, setSelectedTab] = useState<TabType>(defaultMeal);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // 當對話框開啟時，若有指定 defaultMeal 則同步分頁
-  useEffect(() => {
+  // 記錄前次開啟狀態與預設餐別，當從關閉變開啟時即時重置分頁與搜尋文字（遵循 React 19 純函式與無 cascading renders 原則）
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevDefaultMeal, setPrevDefaultMeal] = useState(defaultMeal);
+
+  if (isOpen !== prevIsOpen || (isOpen && defaultMeal !== prevDefaultMeal)) {
+    setPrevIsOpen(isOpen);
+    setPrevDefaultMeal(defaultMeal);
     if (isOpen) {
       setSelectedTab(defaultMeal);
       setSearchQuery("");
     }
-  }, [isOpen, defaultMeal]);
+  }
 
   // 聚合歷史所有未刪除食物（最多 Top 50 項）
   const filteredFoods = useMemo(

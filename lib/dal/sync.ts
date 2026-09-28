@@ -70,9 +70,10 @@ export async function checkSyncRateLimit(
       reset: result.reset,
     };
   } catch (error) {
-    console.error("[DAL] Ratelimit error, failing open:", error);
-    // 降級容錯 (Fail-Open)：若限流連線逾時，為避免影響合法用戶體驗暫時放行
-    return { success: true, remaining: 10, reset: Date.now() + 60000 };
+    console.error("[DAL] Ratelimit error, failing closed:", error);
+    // [資安防護] 降級容錯策略改為 Fail-Closed：當 Redis 限流服務異常時「拒絕」請求，
+    // 防止攻擊者故意觸發 Redis 連線問題後繞過頻率限制發動暴力攻擊或 DoS
+    return { success: false, remaining: 0, reset: Date.now() + 60000 };
   }
 }
 

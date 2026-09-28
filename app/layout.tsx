@@ -129,7 +129,11 @@ export default async function RootLayout({
         {/* 注入結構化資料 JSON-LD */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            // [資安防護] 將 JSON 中的 < 轉為 Unicode 跳脫序列 (\u003c)，
+            // 防止攻擊者注入 </script> 閉合標籤後植入惡意腳本 (XSS)
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
         />
         {/* DNS 預解析 (dns-prefetch)：預先解析使用者觸發第三方登入時之跳轉網域，縮減初次點擊連線等待時間 */}
         {/* 備註：Google Fonts (Geist) 已於 build-time 由 Next.js 16 自動自託管 (self-hosted)，無須且不應對 fonts.googleapis.com 建立無效預連線 */}

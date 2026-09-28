@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Sparkles, Flame, TrendingUp, ChevronLeft, ChevronRight, RotateCcw, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, ChevronDown } from "lucide-react";
 
 interface TrendSummaryCardProps {
   activeDaysCount: number;
