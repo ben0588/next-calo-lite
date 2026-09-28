@@ -348,4 +348,11 @@ graph TD
 - [x] **行動端 CTA 首屏無摩擦露出**：讓「我已充分了解並同意，開始試算」主行動按鈕在手機端直接出現在可視區（Above the fold），無需滑動即可點擊，大幅降低操作摩擦力。
 - [x] **防抖動骨架屏高度同步**：將 SSR/客戶端未掛載狀態之骨架屏高度自 `h-44` 同步微調至 `h-32`，徹底杜絕掛載時的版面佈局位移 (CLS)。
 
+---
+
+### 24. 程式碼品質與 React 19 渲染純度規範重構 (Code Quality & React Purity) — ✅ 已完成交付
+- [x] **消除 Effect 內同步 State 變更 (`react-hooks/set-state-in-effect`)**：重構 `FoodAutocomplete` 與 `FoodLibraryDrawer`，全面捨棄在 `useEffect` 中同步執行 `setState` 的反模式，改採 React 官方推薦之「Render 階段狀態調整 (Adjusting state during rendering)」模式，杜絕串聯渲染 (Cascading Renders)。
+- [x] **排除 Render 階段非純函式調用 (`react-hooks/purity`)**：重構 `QuickChips` 頻率計分算法，以資料集內部最新條目時間戳作為權重衰減基準，徹底移除 `useMemo` 內部的 `Date.now()` 非純函式，確保元件具備 100% 冪等性與 React 19 編譯器相容性。
+- [x] **清理未使用的變數與型別匯入**：清理 `auth.ts`（NextAuth `jwt` 回呼未使用之 `user` 參數）、`TrendSummaryCard`（未使用的 `Sparkles`、`Flame`、`TrendingUp` 圖示）以及趨勢圖表 `monthly-bar-chart.tsx`、`yearly-bar-chart.tsx` 之未使用型別，實現 `npm run lint` 0 errors、0 warnings 乾淨交付。
+
 

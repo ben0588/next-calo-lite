@@ -266,6 +266,7 @@ export default function Home() {
               }}
               placeholder="例如：茶葉蛋、拿鐵"
               required
+              maxLength={50}          // [資安] 食物名稱長度上限，與 sanitizeFoodName 同步
               autoComplete="off"
               className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
             />

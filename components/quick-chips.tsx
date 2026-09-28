@@ -78,7 +78,14 @@ export function QuickChips({
         return [];
       }
 
-      const now = Date.now();
+      // 取 entries 中最新記錄時間作為參照基準，維持 useMemo 之純函數與冪等性 (React purity 規範)
+      let referenceTime = 0;
+      for (const entry of entries) {
+        if (!entry.deletedAt && entry.createdAt > referenceTime) {
+          referenceTime = entry.createdAt;
+        }
+      }
+
       // Key 為正規化小寫字串（如 "latte"），Value 為呈現用物件
       const foodMap = new Map<string, FrequentFood>();
 
@@ -94,7 +101,7 @@ export function QuickChips({
         if (entryMeal !== selectedMeal) continue;
 
         const normalizedKey = trimmedName.toLowerCase();
-        const isRecent = now - entry.createdAt <= RECENT_WINDOW_MS;
+        const isRecent = referenceTime - entry.createdAt <= RECENT_WINDOW_MS;
         const entryWeight = isRecent ? RECENT_WEIGHT : BASE_WEIGHT;
         const existing = foodMap.get(normalizedKey);
 

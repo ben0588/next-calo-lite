@@ -110,10 +110,12 @@ export function FoodAutocomplete({
     [trimmedQuery, entries]
   );
 
-  // 當 suggestions 變動時重設焦點索引
-  useEffect(() => {
+  // 記錄前一次 suggestions 參照，若發生變動則在 render 期間重設焦點索引（遵循 React 19 純函式與無 cascading renders 原則）
+  const [prevSuggestions, setPrevSuggestions] = useState(suggestions);
+  if (suggestions !== prevSuggestions) {
+    setPrevSuggestions(suggestions);
     setActiveIndex(-1);
-  }, [suggestions]);
+  }
 
   // 鍵盤導航監聽（上下鍵與 Enter）
   useEffect(() => {

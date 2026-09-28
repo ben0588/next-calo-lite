@@ -94,6 +94,13 @@ export function SettingsModal(props: SettingsModalProps) {
       return;
     }
 
+    // [資安防護] 限制匯入檔案大小上限，防止惡意超大檔案導致瀏覽器記憶體耗盡 (OOM)
+    const MAX_BACKUP_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+    if (file.size > MAX_BACKUP_FILE_SIZE) {
+      setFeedbackMessage("備份檔案過大（上限 10 MB），請確認檔案是否正確。");
+      return;
+    }
+
     const reader = new FileReader();
 
     reader.onload = async function handleFileLoaded(event) {
@@ -106,27 +113,34 @@ export function SettingsModal(props: SettingsModalProps) {
         }
 
         const validEntries: CaloEntry[] = [];
-        const rawEntries = Array.isArray(parsed.entries)
+        // [資安防護] 限制匯入條目數量上限，防止惡意構造的超大 JSON 耗盡 IndexedDB 配額
+        const MAX_IMPORT_ENTRIES = 50000;
+        const rawEntries = (Array.isArray(parsed.entries)
           ? parsed.entries
           : Array.isArray(parsed)
           ? parsed
-          : [];
+          : []).slice(0, MAX_IMPORT_ENTRIES);
 
         for (const item of rawEntries) {
           if (
             item &&
             typeof item.id === "string" &&
             typeof item.name === "string" &&
+            item.name.length <= 200 &&                          // [資安] 名稱長度上限
             typeof item.calories === "number" &&
-            typeof item.createdAt === "number"
+            Number.isFinite(item.calories) &&                   // [資安] 排除 Infinity / NaN
+            item.calories >= 0 && item.calories <= 99999 &&     // [資安] 合理數值範圍
+            typeof item.createdAt === "number" &&
+            Number.isFinite(item.createdAt) &&                  // [資安] 排除非法時間戳
+            item.createdAt > 0
           ) {
             const validEntry: CaloEntry = {
-              id: item.id,
-              name: item.name,
+              id: item.id.slice(0, 100),                        // [資安] ID 長度上限
+              name: item.name.trim().slice(0, 200),             // [資安] 名稱截斷
               calories: item.calories,
               createdAt: item.createdAt,
             };
-            if (typeof item.protein === "number" && !isNaN(item.protein) && item.protein >= 0) {
+            if (typeof item.protein === "number" && Number.isFinite(item.protein) && item.protein >= 0 && item.protein <= 9999) {
               validEntry.protein = item.protein;
             }
             validEntries.push(validEntry);
