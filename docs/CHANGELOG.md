@@ -355,4 +355,10 @@ graph TD
 - [x] **排除 Render 階段非純函式調用 (`react-hooks/purity`)**：重構 `QuickChips` 頻率計分算法，以資料集內部最新條目時間戳作為權重衰減基準，徹底移除 `useMemo` 內部的 `Date.now()` 非純函式，確保元件具備 100% 冪等性與 React 19 編譯器相容性。
 - [x] **清理未使用的變數與型別匯入**：清理 `auth.ts`（NextAuth `jwt` 回呼未使用之 `user` 參數）、`TrendSummaryCard`（未使用的 `Sparkles`、`Flame`、`TrendingUp` 圖示）以及趨勢圖表 `monthly-bar-chart.tsx`、`yearly-bar-chart.tsx` 之未使用型別，實現 `npm run lint` 0 errors、0 warnings 乾淨交付。
 
+---
+
+### 25. 常用速選標籤行動端體驗優化 (Quick Chips Mobile UX) — ✅ 已完成交付
+- [x] **取消點擊標籤時之強制聚焦 (No-Focus on Tap)**：點擊常用食物標籤（`QuickChips`、`FoodAutocomplete`、`FoodLibraryDrawer`）時不再主動調用 `caloriesInput.focus()`，徹底杜絕行動裝置在點選後自動喚起虛擬小鍵盤推擠畫面與遮擋「記錄」按鈕的痛點；點選後資料即時填妥，使用者可一鍵直擊「記錄」完成無摩擦記帳。
+
+
 
