@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { useCalo } from "@/components/providers/calo-provider";
 import { CalorieProgress } from "@/components/calorie-progress";
 import { DateNavigator } from "@/components/date-navigator";
@@ -140,6 +141,17 @@ export default function Home() {
       calories: calories.toString(),
       protein: protein && protein > 0 ? (Math.round(protein * 10) / 10).toString() : "",
     });
+    setIsAutocompleteOpen(false);
+  }
+
+  // 檢查表單是否填有任一內容
+  const hasFormData = Boolean(
+    formData.name.trim() || formData.calories.trim() || formData.protein.trim()
+  );
+
+  // 一鍵重設表單內容
+  function handleResetForm() {
+    setFormData(INITIAL_FORM_DATA);
     setIsAutocompleteOpen(false);
   }
 
@@ -328,14 +340,27 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 第三排：全寬記錄按鈕 (單手大拇指盲按黃金熱區) */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-0.5 h-9.5 w-full bg-primary text-primary-foreground font-semibold rounded-lg text-sm transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
-          >
-            記錄
-          </button>
+          {/* 第三排：操作列（單手大拇指熱區；有內容時條件式呈現一鍵清空） */}
+          <div className="mt-0.5 flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="h-9.5 flex-1 bg-primary text-primary-foreground font-semibold rounded-lg text-sm transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+            >
+              記錄
+            </button>
+            {hasFormData && (
+              <button
+                type="button"
+                onClick={handleResetForm}
+                title="清空輸入內容"
+                aria-label="清空輸入內容"
+                className="h-9.5 px-3 bg-muted border border-border text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg text-sm transition flex items-center justify-center shrink-0 active:scale-95"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </form>
       </section>
 
