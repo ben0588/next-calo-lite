@@ -133,7 +133,7 @@ export default function Home() {
     }
   }
 
-  // 點擊快捷標籤或聯想項目自動填入表單並將焦點移至熱量輸入框
+  // 點擊快捷標籤或聯想項目自動填入表單（不主動 focus 避免行動端自動彈出虛擬鍵盤）
   function handleFoodSelect(name: string, calories: number, protein?: number) {
     setFormData({
       name,
@@ -141,11 +141,6 @@ export default function Home() {
       protein: protein && protein > 0 ? (Math.round(protein * 10) / 10).toString() : "",
     });
     setIsAutocompleteOpen(false);
-    // 依 /grill-me 決策：焦點自動跳轉至熱量輸入框，方便直接確認或敲 Enter 送出
-    const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
-    if (caloriesInput) {
-      caloriesInput.focus();
-    }
   }
 
   // 接收單一物件形式之食物回調轉接函式（供 Autocomplete 與 LibraryDrawer 使用）
