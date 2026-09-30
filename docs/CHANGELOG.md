@@ -366,3 +366,22 @@ graph TD
 - [x] **條件式重置圖示按鈕 (`RotateCcw`)**：於「記錄」按鈕同列右側設置微型次級按鈕（`w-10 h-9.5`），僅在表單任一欄位（名稱、熱量、蛋白質）含有內容時動態呈現。
 - [x] **誤觸速選標籤零成本還原**：點擊速選標籤或手動輸入後若欲重新輸入，點選重置按鈕即可一鍵清空全部 3 個輸入欄位並關閉聯想選單，免除逐欄手動 backspace 刪除之高操作摩擦。
 - [x] **空狀態維持 100% 全寬大拇指熱區**：當表單為空時，重置按鈕不渲染，「記錄」按鈕維持 100% 盲按熱區，符合 Cal.com 極簡防干擾設計美學。
+
+---
+
+### 27. 手機 App (PWA) 偏好設定引導與 React 19 外在狀態管理 (Mobile PWA & External Store) — ✅ 已完成交付
+- [x] **偏好設定獨立 PWA 引導模組 (`SettingsModal`)**：於身體指標追蹤與備份管理之間配置「手機 App 安裝 (PWA)」獨立 Accordion，支援四種情境動態響應：
+  - `standalone`：已安裝為 App 時呈現「已安裝為 App / 正在以獨立模式運行」綠色徽章。
+  - `installable`：Chromium / Android 環境觸發 `beforeinstallprompt` 一鍵安裝原生彈窗按鈕。
+  - `ios-safari`：iOS Safari 提供清晰三步驟圖文教學（分享按鈕 $\to$ 加入主畫面 $\to$ 新增）。
+  - `unsupported`：友善引導以手機 Safari 或 Chrome 開啟。
+- [x] **React 19 外部狀態訂閱 Hook (`usePwaInstall`)**：採用 React 官方 `useSyncExternalStore` 訂閱媒體查詢 `(display-mode: standalone)` 與環境狀態快照，將狀態判定轉為純衍生資料 (Derived state)，杜絕 `useEffect` 內部同步 `setState` 與串聯渲染 (`react-hooks/set-state-in-effect`)，達成 Lint 與 TypeScript 0 錯誤。
+
+---
+
+### 28. 全方位 SEO 升級與 PWA 規範健全化 (SEO & PWA Rich Snippets) — ✅ 已完成交付
+- [x] **Web App Manifest 規範補齊 (`app/manifest.ts`)**：加入 `id: "/"`、`categories`（health, lifestyle, productivity）、`orientation: "portrait"` 與 `lang: "zh-TW"`；針對 512x512 圖標新增 `purpose: "maskable"` 宣告，達成 Google Lighthouse PWA 滿分標準。
+- [x] **iOS Apple Web App 與搜尋關鍵字配置 (`app/layout.tsx`)**：配置 Next.js 16 官方 `appleWebApp`（`capable: true`、`statusBarStyle: "default"`、`title: "CaloLite"`）強化 iOS 主畫面圖示與獨立視窗整合；注入 12 組長尾搜尋關鍵字 (`keywords`)。
+- [x] **Schema.org FAQPage 豐富結構化問答資料 (`@graph`)**：在全域 JSON-LD 透過 `@graph` 關聯 `WebApplication` 與 `FAQPage`，針對「如何安裝 PWA」、「資料本機隱私保護」與「TDEE 每日熱量預算計算」建立結構化問答，爭取 Google 搜尋結果第一頁之展開式問答卡片 (Rich Snippets) 曝光版位。
+
+
