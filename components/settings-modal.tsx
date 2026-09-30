@@ -406,50 +406,70 @@ export function SettingsModal(props: SettingsModalProps) {
                 </div>
               )}
 
-              {/* 狀態：iOS Safari 手動安裝引導 */}
-              {pwaStatus === "ios-safari" && (
+              {/* 狀態：iOS (Safari / Chrome / 內建瀏覽器) 條列安裝引導 */}
+              {pwaStatus === "ios" && (
                 <div className="flex flex-col gap-2.5">
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    iOS 裝置請依以下步驟將 CaloLite 加入主畫面：
+                    iOS 系統（Safari / Chrome）請依以下步驟將 CaloLite 加入手機主畫面：
                   </p>
                   <ol className="flex flex-col gap-2">
                     <li className="flex items-start gap-2">
                       <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">1</span>
                       <span className="text-xs text-foreground leading-relaxed">
-                        點擊底部工具列的
-                        <Share className="inline w-3 h-3 stroke-[1.8] mx-0.5 text-primary -translate-y-[1px]" />
+                        點擊
+                        <Share className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-[1px]" />
                         <strong>分享</strong>按鈕
+                        <span className="block text-[11px] text-muted-foreground mt-0.5">
+                          • Safari：位於底部工具列中央<br />
+                          • Chrome：位於網址列右側或右下角「…」選單內
+                        </span>
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">2</span>
                       <span className="text-xs text-foreground leading-relaxed">
-                        向下滑動選單，點選
-                        <Plus className="inline w-3 h-3 stroke-[1.8] mx-0.5 text-primary -translate-y-[1px]" />
-                        <strong>加入主畫面</strong>
+                        在分享選單中向下滑動，點選
+                        <Plus className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-[1px]" />
+                        <strong>「加入主畫面」</strong>
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">3</span>
                       <span className="text-xs text-foreground leading-relaxed">
-                        點擊右上角<strong>新增</strong>，完成安裝
+                        點擊右上角<strong>「新增」</strong>，即可在桌面如同原生 App 般隨開即記
                       </span>
                     </li>
                   </ol>
                 </div>
               )}
 
-              {/* 狀態：不支援 */}
-              {pwaStatus === "unsupported" && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  請使用手機版 Safari (iOS) 或 Chrome (Android) 開啟本頁面，即可將 CaloLite 安裝為手機 App。
-                </p>
+              {/* 狀態：其他環境手動安裝引導 */}
+              {pwaStatus === "manual" && (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    如欲安裝為獨立應用程式，請依以下步驟操作：
+                  </p>
+                  <ol className="flex flex-col gap-2">
+                    <li className="flex items-start gap-2">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                      <span className="text-xs text-foreground leading-relaxed">
+                        點擊瀏覽器右上角或右下角選單（<strong>⋮</strong> 或 <strong>⋯</strong>）
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                      <span className="text-xs text-foreground leading-relaxed">
+                        點選<strong>「安裝應用程式」</strong>或<strong>「加到主畫面」</strong>
+                      </span>
+                    </li>
+                  </ol>
+                </div>
               )}
 
               {/* 底部補充說明 */}
               {pwaStatus !== "standalone" && (
                 <p className="text-[11px] text-muted-foreground/70 leading-relaxed pt-0.5">
-                  安裝後將以全螢幕模式啟動，無網址列干擾，體驗等同原生 App。所有資料仍儲存於裝置端。
+                  安裝後將以獨立全螢幕模式啟動，無網址列干擾，體驗等同原生 App。所有資料皆儲存於本機。
                 </p>
               )}
             </div>
