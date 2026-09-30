@@ -51,6 +51,7 @@ fileMatchPattern: 'components/**/*.tsx|app/**/*.tsx|hooks/**/*.ts'
 
 - **函式宣告原則**：元件內部所有 Event Handler 與計算輔助函式，一律使用 `function` 關鍵字宣告，嚴禁宣告為 `const handleClick = () => {}`。
 - **Ref 安全原則**：嚴格遵循 React 19 與 React Compiler 規範，嚴禁在元件 Render 階段讀取或修改 `ref.current`；非同步回調請於 `useEffect` 內部同步 Ref。
+- **Effect 同步禁令 (`react-hooks/set-state-in-effect`)**：嚴禁在 `useEffect` 本體直接同步呼叫 `setState`（引發 Cascading Renders）。外部系統 / 瀏覽器環境檢測（如 `matchMedia`、PWA `standalone`、視窗尺寸等）一律使用 React 19 官方 `useSyncExternalStore` 訂閱；衍生資料直接於 Render 階段即時計算。
 
 ## 6. Cal.com 官方圖示與 Icon 規範 (Lucide Icons)
 

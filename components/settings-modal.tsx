@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Settings, Database, ShieldCheck, Scale, Info } from "lucide-react";
+import { Settings, Database, ShieldCheck, Scale, Info, Smartphone, Share, Plus, CheckCircle, Download } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import { TdeeCalculator } from "@/components/tdee-calculator";
 import { Accordion } from "@/components/ui/accordion";
 import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -32,8 +33,9 @@ export function SettingsModal(props: SettingsModalProps) {
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
-  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "backup" | null>(null);
+  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "pwa" | "backup" | null>(null);
   const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
+  const { status: pwaStatus, promptInstall, justInstalled } = usePwaInstall();
 
   if (!isOpen) {
     return null;
@@ -48,6 +50,12 @@ export function SettingsModal(props: SettingsModalProps) {
   function handleToggleMetrics() {
     setActiveSection(function toggle(prev) {
       return prev === "metrics" ? null : "metrics";
+    });
+  }
+
+  function handleTogglePwa() {
+    setActiveSection(function toggle(prev) {
+      return prev === "pwa" ? null : "pwa";
     });
   }
 
@@ -354,6 +362,96 @@ export function SettingsModal(props: SettingsModalProps) {
                   </div>
                 )}
               </div>
+            </div>
+          </Accordion>
+
+          {/* 手機 App (PWA) 安裝引導區塊 */}
+          <Accordion
+            title="手機 App 安裝 (PWA)"
+            description="將 CaloLite 加入手機主畫面"
+            icon={<Smartphone className="w-4 h-4 stroke-[1.8]" />}
+            isOpen={activeSection === "pwa"}
+            onToggle={handleTogglePwa}
+          >
+            <div className="flex flex-col gap-3">
+              {/* 狀態：已安裝為 App */}
+              {pwaStatus === "standalone" && (
+                <div className="flex items-center gap-2 py-2">
+                  <CheckCircle className="w-4 h-4 text-success stroke-[1.8] shrink-0" />
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-foreground">
+                      {justInstalled ? "安裝成功！" : "已安裝為 App"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      CaloLite 正以獨立 App 模式運行中，享受全螢幕無干擾體驗。
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* 狀態：Chromium / Android 支援一鍵安裝 */}
+              {pwaStatus === "installable" && (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    點擊下方按鈕即可將 CaloLite 安裝至手機主畫面，像原生 App 一樣開啟，無需網址列干擾。
+                  </p>
+                  <button
+                    type="button"
+                    onClick={promptInstall}
+                    className="flex items-center justify-center gap-1.5 w-full bg-primary text-primary-foreground font-medium rounded-xl py-2.5 text-xs transition hover:opacity-90 active:scale-[0.98]"
+                  >
+                    <Download className="w-3.5 h-3.5 stroke-[1.8]" />
+                    <span>安裝 CaloLite App</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 狀態：iOS Safari 手動安裝引導 */}
+              {pwaStatus === "ios-safari" && (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    iOS 裝置請依以下步驟將 CaloLite 加入主畫面：
+                  </p>
+                  <ol className="flex flex-col gap-2">
+                    <li className="flex items-start gap-2">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                      <span className="text-xs text-foreground leading-relaxed">
+                        點擊底部工具列的
+                        <Share className="inline w-3 h-3 stroke-[1.8] mx-0.5 text-primary -translate-y-[1px]" />
+                        <strong>分享</strong>按鈕
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                      <span className="text-xs text-foreground leading-relaxed">
+                        向下滑動選單，點選
+                        <Plus className="inline w-3 h-3 stroke-[1.8] mx-0.5 text-primary -translate-y-[1px]" />
+                        <strong>加入主畫面</strong>
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">3</span>
+                      <span className="text-xs text-foreground leading-relaxed">
+                        點擊右上角<strong>新增</strong>，完成安裝
+                      </span>
+                    </li>
+                  </ol>
+                </div>
+              )}
+
+              {/* 狀態：不支援 */}
+              {pwaStatus === "unsupported" && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  請使用手機版 Safari (iOS) 或 Chrome (Android) 開啟本頁面，即可將 CaloLite 安裝為手機 App。
+                </p>
+              )}
+
+              {/* 底部補充說明 */}
+              {pwaStatus !== "standalone" && (
+                <p className="text-[11px] text-muted-foreground/70 leading-relaxed pt-0.5">
+                  安裝後將以全螢幕模式啟動，無網址列干擾，體驗等同原生 App。所有資料仍儲存於裝置端。
+                </p>
+              )}
             </div>
           </Accordion>
 

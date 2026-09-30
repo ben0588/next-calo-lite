@@ -121,7 +121,68 @@ export { default } from "@/lib/proxy-handler";
 
 ---
 
-## 六、高風險禁止項目（Guardrails）
+## 六、React 19 狀態同步與 Effect 規範 (`react-hooks/set-state-in-effect`)
+
+React 19 嚴格禁止在 `useEffect` 本體中**同步呼叫 `setState`**，以杜絕串聯渲染 (Cascading Renders) 與水合閃爍。
+
+### 1. 外部系統 / 瀏覽器環境訂閱：一律使用 `useSyncExternalStore`
+
+凡涉及瀏覽器視窗、媒體查詢 (`matchMedia`)、PWA Standalone、線上狀態 (`navigator.onLine`) 等外部狀態，**禁止**在 `useEffect` 中讀取並 `setState`，必須使用 `useSyncExternalStore`：
+
+```tsx
+// ✅ 正確：透過 useSyncExternalStore 訂閱外部狀態，支援 SSR 安全快照
+import { useSyncExternalStore } from "react";
+
+function subscribe(callback: () => void) {
+  const mql = window.matchMedia("(display-mode: standalone)");
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getSnapshot() {
+  return window.matchMedia("(display-mode: standalone)").matches;
+}
+
+function getServerSnapshot() {
+  return false; // SSR 階段保底，避免水合不一致
+}
+
+export function useIsStandalone() {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+// ❌ 錯誤：在 useEffect 內同步 setState，觸發 ESLint react-hooks/set-state-in-effect
+useEffect(() => {
+  if (window.matchMedia("(display-mode: standalone)").matches) {
+    setIsStandalone(true); // ❌ 禁止！引發 Cascading Render
+  }
+}, []);
+```
+
+### 2. 衍生狀態即時推導（Derived State）
+
+凡可由既有 Props、Store 或 External State 計算出的數值，直接於 Render 階段計算，**嚴禁**開一個 State 在 Effect 裡面同步：
+
+```tsx
+// ✅ 正確：直接於 Render 階段推導
+const isReady = hasMounted && isConnected;
+
+// ❌ 錯誤：用 Effect 同步衍生狀態
+const [isReady, setIsReady] = useState(false);
+useEffect(() => {
+  setIsReady(hasMounted && isConnected); // ❌ 冗餘渲染
+}, [hasMounted, isConnected]);
+```
+
+### 3. Effect 的合法使用邊界
+
+`useEffect` 僅允許用於：
+1. **向外部系統發起命令**（例如：操作 Canvas、手動綁定第三方程式庫）。
+2. **監聽真實非同步原生事件**並於 Callback 中更新 State（例如：`addEventListener("beforeinstallprompt", handler)`、計時器、WebSocket 回呼）。
+
+---
+
+## 七、高風險禁止項目（Guardrails）
 
 | 禁止行為                                           | 原因                                             |
 | -------------------------------------------------- | ------------------------------------------------ |
@@ -129,3 +190,5 @@ export { default } from "@/lib/proxy-handler";
 | 將 `redirect()` 放在 try-catch 內                  | next-intl redirect 本身是 throw，會被 catch 吞掉 |
 | 在 `"use client"` 檔案直接 import DAL 函式         | 違反 Server/Client 邊界                          |
 | 修改或刪除 `proxy.ts`                              | 影響 i18n 路由與路由守衛                         |
+| 在 `useEffect` 本體直接同步呼叫 `setState`         | 違反 `react-hooks/set-state-in-effect`，造成 Cascading Renders 與效能耗損 |
+
