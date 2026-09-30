@@ -373,8 +373,8 @@ graph TD
 - [x] **偏好設定獨立 PWA 引導模組 (`SettingsModal`)**：於身體指標追蹤與備份管理之間配置「手機 App 安裝 (PWA)」獨立 Accordion，支援四種情境動態響應：
   - `standalone`：已安裝為 App 時呈現「已安裝為 App / 正在以獨立模式運行」綠色徽章。
   - `installable`：Chromium / Android 環境觸發 `beforeinstallprompt` 一鍵安裝原生彈窗按鈕。
-  - `ios-safari`：iOS Safari 提供清晰三步驟圖文教學（分享按鈕 $\to$ 加入主畫面 $\to$ 新增）。
-  - `unsupported`：友善引導以手機 Safari 或 Chrome 開啟。
+  - `ios`：iOS 系統（Safari / Chrome / 內建瀏覽器）統一提供三步驟條列教學（分享按鈕 $\to$ 加入主畫面 $\to$ 新增）。
+  - `manual`：其他桌面或手動環境提供選單「安裝應用程式」指引。
 - [x] **React 19 外部狀態訂閱 Hook (`usePwaInstall`)**：採用 React 官方 `useSyncExternalStore` 訂閱媒體查詢 `(display-mode: standalone)` 與環境狀態快照，將狀態判定轉為純衍生資料 (Derived state)，杜絕 `useEffect` 內部同步 `setState` 與串聯渲染 (`react-hooks/set-state-in-effect`)，達成 Lint 與 TypeScript 0 錯誤。
 
 ---

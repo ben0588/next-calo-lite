@@ -18,8 +18,8 @@ interface BeforeInstallPromptEvent extends Event {
 export type PwaInstallStatus =
   | "standalone"      // 已經以 App 模式運行
   | "installable"     // Chromium beforeinstallprompt 可用，支援一鍵安裝
-  | "ios-safari"      // iOS Safari，需手動引導
-  | "unsupported";    // 不支援或無法判斷
+  | "ios"             // iOS 裝置 (Safari / Chrome 等)，Apple 系統限制無一鍵按鈕，需條列手動步驟
+  | "manual";         // 其他環境，提供選單安裝引導
 
 interface UsePwaInstallReturn {
   /** 當前 PWA 安裝狀態 */
@@ -41,10 +41,10 @@ function subscribeStandalone(callback: () => void) {
 }
 
 // 用戶端快照：安全判定目前環境
-function getClientSnapshot(): "standalone" | "ios-safari" | "unsupported" {
-  if (typeof window === "undefined") return "unsupported";
+function getClientSnapshot(): "standalone" | "ios" | "manual" {
+  if (typeof window === "undefined") return "manual";
 
-  // 1. standalone 檢測
+  // 1. standalone 檢測（已安裝）
   if (
     window.matchMedia("(display-mode: standalone)").matches ||
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
@@ -52,23 +52,22 @@ function getClientSnapshot(): "standalone" | "ios-safari" | "unsupported" {
     return "standalone";
   }
 
-  // 2. iOS Safari 檢測：iOS 且非 Chrome/Firefox
+  // 2. iOS 裝置檢測（iPhone / iPad / iPod，不論 Safari、Chrome、Edge、Line 內開）
   const ua = window.navigator.userAgent;
   const isIos =
     /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|Chrome/.test(ua);
 
-  if (isIos && isSafari) {
-    return "ios-safari";
+  if (isIos) {
+    return "ios";
   }
 
-  return "unsupported";
+  return "manual";
 }
 
-// 伺服器端快照：預設為 unsupported 確保水合一致
-function getServerSnapshot(): "standalone" | "ios-safari" | "unsupported" {
-  return "unsupported";
+// 伺服器端快照：預設為 manual 確保水合一致
+function getServerSnapshot(): "standalone" | "ios" | "manual" {
+  return "manual";
 }
 
 export function usePwaInstall(): UsePwaInstallReturn {
@@ -120,3 +119,4 @@ export function usePwaInstall(): UsePwaInstallReturn {
 
   return { status, promptInstall, justInstalled };
 }
+
