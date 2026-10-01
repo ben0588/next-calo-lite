@@ -156,7 +156,7 @@ export default async function RootLayout({
             name: "CaloLite 是否需要註冊帳號才能使用？我的資料安全嗎？",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "不需要註冊即可直接使用！CaloLite 採用 Local-First 本機優先架構，所有飲食紀錄與身體數據預設 100% 儲存在您的裝置端 IndexedDB 中，絕不上傳任何第三方伺服器。若需跨裝置同步，可自由選用 Google 或 LINE 安全登入備份。",
+              text: "不需要註冊即可直接使用！CaloLite 採用 Local-First 本機優先架構，所有飲食紀錄與身體數據預設 100% 儲存在您的裝置端 IndexedDB 中，訪客狀態下不會上傳任何外部伺服器。若需跨裝置同步，可自由選用 Google 或 LINE 安全登入備份，並隨時可一鍵銷毀雲端資料。",
             },
           },
           {

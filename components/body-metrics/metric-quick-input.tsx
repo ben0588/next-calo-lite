@@ -124,7 +124,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
   }
 
   return (
-    <div className="w-full bg-card border border-border rounded-xl p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all">
+    <div className="w-full backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-2xl p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all">
       {!isEditing && hasRecorded ? (
         // 已記錄模式：極簡膠囊展示，不佔高度
         <div className="flex items-center justify-between gap-2">
@@ -224,7 +224,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                       handleSave();
                     }
                   }}
-                  className="w-full pl-8 pr-2 py-1.5 bg-background border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition"
+                  className="w-full pl-8 pr-2 py-1.5 bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-black/10 transition shadow-xs"
                 />
               </div>
             )}
@@ -250,14 +250,14 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                       handleSave();
                     }
                   }}
-                  className="w-full pl-8 pr-7 py-1.5 bg-background border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition"
+                  className="w-full pl-8 pr-7 py-1.5 bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-black/10 transition shadow-xs"
                 />
                 <button
                   type="button"
                   onClick={() => setIsWaistGuideOpen(true)}
                   title="如何測量腰圍？"
                   aria-label="如何測量腰圍？"
-                  className="absolute right-1.5 p-1 text-muted-foreground hover:text-foreground active:scale-90 transition rounded-md"
+                  className="absolute right-1.5 p-1 text-muted-foreground hover:text-foreground active:scale-90 transition rounded-full"
                 >
                   <Info className="w-3.5 h-3.5 stroke-[1.8]" />
                 </button>
@@ -269,17 +269,17 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center justify-center h-8 px-3 bg-primary text-primary-foreground text-xs font-semibold rounded-lg active:scale-95 transition-all shadow-xs"
+              className="inline-flex items-center justify-center h-8 w-8 bg-foreground text-background rounded-full active:scale-90 transition-all shadow-xs"
               title="儲存身體數據"
             >
-              <Check className="w-3.5 h-3.5 stroke-[2.2]" />
+              <Check className="w-4 h-4 stroke-[2.2]" />
             </button>
 
             {hasRecorded && (
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="inline-flex items-center justify-center h-8 px-2 text-muted-foreground hover:text-foreground text-xs rounded-lg hover:bg-muted active:scale-95 transition-all"
+                className="inline-flex items-center justify-center h-8 w-8 text-muted-foreground hover:text-foreground text-xs rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-90 transition-all"
                 title="取消"
               >
                 ✕

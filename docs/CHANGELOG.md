@@ -430,9 +430,69 @@ graph TD
   - 將對話框自 `max-w-sm` (384px) 提升為 `max-w-md` (448px)，橫向舒展 64px 呼吸空間，徹底釋放多欄按鈕擁擠壓力。
 - [x] **目標套用按鈕上下分層防截斷 (`tdee-calculator.tsx`)**：
   - 「高效減脂 (-20%)」與「維持體重」按鈕重構為上下分層排版（首行標籤、次行數值與套用 CTA），徹底消滅文字被腰斬截斷為 `(-2...` 的問題。
-- [x] **重置日週期排版與提示緊湊化**：
-  - 週期按鈕精簡為 `5天`、`7天 (推薦)`、`10天`、`14天`，四欄平鋪不折行。
-  - 免責與科普說明精煉為單行高密度提示（TDEE 處與重置日處），消除無謂的高度堆疊。
+---
+
+### 33. 全面升級 Apple HIG 與 Apple Health 設計美學系統 (Design System Evolution to Apple HIG) — ✅ 已完成交付
+- [x] **工作區設計指引規範重構 (`.kiro/steering/ui-ux.md`)**：
+  - 由原先 Cal.com SaaS 規範全面切換至 Apple HIG 現代健康美學與 [`docs/DESIGN.md`](../../DESIGN.md)。
+  - 確立階層化圓角（按鈕與標籤 `rounded-full`、卡片 `rounded-2xl`）、44px 觸控、防抖佈局與 Apple Health 環形進度儀表（Activity Rings）閉環心理學。
+- [x] **全域色彩與設計 Tokens 重塑 (`app/globals.css`)**：
+  - 淺色模式：畫布切換至 Apple Canvas Parchment 羊皮淺灰（`#f5f5f7`），卡片切換至純白懸浮高亮（`#ffffff`），文字套用 Apple Ink 墨水黑（`#1d1d1f`），主色採用 Apple Action Blue（`#0071e3`）與 Health Emerald（`#34c759`）。
+  - 深色模式：採用 Apple OLED Pure Black（`#000000`）與 Dark Surface 次級暗灰（`#1c1c1e`）。
+- [x] **首頁熱量卡片重構為 Apple Health Activity Ring 環形儀表 (`calorie-progress.tsx`)**：
+  - 由單一橫條進度條升級為雙軸佈局：左側 116px Apple 標誌性環形儀表盤（中央直覺展示剩餘/超標額度、外圈健康綠圓潤圓弧閉環）、右側整齊羅列已攝取熱量、百分比、蛋白質微型進度條與目標行內即時編輯。
+---
+
+### 34. 正統 Apple Glassmorphism 毛玻璃材質重塑與色彩精修 (Pure Glass & Obsidian Ink) — ✅ 已完成交付
+- [x] **徹底根除廉價實心藍大按鈕與水泥死灰塊 (`app/globals.css`)**：
+  - 主色回歸 Apple 旗艦級 Ink 曜石墨黑（`#1d1d1f`），「記錄」主按鈕全面採用高雅黑白圓角膠囊（`rounded-full`），杜絕刺眼的高彩度藍色磚頭。
+  - 邊框改用超精細微透明描邊 `border-black/[0.08]`，注入 `backdrop-blur-2xl` 毛玻璃微透水潤感。
+- [x] **Apple 環形儀表精密化與漸層雕刻 (`calorie-progress.tsx`)**：
+  - 注入 Apple 專屬 SVG LinearGradient 微漸層（翡翠薄荷綠、香檳琥珀金、珊瑚玫瑰紅）。
+  - 筆觸優化為細緻 7.5px，底環套用微透軌跡 `stroke-black/[0.04]`，圓心數值重構為典雅大氣排版。
+- [x] **全域表單、日期膠囊與標籤去灰純化 (`page.tsx`、`date-navigator.tsx`、`metric-quick-input.tsx`、`quick-chips.tsx`)**：
+  - 輸入框全面改為純白浮動晶透盒（`bg-white dark:bg-zinc-800`），告別髒灰色塊。
+  - 日期翻頁器與餐別分段器升級為一體成型膠囊盒，體態儲存按鈕升級為圓形膠囊。
+
+---
+
+### 35. 下拉選單實體遮罩防透化與全站彈窗表單純白精修 (Solid Dropdown & Universal Pure Inputs) — ✅ 已完成交付
+- [x] **下拉選單實體純白遮蔽 (`user-account-menu.tsx`)**：
+  - 帳號選單浮層升級為 `bg-white dark:bg-zinc-900 shadow-[0_12px_40px_rgba(0,0,0,0.14)]` 實心遮蔽底層，徹底根除底層「2346 kcal」大黑字透光疊字問題。
+- [x] **全站所有輸入框徹底消滅灰底 (`tdee-calculator.tsx`、`settings-modal.tsx`、`food-library-drawer.tsx`)**：
+  - TDEE 計算機（年齡、身高、體重、活動強度 PAL、性別膠囊）、設定彈窗（自訂目標、自訂天數）與食物庫搜尋框，全部對齊首頁升級為純白浮動晶透盒（`bg-white dark:bg-zinc-800 border-black/[0.08]`）。
+
+---
+
+### 36. 資料備份純白膠囊按鈕升級與 Local-First 雲端架構描述校準 (`settings-modal.tsx`) — ✅ 已完成交付
+- [x] **資料備份按鈕全面純白膠囊化**：
+  - 「匯出備份 (.json)」與「匯入還原備份」由灰色方塊升級為 Apple 純白晶透圓角膠囊按鈕（`rounded-full bg-white border-black/[0.08] shadow-xs`）。
+- [x] **架構描述客觀對齊真實雙向同步功能**：
+  - 將舊版「絕不回傳任何伺服器」修正為現代「本機優先 (Local-First) 與資料主權」架構描述，明確說明訪客模式下 100% 離線 IndexedDB，登入第三方帳號後自動同步加密雲端快照，並保留隨時一鍵銷毀雲端備份的完整資料主權。
+
+---
+
+### 37. 全站 SEO 結構化資料、PWA 說明與設計規範註解精準校準 — ✅ 已完成交付
+- [x] **全站 JSON-LD FAQ 結構化資料描述校準 (`app/layout.tsx`)**：
+  - 將 Google 搜尋問答中「絕不上傳伺服器」的矛盾修正為客觀準確的「訪客模式下不上傳，登入後安全同步加密雲端，隨時可一鍵銷毀」。
+- [x] **PWA 手機安裝底部說明精準化 (`settings-modal.tsx`)**：
+  - 由原本武斷的「所有資料皆儲存於本機」修正為「採用本機優先儲存，離線隨時可用」。
+- [x] **全站程式碼註解清潔**：
+  - 全面將殘留之 Cal.com 註解對齊為 Apple HIG 現代介面美學標準。
+
+---
+
+### 38. 產出 UI 大演進手冊 (docs/UI_REDESIGN_SHOWCASE.md) — ✅ 已完成交付
+- [x] **建立《CaloLite 介面世代大演進：從 Cal.com SaaS 到 Apple 現代健康美學》專題手冊**：
+  - 收錄舊版介面 (`20261001-old.png`) 與新版三大狀態實機截圖 (`20261001-new-0.png`、`new-1.png`、`new-2.png`)。
+  - 條列核心儀表板、色彩漸層、表單輸入框與膠囊按鈕四大維度之深度對比矩陣與 Design Tokens 演進表。
+
+
+
+
+
+
+
 
 
 

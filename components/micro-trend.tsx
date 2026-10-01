@@ -52,7 +52,7 @@ export function MicroTrend(props: MicroTrendProps) {
   const TOP_PADDING = 20;    // 預留頂部數值排空間
   const BOTTOM_BASELINE = 114; // 柱體底線
   const MAX_BAR_HEIGHT = BOTTOM_BASELINE - TOP_PADDING; // 可繪製最大高度 (94px)
-  const BAR_WIDTH = 24;      // 柱體寬度 (符合 Cal.com 幾何節奏)
+  const BAR_WIDTH = 24;      // 柱體寬度 (符合 Apple 幾何節奏)
   const CORNER_RADIUS = 4;   // DESIGN.md 規範之微半徑 rx=4
 
   // 計算體重與腰圍 7 日走勢統計資訊

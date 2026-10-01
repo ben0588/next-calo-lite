@@ -252,17 +252,17 @@ export default function Home() {
         </div>
       )}
 
-      {/* 食物與熱量/蛋白質輸入表單：對稱雙數值 + 全寬 CTA 佈局 */}
-      <section className="shrink-0 bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-        <form onSubmit={handleAddEntry} className="flex flex-col gap-2.5">
+      {/* 食物與熱量/蛋白質輸入表單：Apple 毛玻璃 + 曜石墨黑膠囊 CTA 佈局 */}
+      <section className="shrink-0 backdrop-blur-2xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.25)]">
+        <form onSubmit={handleAddEntry} className="flex flex-col gap-3">
           {/* 頂部四餐別膠囊切換器 (44px 觸控面積，依時間自動預設) */}
           <MealSegmentControl
             selectedMeal={selectedMeal}
             onSelectMeal={setSelectedMeal}
           />
 
-          <div className="relative flex flex-col gap-1">
-            <label htmlFor="food-name" className="text-xs font-medium text-muted-foreground">
+          <div className="relative flex flex-col gap-1.5">
+            <label htmlFor="food-name" className="text-xs font-semibold text-foreground/80 px-0.5">
               食物名稱
             </label>
             <input
@@ -281,7 +281,7 @@ export default function Home() {
               required
               maxLength={50}          // [資安] 食物名稱長度上限，與 sanitizeFoodName 同步
               autoComplete="off"
-              className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+              className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs"
             />
 
             {/* 食物名稱即時歷史聯想下拉浮層 */}
@@ -307,9 +307,9 @@ export default function Home() {
           />
 
           {/* 第二排：熱量 (50%) + 蛋白質 (50%) 左右對稱並排 */}
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="food-calories" className="text-xs font-medium text-muted-foreground">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="food-calories" className="text-xs font-semibold text-foreground/80 px-0.5">
                 熱量 (kcal)
               </label>
               <input
@@ -323,12 +323,12 @@ export default function Home() {
                 max="10000"
                 step="1"
                 required
-                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+                className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs font-mono"
               />
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="food-protein" className="text-xs font-medium text-muted-foreground">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="food-protein" className="text-xs font-semibold text-foreground/80 px-0.5">
                 蛋白質 (g) <span className="text-[10px] text-muted-foreground font-normal">(選填)</span>
               </label>
               <input
@@ -341,17 +341,17 @@ export default function Home() {
                 min="0"
                 max="500"
                 step="0.1"
-                className="bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary transition"
+                className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs font-mono"
               />
             </div>
           </div>
 
-          {/* 第三排：操作列（單手大拇指熱區；有內容時條件式呈現一鍵清空） */}
-          <div className="mt-0.5 flex items-center gap-2">
+          {/* 第三排：操作列（Apple 曜石墨黑全圓角膠囊按鈕） */}
+          <div className="mt-1 flex items-center gap-2">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-9.5 flex-1 bg-primary text-primary-foreground font-semibold rounded-lg text-sm transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+              className="h-11 flex-1 bg-foreground text-background font-semibold rounded-full text-sm tracking-wide transition hover:opacity-90 active:scale-[0.98] shadow-sm disabled:opacity-50"
             >
               記錄
             </button>
@@ -361,9 +361,9 @@ export default function Home() {
                 onClick={handleResetForm}
                 title="清空輸入內容"
                 aria-label="清空輸入內容"
-                className="h-9.5 px-3 bg-muted border border-border text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg text-sm transition flex items-center justify-center shrink-0 active:scale-95"
+                className="h-11 w-11 bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground hover:text-foreground rounded-full text-sm transition flex items-center justify-center shrink-0 active:scale-90"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-4 h-4 stroke-[2]" />
               </button>
             )}
           </div>
@@ -380,14 +380,14 @@ export default function Home() {
               ? `${selectedRange.startDate} 紀錄`
               : `${selectedRange.startDate} ~ ${selectedRange.endDate} 紀錄`}
           </h2>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground font-mono">
             共 {filteredEntries.length} 筆
           </span>
         </div>
 
         {filteredEntries.length === 0 ? (
-          <div className="bg-card border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)] py-8">
-            <p className="text-sm font-medium text-card-foreground">
+          <div className="backdrop-blur-xl bg-white/60 dark:bg-zinc-900/60 border border-white/60 dark:border-white/10 rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-xs py-8">
+            <p className="text-sm font-medium text-foreground">
               該期間尚無飲食紀錄
             </p>
             <p className="text-xs text-muted-foreground">
@@ -403,25 +403,25 @@ export default function Home() {
               return (
                 <li
                   key={entry.id}
-                  className="bg-card border border-border rounded-lg p-2.5 flex items-center justify-between gap-3 shadow-2xs shrink-0"
+                  className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-[0_2px_12px_rgba(0,0,0,0.02)] shrink-0 transition"
                 >
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded border border-border/60 shrink-0">
+                      <span className="text-[10px] font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground px-2 py-0.5 rounded-full border border-black/[0.04] dark:border-white/[0.06] shrink-0">
                         {mealLabel}
                       </span>
-                      <span className="font-medium text-card-foreground text-sm truncate">
+                      <span className="font-semibold text-foreground text-sm truncate">
                         {entry.name}
                       </span>
                     </div>
-                    <time className="text-xs text-muted-foreground mt-0.5">
+                    <time className="text-xs text-muted-foreground/80 mt-0.5 font-mono">
                       {formatTimestampToDate(entry.createdAt)} {formatTime(entry.createdAt)}
                     </time>
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
                     <div className="flex flex-col items-end">
-                      <span className="font-semibold text-foreground text-sm leading-tight">
+                      <span className="font-bold text-foreground text-sm leading-tight font-mono tabular-nums">
                         {entry.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
                       </span>
                       {typeof entry.protein === "number" && entry.protein > 0 ? (
@@ -436,7 +436,7 @@ export default function Home() {
                       onClick={function onDeleteClick() {
                         handleDeleteEntry(entry.id);
                       }}
-                      className="text-danger hover:bg-muted px-2 py-1 rounded-md text-xs font-medium transition active:scale-95"
+                      className="text-muted-foreground hover:text-danger hover:bg-danger/10 px-2 py-1 rounded-full text-xs font-medium transition active:scale-90"
                     >
                       刪除
                     </button>

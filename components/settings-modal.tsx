@@ -368,7 +368,7 @@ export function SettingsModal(props: SettingsModalProps) {
                       type="date"
                       value={refeedSettings.startDate || getLocalDateString()}
                       onChange={(e) => updateRefeedSettings({ startDate: e.target.value })}
-                      className="px-2 py-1 text-xs bg-muted border border-border rounded-md text-foreground focus:outline-none focus:border-amber-500"
+                      className="px-3 py-1.5 text-xs bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 rounded-xl text-foreground font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     />
                   </div>
 
@@ -530,7 +530,7 @@ export function SettingsModal(props: SettingsModalProps) {
                         const val = e.target.value ? parseFloat(e.target.value) : undefined;
                         updateMetricSettings({ targetWeightKg: val });
                       }}
-                      className="w-24 px-2.5 py-1 text-xs bg-muted border border-border rounded-md text-foreground text-right focus:outline-none focus:border-primary"
+                      className="w-24 px-3 py-1.5 text-xs bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 rounded-xl text-foreground text-right font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10"
                     />
                   </div>
                 )}
@@ -642,7 +642,7 @@ export function SettingsModal(props: SettingsModalProps) {
               {/* 底部補充說明 */}
               {pwaStatus !== "standalone" && (
                 <p className="text-[11px] text-muted-foreground/70 leading-relaxed pt-0.5">
-                  安裝後將以獨立全螢幕模式啟動，無網址列干擾，體驗等同原生 App。所有資料皆儲存於本機。
+                  安裝後將以獨立全螢幕模式啟動，無網址列干擾，體驗等同原生 App。採用本機優先儲存，離線隨時可用。
                 </p>
               )}
             </div>
@@ -659,30 +659,30 @@ export function SettingsModal(props: SettingsModalProps) {
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary stroke-[1.8]" />
-                  <span>100% 離線儲存與資料主權</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-foreground stroke-[1.8]" />
+                  <span>本機優先 (Local-First) 與資料主權</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  您的所有飲食與身體數據皆保存於裝置端 IndexedDB，絕不回傳任何外部伺服器。
+                  預設 100% 離線保存於裝置端 IndexedDB。若使用第三方登入，將自動即時同步至個人加密雲端快照，支援跨裝置無縫使用。
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  建議定期匯出備份以防瀏覽器清除暫存。
+                  您可隨時在帳號選單一鍵「徹底清空雲端備份（保留本機）」，亦可在此手動匯出離線備份，資料所有權 100% 歸您所有。
                 </p>
                 <Link
                   href="/privacy"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline font-medium w-fit pt-0.5"
+                  className="inline-flex items-center gap-1 text-[11px] text-foreground hover:underline font-semibold w-fit pt-0.5"
                 >
                   <span>查看隱私權承諾</span>
                   <span>→</span>
                 </Link>
               </div>
 
-              <div className="flex items-center gap-2 pt-1 border-t border-border/70">
+              <div className="flex items-center gap-2 pt-1.5 border-t border-border/70">
                 <button
                   type="button"
                   onClick={handleExportClick}
-                  className="flex-1 bg-muted hover:bg-border/60 text-foreground border border-border px-3 py-2 rounded-xl text-xs font-medium transition active:scale-95 text-center"
+                  className="flex-1 bg-white dark:bg-zinc-800 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-foreground border border-black/[0.08] dark:border-white/10 px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
                 >
                   匯出備份 (.json)
                 </button>
@@ -690,7 +690,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleTriggerImport}
-                  className="flex-1 bg-muted hover:bg-border/60 text-foreground border border-border px-3 py-2 rounded-xl text-xs font-medium transition active:scale-95 text-center"
+                  className="flex-1 bg-white dark:bg-zinc-800 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-foreground border border-black/[0.08] dark:border-white/10 px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
                 >
                   匯入還原備份
                 </button>

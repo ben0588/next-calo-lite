@@ -202,17 +202,17 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         <div className="flex flex-col gap-3">
           {/* 性別選擇微型膠囊 */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-medium text-muted-foreground">
+            <label className="text-[11px] font-semibold text-foreground/80 px-0.5">
               性別
             </label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => handleGenderChange("male")}
-              className={`py-1 px-3 rounded-lg text-xs font-medium border transition-all active:scale-95 ${
+              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
                 gender === "male"
-                  ? "bg-primary text-primary-foreground border-primary shadow-2xs"
-                  : "bg-muted text-card-foreground border-border hover:bg-muted/80"
+                  ? "bg-foreground text-background border-transparent"
+                  : "bg-white dark:bg-zinc-800 text-foreground border-black/[0.08] dark:border-white/10 hover:bg-black/[0.03]"
               }`}
             >
               男 (Male)
@@ -220,10 +220,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             <button
               type="button"
               onClick={() => handleGenderChange("female")}
-              className={`py-1 px-3 rounded-lg text-xs font-medium border transition-all active:scale-95 ${
+              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
                 gender === "female"
-                  ? "bg-primary text-primary-foreground border-primary shadow-2xs"
-                  : "bg-muted text-card-foreground border-border hover:bg-muted/80"
+                  ? "bg-foreground text-background border-transparent"
+                  : "bg-white dark:bg-zinc-800 text-foreground border-black/[0.08] dark:border-white/10 hover:bg-black/[0.03]"
               }`}
             >
               女 (Female)
@@ -231,10 +231,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
           </div>
         </div>
 
-        {/* 年齡 / 身高 / 體重 三欄緊湊輸入框 */}
+        {/* 年齡 / 身高 / 體重 三欄純白微透浮動輸入框 */}
         <div className="grid grid-cols-3 gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-age" className="text-[11px] font-medium text-muted-foreground">
+            <label htmlFor="tdee-age" className="text-[11px] font-semibold text-foreground/80 px-0.5">
               年齡 (歲)
             </label>
             <input
@@ -245,12 +245,12 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               placeholder="例如：28"
               min="10"
               max="120"
-              className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
+              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-height" className="text-[11px] font-medium text-muted-foreground">
+            <label htmlFor="tdee-height" className="text-[11px] font-semibold text-foreground/80 px-0.5">
               身高 (cm)
             </label>
             <input
@@ -262,12 +262,12 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               min="50"
               max="250"
               step="0.1"
-              className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
+              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-weight" className="text-[11px] font-medium text-muted-foreground">
+            <label htmlFor="tdee-weight" className="text-[11px] font-semibold text-foreground/80 px-0.5">
               體重 (kg)
             </label>
             <input
@@ -279,21 +279,21 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               min="20"
               max="300"
               step="0.1"
-              className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
+              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
             />
           </div>
         </div>
 
         {/* 日常活動強度下拉選單 */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="tdee-activity" className="text-[11px] font-medium text-muted-foreground">
+          <label htmlFor="tdee-activity" className="text-[11px] font-semibold text-foreground/80 px-0.5">
             日常活動強度 (PAL)
           </label>
           <select
             id="tdee-activity"
             value={activityLevel}
             onChange={handleActivityChange}
-            className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
+            className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 transition"
           >
             {ACTIVITY_OPTIONS.map(function renderOption(opt) {
               return (
@@ -309,15 +309,15 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         {calcResult ? (
           <div className="flex flex-col gap-2.5 pt-1">
             {/* 基礎指標數值小列 */}
-            <div className="bg-muted/40 border border-border rounded-lg p-2.5 flex items-center justify-between text-xs">
+            <div className="bg-white/80 dark:bg-zinc-800/80 border border-black/[0.06] dark:border-white/10 rounded-xl p-2.5 flex items-center justify-between text-xs shadow-xs">
               <div className="flex flex-col">
-                <span className="text-[10px] text-muted-foreground">基礎代謝 (BMR)</span>
-                <span className="font-semibold text-foreground">
+                <span className="text-[10px] text-muted-foreground font-medium">基礎代謝 (BMR)</span>
+                <span className="font-bold text-foreground font-mono tabular-nums">
                   {calcResult.bmr} <span className="text-[10px] font-normal text-muted-foreground">kcal</span>
                 </span>
               </div>
 
-              <div className="h-6 w-px bg-border" />
+              <div className="h-6 w-px bg-border/60" />
 
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground">總消耗 (TDEE)</span>
