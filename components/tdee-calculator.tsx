@@ -258,10 +258,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               type="number"
               value={height}
               onChange={handleHeightChange}
-              placeholder="例如：175"
+              placeholder="例如：175.5"
               min="50"
               max="250"
-              step="0.5"
+              step="0.1"
               className="w-full bg-muted border border-border text-foreground rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
             />
           </div>
@@ -275,7 +275,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               type="number"
               value={weight}
               onChange={handleWeightChange}
-              placeholder="例如：70"
+              placeholder="例如：68.5"
               min="20"
               max="300"
               step="0.1"
@@ -337,49 +337,49 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               </div>
             </div>
 
-            {/* 雙模式套用目標按鈕卡片（緊湊橫向排版：高度減半，小螢幕 100% 完整露出） */}
+            {/* 雙模式套用目標按鈕卡片（上下分層防截斷排版） */}
             <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.fatLossCalories)}
-                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2 text-left flex items-center justify-between transition-all active:scale-[0.98] shadow-2xs group"
+                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
-                <div className="flex flex-col min-w-0 pr-1">
-                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-foreground">
-                    <Flame className="w-3.5 h-3.5 text-danger stroke-[2] shrink-0" />
-                    <span className="truncate">高效減脂 (-20%)</span>
-                  </div>
-                  <span className="text-[10px] text-primary font-medium group-hover:underline truncate">
-                    套用目標 →
-                  </span>
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
+                  <Flame className="w-3.5 h-3.5 text-danger stroke-[2] shrink-0" />
+                  <span className="whitespace-nowrap">高效減脂 (-20%)</span>
                 </div>
-                <div className="flex flex-col items-end shrink-0 leading-tight">
-                  <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    {calcResult.fatLossCalories}
+                <div className="flex items-baseline justify-between w-full">
+                  <div className="flex items-baseline gap-0.5">
+                    <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors font-mono">
+                      {calcResult.fatLossCalories}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">kcal</span>
+                  </div>
+                  <span className="text-[10px] text-primary font-medium group-hover:underline">
+                    套用 →
                   </span>
-                  <span className="text-[9px] text-muted-foreground">kcal/日</span>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.maintenanceCalories)}
-                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2 text-left flex items-center justify-between transition-all active:scale-[0.98] shadow-2xs group"
+                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
-                <div className="flex flex-col min-w-0 pr-1">
-                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-foreground">
-                    <Scale className="w-3.5 h-3.5 text-success stroke-[2] shrink-0" />
-                    <span className="truncate">維持體重</span>
-                  </div>
-                  <span className="text-[10px] text-primary font-medium group-hover:underline truncate">
-                    套用目標 →
-                  </span>
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
+                  <Scale className="w-3.5 h-3.5 text-success stroke-[2] shrink-0" />
+                  <span className="whitespace-nowrap">維持體重</span>
                 </div>
-                <div className="flex flex-col items-end shrink-0 leading-tight">
-                  <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    {calcResult.maintenanceCalories}
+                <div className="flex items-baseline justify-between w-full">
+                  <div className="flex items-baseline gap-0.5">
+                    <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors font-mono">
+                      {calcResult.maintenanceCalories}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">kcal</span>
+                  </div>
+                  <span className="text-[10px] text-primary font-medium group-hover:underline">
+                    套用 →
                   </span>
-                  <span className="text-[9px] text-muted-foreground">kcal/日</span>
                 </div>
               </button>
             </div>
@@ -440,8 +440,8 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         </div>
 
         {/* 常駐精簡免責提醒 */}
-        <p className="text-[10px] text-muted-foreground/75 text-center pt-0.5">
-          本試算僅供日常健康管理參考，不得取代專業醫師或營養師之診斷。
+        <p className="text-[10px] text-muted-foreground/70 text-center leading-normal">
+          本試算僅供日常健康管理參考，非醫療處方診斷。
         </p>
       </div>
     )}

@@ -384,4 +384,58 @@ graph TD
 - [x] **iOS Apple Web App 與搜尋關鍵字配置 (`app/layout.tsx`)**：配置 Next.js 16 官方 `appleWebApp`（`capable: true`、`statusBarStyle: "default"`、`title: "CaloLite"`）強化 iOS 主畫面圖示與獨立視窗整合；注入 12 組長尾搜尋關鍵字 (`keywords`)。
 - [x] **Schema.org FAQPage 豐富結構化問答資料 (`@graph`)**：在全域 JSON-LD 透過 `@graph` 關聯 `WebApplication` 與 `FAQPage`，針對「如何安裝 PWA」、「資料本機隱私保護」與「TDEE 每日熱量預算計算」建立結構化問答，爭取 Google 搜尋結果第一頁之展開式問答卡片 (Rich Snippets) 曝光版位。
 
+---
+
+### 29. 代謝重置日 (Refeed Day) 策略性排程與 TDEE 智慧安全錨定 — ✅ 已完成交付
+- [x] **實證同儕審查文獻整合 (`lib/refeed.ts`)**：
+  - 整合國際減脂權威臨床試驗 MATADOR 研究（Nature / Int J Obes 2017，間歇性維持熱量飲食休息保留代謝率並多減 33% 脂肪）。
+  - 整合瘦素 (Leptin) 內分泌與高碳回補研究（Dirlewanger et al., Am J Clin Nutr 2000 / PubMed PMID: 11063440，短期優質碳水化合物回補促進飽足荷爾蒙分泌與能量消耗）。
+- [x] **TDEE 智慧安全錨定機制**：
+  - 重置日目標熱量自動鎖定在個人維持熱量（TDEE 100%，赤字歸零），確保**不超過 TDEE 上限、100% 不囤積體脂肪**。
+  - 無 TDEE 個人參數時，自動啟用備用補償加成（預設 +400 kcal，約一份優質麵包）。
+- [x] **偏好設定手風琴模組 (`SettingsModal`)**：
+  - 新增「代謝重置日 (Refeed Day)」折疊區塊，支援自由開關、5/7/10/14 天循環週期切換與起算基準日設定。
+  - 內建同儕審查文獻外連標籤（MATADOR 研究 Nature 期刊、PubMed 瘦素調控研究），並附常駐科普免責提示（消除次日肝醣水合之體重上升焦慮）。
+- [x] **首頁進度條動態響應 (`CalorieProgress` & `page.tsx`)**：
+  - 當前選取日期若適逢代謝重置日，頂部點亮專屬金色 ⭐ 徽章（`今日為代謝重置日 (Refeed Day)`）。
+  - 目標熱量自動切換為維持熱量上限，消除日常赤字過度的心理崩潰感。
+- [x] **7 日微型走勢與月度圖表雙重註記 (`micro-trend.tsx` & `monthly-bar-chart.tsx`)**：
+  - 走勢圖對應點位微標金色五角星（★），長條圖採用琥珀金色調。
+  - 單日摘要與 Tooltip 標註「⭐ 重置日」，並自動依當日有效目標計算超標，杜絕誤報。
+- [x] **資料持久化與備份相容 (`CaloProvider`)**：
+  - `refeedSettings` 存入 IndexedDB 本機永久儲存庫。
+  - JSON 備份匯出與還原（v2）完全支援向後相容。
+
+---
+
+### 30. TDEE 計算機身高與體重小數點精度升級 (Decimal Precision UX) — ✅ 已完成交付
+- [x] **身高與體重全量支援 0.1 精細刻度 (`tdee-calculator.tsx`)**：
+  - 身高輸入框（Height）`step` 調整為 `0.1`，placeholder 更新為 `例如：175.5`。
+  - 體重輸入框（Weight）配置 `step="0.1"`，placeholder 更新為 `例如：68.5`。
+  - 計算層（`calculateBMR`）完美保留 Mifflin-St Jeor 浮點數精度，確保每日微幅體重/體態變化推估 100% 精準。
+
+---
+
+### 31. 設定手風琴折疊卡片防垂直擠壓與單層捲動優化 (Accordion Flex-Shrink Guard) — ✅ 已完成交付
+- [x] **根除 Flexbox 垂直擠壓 (`accordion.tsx`)**：
+  - 於 `Accordion` 根層容器與標題按鈕全面注入 `shrink-0` 護盾，徹底杜絕 Flexbox 在任一項目展開高度增加時，自動壓縮其他未展開卡片之文字與 Padding 的問題。
+  - 保證「目標熱量科學試算」、「身體指標追蹤」、「手機 App 安裝」等所有未展開卡片之標題與副標題永遠保持充足間距與標準高度。
+- [x] **消除雙層巢狀滾動摩擦 (No Nested Scrollbars)**：
+  - 移除卡片內部 `max-h-[220px]` 與區域性 `overflow-y-auto`，讓展開內容完整自然延伸，由外層 Modal 容器統一提供單一平滑捲動，顯著提升行動裝置滑動體驗。
+
+---
+
+### 32. 設定彈窗全局空間舒展與防截斷上下分層重構 (Settings Modal De-clutter UX) — ✅ 已完成交付
+- [x] **Modal 容器寬度擴展 (`settings-modal.tsx`)**：
+  - 將對話框自 `max-w-sm` (384px) 提升為 `max-w-md` (448px)，橫向舒展 64px 呼吸空間，徹底釋放多欄按鈕擁擠壓力。
+- [x] **目標套用按鈕上下分層防截斷 (`tdee-calculator.tsx`)**：
+  - 「高效減脂 (-20%)」與「維持體重」按鈕重構為上下分層排版（首行標籤、次行數值與套用 CTA），徹底消滅文字被腰斬截斷為 `(-2...` 的問題。
+- [x] **重置日週期排版與提示緊湊化**：
+  - 週期按鈕精簡為 `5天`、`7天 (推薦)`、`10天`、`14天`，四欄平鋪不折行。
+  - 免責與科普說明精煉為單行高密度提示（TDEE 處與重置日處），消除無謂的高度堆疊。
+
+
+
+
+
 

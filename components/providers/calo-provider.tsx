@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from "react";
 import { get, set } from "idb-keyval";
-import { UserProfile } from "@/lib/tdee";
+import { UserProfile, calculateTdee } from "@/lib/tdee";
 import {
   BodyMetricEntry,
   BodyMetricsSettings,
@@ -12,7 +12,15 @@ import {
 
 import { MealType } from "@/lib/utils/meal-time";
 
-export type { BodyMetricEntry, BodyMetricsSettings, MealType };
+import {
+  RefeedSettings,
+  DEFAULT_REFEED_SETTINGS,
+  checkIsRefeedDate,
+  calculateEffectiveTarget,
+  getLocalDateString,
+} from "@/lib/refeed";
+
+export type { BodyMetricEntry, BodyMetricsSettings, MealType, RefeedSettings };
 
 export interface CaloEntry {
   id: string;
@@ -33,6 +41,7 @@ interface BackupPayload {
   userProfile?: UserProfile;
   metrics?: BodyMetricEntry[];
   metricSettings?: BodyMetricsSettings;
+  refeedSettings?: RefeedSettings;
 }
 
 interface CaloContextValue {
@@ -41,6 +50,7 @@ interface CaloContextValue {
   userProfile: UserProfile | null;
   metrics: BodyMetricEntry[];
   metricSettings: BodyMetricsSettings;
+  refeedSettings: RefeedSettings;
   hasMounted: boolean;
   addEntry: (
     name: string,
@@ -53,6 +63,13 @@ interface CaloContextValue {
   updateTargetCalories: (newTarget: number) => Promise<void>;
   saveUserProfile: (profile: UserProfile) => Promise<void>;
   updateMetricSettings: (settings: Partial<BodyMetricsSettings>) => Promise<void>;
+  updateRefeedSettings: (settings: Partial<RefeedSettings>) => Promise<void>;
+  checkIsRefeed: (dateStr: string) => boolean;
+  getTargetForDate: (dateStr: string) => {
+    target: number;
+    isRefeed: boolean;
+    tdeeAnchored: boolean;
+  };
   saveDailyMetric: (metric: {
     date: string;
     weightKg?: number;
@@ -66,7 +83,8 @@ interface CaloContextValue {
     importedTarget: number,
     importedProfile?: UserProfile | null,
     importedMetrics?: BodyMetricEntry[],
-    importedMetricSettings?: BodyMetricsSettings | null
+    importedMetricSettings?: BodyMetricsSettings | null,
+    importedRefeedSettings?: RefeedSettings | null
   ) => Promise<void>;
 }
 
@@ -76,6 +94,7 @@ const TARGET_STORAGE_KEY = "calo_lite_target_calories";
 const USER_PROFILE_KEY = "calo_lite_user_profile";
 const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
+const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
 const DEFAULT_TARGET_CALORIES = 2000;
 
 export const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
@@ -117,6 +136,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
   const [metricSettings, setMetricSettings] = useState<BodyMetricsSettings>(DEFAULT_BODY_METRICS_SETTINGS);
+  const [refeedSettings, setRefeedSettings] = useState<RefeedSettings>(DEFAULT_REFEED_SETTINGS);
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
@@ -132,6 +152,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
           savedProfile,
           savedMetrics,
           savedSettings,
+          savedRefeed,
         ] = await Promise.all([
           get<CaloEntry[]>(ALL_ENTRIES_KEY),
           get<CaloEntry[]>(LEGACY_TODAY_KEY),
@@ -139,6 +160,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
           get<UserProfile>(USER_PROFILE_KEY),
           get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
           get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
+          get<RefeedSettings>(REFEED_SETTINGS_STORAGE_KEY),
         ]);
 
         if (isCurrent) {
@@ -178,6 +200,13 @@ export function CaloProvider({ children }: { children: ReactNode }) {
             setMetricSettings({
               ...DEFAULT_BODY_METRICS_SETTINGS,
               ...savedSettings,
+            });
+          }
+
+          if (savedRefeed && typeof savedRefeed === "object") {
+            setRefeedSettings({
+              ...DEFAULT_REFEED_SETTINGS,
+              ...savedRefeed,
             });
           }
         }
@@ -436,7 +465,42 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  // 一鍵匯出備份 JSON 檔案（擴充支援身體指標與設定）
+  // 更新代謝重置日 (Refeed Day) 設定
+  async function updateRefeedSettings(partial: Partial<RefeedSettings>) {
+    const nextSettings: RefeedSettings = {
+      ...refeedSettings,
+      ...partial,
+      startDate: partial.startDate !== undefined ? partial.startDate : (refeedSettings.startDate || getLocalDateString()),
+    };
+    setRefeedSettings(nextSettings);
+    try {
+      await set(REFEED_SETTINGS_STORAGE_KEY, nextSettings);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("儲存代謝重置日設定失敗", error);
+    }
+  }
+
+  // 判斷指定日期是否為代謝重置日
+  function checkIsRefeed(dateStr: string): boolean {
+    return checkIsRefeedDate(dateStr, refeedSettings);
+  }
+
+  // 取得指定日期的目標熱量（若為重置日自動套用 TDEE 智慧安全錨定）
+  function getTargetForDate(dateStr: string) {
+    const computedTdee = userProfile ? calculateTdee(userProfile)?.tdee : undefined;
+    return calculateEffectiveTarget(
+      dateStr,
+      targetCalories,
+      computedTdee,
+      refeedSettings
+    );
+  }
+
+  // 一鍵匯出備份 JSON 檔案（擴充支援代謝重置日設定）
   function exportBackup() {
     const payload: BackupPayload = {
       version: 2,
@@ -446,6 +510,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       userProfile: userProfile || undefined,
       metrics,
       metricSettings,
+      refeedSettings,
     };
 
     const dataString = JSON.stringify(payload, null, 2);
@@ -463,13 +528,14 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(url);
   }
 
-  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile 或 metrics 之情況）
+  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile、metrics 或 refeed 之情況）
   async function restoreBackup(
     importedEntries: CaloEntry[],
     importedTarget: number,
     importedProfile?: UserProfile | null,
     importedMetrics?: BodyMetricEntry[],
-    importedMetricSettings?: BodyMetricsSettings | null
+    importedMetricSettings?: BodyMetricsSettings | null,
+    importedRefeedSettings?: RefeedSettings | null
   ) {
     setRawEntries(importedEntries);
     setTargetCalories(importedTarget);
@@ -481,6 +547,9 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
     if (importedMetricSettings) {
       setMetricSettings(importedMetricSettings);
+    }
+    if (importedRefeedSettings) {
+      setRefeedSettings(importedRefeedSettings);
     }
 
     try {
@@ -496,6 +565,9 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       }
       if (importedMetricSettings) {
         promises.push(set(BODY_METRICS_SETTINGS_KEY, importedMetricSettings));
+      }
+      if (importedRefeedSettings) {
+        promises.push(set(REFEED_SETTINGS_STORAGE_KEY, importedRefeedSettings));
       }
       await Promise.all(promises);
       if (typeof window !== "undefined") {
@@ -513,12 +585,16 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     userProfile,
     metrics,
     metricSettings,
+    refeedSettings,
     hasMounted,
     addEntry,
     deleteEntry,
     updateTargetCalories,
     saveUserProfile,
     updateMetricSettings,
+    updateRefeedSettings,
+    checkIsRefeed,
+    getTargetForDate,
     saveDailyMetric,
     deleteDailyMetric,
     exportBackup,
