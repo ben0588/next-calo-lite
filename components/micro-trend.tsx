@@ -21,6 +21,8 @@ interface DayTrendData {
   isOver: boolean;
   isToday: boolean;
   isSelected: boolean;
+  isRefeed: boolean;  // 是否為代謝重置日 (Refeed Day)
+  targetForDay: number; // 該日有效目標熱量
   height: number;     // SVG 像素高度
   trackY: number;     // SVG 柱槽起點
 }
@@ -38,7 +40,7 @@ function formatTimestampToDate(timestamp: number): string {
 
 export function MicroTrend(props: MicroTrendProps) {
   const { entries, targetCalories, selectedDate, onSelectDate, anchorDate } = props;
-  const { metrics, metricSettings } = useCalo();
+  const { metrics, metricSettings, getTargetForDate } = useCalo();
   const [activeTab, setActiveTab] = useState<"calories" | "weight" | "waist">("calories");
   const [todayStr] = useState(() => formatTimestampToDate(Date.now()));
 
@@ -116,7 +118,9 @@ export function MicroTrend(props: MicroTrendProps) {
         const dayLabel = isToday ? "今" : WEEKDAY_NAMES[d.getDay()];
         const monthDay = `${d.getMonth() + 1}/${d.getDate()}`;
         const calories = caloriesByDate.get(dateStr) || 0;
-        const isOver = calories > safeTargetVal;
+        const refeedInfo = getTargetForDate(dateStr);
+        const dayTarget = refeedInfo.target;
+        const isOver = calories > dayTarget;
         const isSelected = dateStr === selectedDate;
 
         // 計算此柱體在 SVG 畫布中的實體像素高度
@@ -132,6 +136,8 @@ export function MicroTrend(props: MicroTrendProps) {
           isOver,
           isToday,
           isSelected,
+          isRefeed: refeedInfo.isRefeed,
+          targetForDay: dayTarget,
           height: barH,
           trackY,
         });
@@ -143,7 +149,7 @@ export function MicroTrend(props: MicroTrendProps) {
         safeTarget: safeTargetVal,
       };
     },
-    [entries, targetCalories, selectedDate, anchorDate, todayStr, MAX_BAR_HEIGHT, BOTTOM_BASELINE]
+    [entries, targetCalories, selectedDate, anchorDate, todayStr, MAX_BAR_HEIGHT, BOTTOM_BASELINE, getTargetForDate]
   );
 
   const selectedDay = useMemo(() => {
@@ -223,6 +229,11 @@ export function MicroTrend(props: MicroTrendProps) {
             </span>
             {selectedDay ? (
               <div className="flex items-center gap-1 font-mono">
+                {selectedDay.isRefeed && (
+                  <span className="text-[10px] font-sans font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 rounded border border-amber-500/20 mr-0.5">
+                    ⭐ 重置日
+                  </span>
+                )}
                 <span className="text-muted-foreground">{selectedDay.dayLabel} ({selectedDay.monthDay}):</span>
                 <span className="font-semibold text-foreground">
                   {selectedDay.calories > 0 ? selectedDay.calories : 0}{" "}
@@ -359,14 +370,28 @@ export function MicroTrend(props: MicroTrendProps) {
                     className="transition-colors group-hover:fill-muted/20"
                   />
 
+                  {/* 若為代謝重置日，頂部點綴金星 ★ */}
+                  {day.isRefeed && (
+                    <text
+                      x={centerX}
+                      y="4"
+                      textAnchor="middle"
+                      className="text-[9px] fill-amber-500 select-none font-bold"
+                    >
+                      ★
+                    </text>
+                  )}
+
                   {/* 頂部整齊排列數值 */}
                   <text
                     x={centerX}
-                    y="13"
+                    y="14"
                     textAnchor="middle"
                     className={`text-[10px] font-mono font-medium transition-colors ${
                       day.isOver
                         ? "fill-danger font-bold"
+                        : day.isRefeed
+                        ? "fill-amber-600 dark:fill-amber-400 font-semibold"
                         : day.calories > 0
                         ? "fill-foreground"
                         : "fill-muted-foreground/35"
@@ -400,6 +425,8 @@ export function MicroTrend(props: MicroTrendProps) {
                           ? "fill-foreground shadow-xs"
                           : day.isOver
                           ? "fill-danger/90 hover:fill-danger"
+                          : day.isRefeed
+                          ? "fill-amber-500/85 hover:fill-amber-500"
                           : "fill-primary/80 hover:fill-primary"
                       }`}
                     />
@@ -462,7 +489,10 @@ export function MicroTrend(props: MicroTrendProps) {
                     : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
                 }`}
               >
-                <span className="text-[11px] leading-tight">{day.dayLabel}</span>
+                <span className="text-[11px] leading-tight flex items-center justify-center gap-0.5">
+                  <span>{day.dayLabel}</span>
+                  {day.isRefeed && <span className="text-[8px] text-amber-500 font-bold leading-none">★</span>}
+                </span>
                 <span className="text-[9px] font-mono leading-tight text-muted-foreground/80">
                   {day.monthDay}
                 </span>

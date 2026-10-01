@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, Star } from "lucide-react";
 
 interface CalorieProgressProps {
   currentCalories: number;
@@ -10,6 +10,8 @@ interface CalorieProgressProps {
   currentProtein?: number;
   targetProteinRange?: { min: number; max: number } | null;
   onUpdateTarget: (newTarget: number) => void;
+  isRefeedDay?: boolean;
+  tdeeAnchored?: boolean;
 }
 
 export function CalorieProgress(props: CalorieProgressProps) {
@@ -19,6 +21,8 @@ export function CalorieProgress(props: CalorieProgressProps) {
     currentProtein = 0,
     targetProteinRange,
     onUpdateTarget,
+    isRefeedDay = false,
+    tdeeAnchored = false,
   } = props;
 
   // 目標熱量行內編輯開關與輸入緩衝值
@@ -79,6 +83,19 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
   return (
     <section className="bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col gap-3">
+      {/* 代謝重置日專屬金色 ⭐ 橫幅 */}
+      {isRefeedDay && (
+        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs">
+          <div className="flex items-center gap-1.5">
+            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+            <span className="font-semibold">今日為代謝重置日 (Refeed Day)</span>
+          </div>
+          <span className="text-[10px] text-amber-600/90 dark:text-amber-400 font-medium">
+            {tdeeAnchored ? "對齊 TDEE 維持熱量 · 不囤脂" : "策略性充能 · 補充肝醣"}
+          </span>
+        </div>
+      )}
+
       {/* 頂部數據列：已攝取熱量、7日趨勢按鈕與剩餘/超標標籤 */}
       <div className="flex items-end justify-between gap-2">
         <div className="flex flex-col">
@@ -189,7 +206,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               title="點擊修改每日目標"
               className="hover:text-foreground transition inline-flex items-center gap-1 group shrink-0"
             >
-              <span>目標: {targetCalories} kcal</span>
+              <span>{isRefeedDay ? `⭐ 重置目標: ${targetCalories} kcal` : `目標: ${targetCalories} kcal`}</span>
               <span className="text-[10px] text-primary underline group-hover:opacity-80">
                 修改
               </span>

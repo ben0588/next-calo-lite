@@ -6,6 +6,7 @@ import {
   aggregateMonthlyMetricTrend,
 } from "@/lib/trend-aggregator";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
+import { useCalo } from "@/components/providers/calo-provider";
 
 interface MonthlyBarChartProps {
   days: DayBarData[];               // 當月每日資料陣列 (28~31 筆)
@@ -45,6 +46,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
     month = new Date().getMonth() + 1,
   } = props;
 
+  const { getTargetForDate } = useCalo();
   const [activeTab, setActiveTab] = useState<"calories" | "weight" | "waist">("calories");
   const hasMultipleTabs = metricSettings.trackWeight || metricSettings.trackWaist;
 
@@ -68,6 +70,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
       const y = BOTTOM_BASELINE - height;
       const isSelected = day.dateStr === selectedDate;
       const dayNum = idx + 1;
+      const refeedInfo = getTargetForDate(day.dateStr);
 
       return {
         ...day,
@@ -79,6 +82,9 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
         width: barWidth,
         height,
         isSelected,
+        isRefeed: refeedInfo.isRefeed,
+        targetForDay: refeedInfo.target,
+        isOver: day.calories > refeedInfo.target,
       };
     });
 
@@ -90,11 +96,13 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
           calories: selectedBar.calories,
           dateStr: selectedBar.dateStr,
           dayNum: selectedBar.dayNum,
+          isRefeed: selectedBar.isRefeed,
+          targetForDay: selectedBar.targetForDay,
         }
       : null;
 
     return { calculatedBars: bars, targetY: tY, selectedBarInfo: selectedInfo };
-  }, [days, targetCalories, selectedDate]);
+  }, [days, targetCalories, selectedDate, getTargetForDate]);
 
   // 2. 聚合月度體重與腰圍走勢數據
   const weightTrendData = useMemo(() => {
@@ -245,15 +253,23 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
             const dateObj = new Date(selectedBarInfo.dateStr + "T00:00:00");
             const mLabel = dateObj.getMonth() + 1;
             const dLabel = dateObj.getDate();
-            const deficit = targetCalories - selectedBarInfo.calories;
+            const effectiveTarget = selectedBarInfo.targetForDay || targetCalories;
+            const deficit = effectiveTarget - selectedBarInfo.calories;
             return (
               <>
-                <span className="font-semibold text-foreground tabular-nums">
-                  選取 {mLabel}/{dLabel}
-                </span>
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold text-foreground tabular-nums">
+                    選取 {mLabel}/{dLabel}
+                  </span>
+                  {selectedBarInfo.isRefeed && (
+                    <span className="text-[10px] font-sans font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 rounded border border-amber-500/20">
+                      ⭐ 重置日
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-1 font-mono tabular-nums">
                   <span className={`font-semibold ${
-                    selectedBarInfo.calories <= targetCalories ? "text-foreground" : "text-danger"
+                    selectedBarInfo.calories <= effectiveTarget ? "text-foreground" : "text-danger"
                   }`}>
                     {selectedBarInfo.calories} kcal
                   </span>
@@ -434,6 +450,18 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                     className="text-muted/20"
                   />
 
+                  {/* 若為代謝重置日，頂部微標金星 ★ */}
+                  {bar.isRefeed && (
+                    <text
+                      x={bar.x + bar.width / 2}
+                      y={TOP_PADDING - 4}
+                      textAnchor="middle"
+                      className="text-[8px] fill-amber-500 font-bold select-none"
+                    >
+                      ★
+                    </text>
+                  )}
+
                   {/* 實際攝取熱量柱 */}
                   {bar.height > 0 && (
                     <rect
@@ -447,6 +475,8 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                           ? "fill-foreground"
                           : bar.isOver
                           ? "fill-danger/90 hover:fill-danger"
+                          : bar.isRefeed
+                          ? "fill-amber-500/85 hover:fill-amber-500"
                           : "fill-primary/80 hover:fill-primary"
                       }`}
                     />

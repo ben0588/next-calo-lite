@@ -2,13 +2,29 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Settings, Database, ShieldCheck, Scale, Info, Smartphone, Share, Plus, CheckCircle, Download } from "lucide-react";
+import {
+  Settings,
+  Database,
+  ShieldCheck,
+  Scale,
+  Info,
+  Smartphone,
+  Share,
+  Plus,
+  CheckCircle,
+  Download,
+  Sparkles,
+  Star,
+  ExternalLink,
+  Calendar,
+} from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import { TdeeCalculator } from "@/components/tdee-calculator";
 import { Accordion } from "@/components/ui/accordion";
-import { UserProfile } from "@/lib/tdee";
+import { UserProfile, calculateTdee } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
+import { RefeedSettings, getLocalDateString } from "@/lib/refeed";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 
 interface SettingsModalProps {
@@ -23,17 +39,20 @@ export function SettingsModal(props: SettingsModalProps) {
     targetCalories,
     userProfile,
     metricSettings,
+    refeedSettings,
     saveUserProfile,
     updateTargetCalories,
     updateMetricSettings,
+    updateRefeedSettings,
     exportBackup,
     restoreBackup,
   } = useCalo();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const computedTdee = userProfile ? calculateTdee(userProfile)?.tdee : null;
 
   // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
-  const [activeSection, setActiveSection] = useState<"tdee" | "metrics" | "pwa" | "backup" | null>(null);
+  const [activeSection, setActiveSection] = useState<"tdee" | "refeed" | "metrics" | "pwa" | "backup" | null>(null);
   const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
   const { status: pwaStatus, promptInstall, justInstalled } = usePwaInstall();
 
@@ -44,6 +63,12 @@ export function SettingsModal(props: SettingsModalProps) {
   function handleToggleTdee() {
     setActiveSection(function toggle(prev) {
       return prev === "tdee" ? null : "tdee";
+    });
+  }
+
+  function handleToggleRefeed() {
+    setActiveSection(function toggle(prev) {
+      return prev === "refeed" ? null : "refeed";
     });
   }
 
@@ -211,8 +236,18 @@ export function SettingsModal(props: SettingsModalProps) {
           };
         }
 
-        await restoreBackup(validEntries, validTarget, validProfile, validMetrics, validMetricSettings);
-        setFeedbackMessage(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與 ${validMetrics.length} 筆身體指標。`);
+        let validRefeedSettings: RefeedSettings | null = null;
+        if (parsed.refeedSettings && typeof parsed.refeedSettings === "object") {
+          validRefeedSettings = {
+            enabled: Boolean(parsed.refeedSettings.enabled),
+            intervalDays: typeof parsed.refeedSettings.intervalDays === "number" ? parsed.refeedSettings.intervalDays : 7,
+            startDate: typeof parsed.refeedSettings.startDate === "string" ? parsed.refeedSettings.startDate : "",
+            customExtraCalories: typeof parsed.refeedSettings.customExtraCalories === "number" ? parsed.refeedSettings.customExtraCalories : 400,
+          };
+        }
+
+        await restoreBackup(validEntries, validTarget, validProfile, validMetrics, validMetricSettings, validRefeedSettings);
+        setFeedbackMessage(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與設定。`);
       } catch (err) {
         console.error("還原失敗", err);
         setFeedbackMessage("還原失敗：檔案格式不正確或已毀損。");
@@ -238,7 +273,7 @@ export function SettingsModal(props: SettingsModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 animate-fade-in">
-      <div className="w-full max-w-sm max-h-[92dvh] bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col gap-2.5 sm:gap-3">
+      <div className="w-full max-w-md max-h-[92dvh] bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col gap-2.5 sm:gap-3">
         {/* 頂部標題與關閉按鈕：固定 shrink-0 */}
         <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
@@ -262,6 +297,144 @@ export function SettingsModal(props: SettingsModalProps) {
             isOpen={activeSection === "tdee"}
             onToggle={handleToggleTdee}
           />
+
+          {/* 代謝重置日 (Refeed Day) 策略模組 */}
+          <Accordion
+            title="代謝重置日 (Refeed Day)"
+            description="計畫性提高熱量，喚醒代謝與釋放壓力"
+            icon={<Star className="w-4 h-4 stroke-[1.8] text-amber-500 fill-amber-500/20" />}
+            isOpen={activeSection === "refeed"}
+            onToggle={handleToggleRefeed}
+          >
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                長期熱量赤字或禁斷喜愛澱粉（如麵包）易導致瘦素驟降與代謝代償。定期安排「代謝重置日」吃回維持熱量，兼顧心理依從性且不囤積體脂肪。
+              </p>
+
+              {/* 啟用開關 */}
+              <div className="flex items-center justify-between py-1 border-b border-border/60">
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-foreground">啟用重置日循環</span>
+                  <span className="text-[11px] text-muted-foreground">到達週期之日在首頁與走勢圖標記 ⭐</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={refeedSettings.enabled}
+                  onClick={() => updateRefeedSettings({ enabled: !refeedSettings.enabled })}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                    refeedSettings.enabled
+                      ? "bg-amber-500 border-amber-500"
+                      : "bg-muted/80 border-border shadow-inner"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                      refeedSettings.enabled
+                        ? "translate-x-5 bg-white ring-transparent"
+                        : "translate-x-0 bg-background ring-border/50"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {refeedSettings.enabled && (
+                <div className="flex flex-col gap-3 pt-1">
+                  {/* 週期天數選擇 */}
+                  <div className="flex flex-col gap-1.5 text-xs">
+                    <span className="text-muted-foreground">循環週期：</span>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[5, 7, 10, 14].map((days) => (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() => updateRefeedSettings({ intervalDays: days })}
+                          className={`px-1 py-1.5 rounded-lg text-xs font-medium transition text-center whitespace-nowrap ${
+                            refeedSettings.intervalDays === days
+                              ? "bg-amber-500 text-white font-semibold shadow-2xs"
+                              : "bg-muted hover:bg-muted/80 text-muted-foreground"
+                          }`}
+                        >
+                          {days === 7 ? "7天 (推薦)" : `${days}天`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 起算基準日 */}
+                  <div className="flex items-center justify-between text-xs pt-0.5">
+                    <span className="text-muted-foreground">基準日期：</span>
+                    <input
+                      type="date"
+                      value={refeedSettings.startDate || getLocalDateString()}
+                      onChange={(e) => updateRefeedSettings({ startDate: e.target.value })}
+                      className="px-2 py-1 text-xs bg-muted border border-border rounded-md text-foreground focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {/* TDEE 智慧安全錨定提示卡 */}
+                  <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-2.5 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold text-xs">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>TDEE 智慧安全錨定</span>
+                    </div>
+                    {computedTdee ? (
+                      <p className="text-[11px] text-muted-foreground leading-normal">
+                        重置日目標將自動錨定在您的維持熱量{" "}
+                        <strong className="text-foreground">{Math.round(computedTdee)} kcal</strong>
+                        （赤字歸零），確保<strong>不超出 TDEE、100% 不囤積體脂肪</strong>！
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-1">
+                        <p className="text-[11px] text-muted-foreground leading-normal">
+                          尚未完成 TDEE 試算。當前重置日將以日常目標 +{refeedSettings.customExtraCalories} kcal（約一份優質麵包）進行補償。
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleToggleTdee}
+                          className="self-start text-[11px] text-amber-600 dark:text-amber-400 underline font-medium"
+                        >
+                          前往展開上方 TDEE 計算機 ➔
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 官方與國際醫學文獻引用標籤 */}
+              <div className="flex flex-col gap-1.5 pt-1 border-t border-border/40">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  實證文獻與官方指引：
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                  <a
+                    href="https://www.nature.com/articles/ijo2017206"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="MATADOR 臨床試驗 (Nature / Int J Obes 2017)：間歇性維持熱量組多減 33% 脂肪"
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition active:scale-95 text-center font-medium"
+                  >
+                    <span className="truncate">MATADOR研究(Nature)</span>
+                    <ExternalLink className="w-2.5 h-2.5 stroke-[1.8] shrink-0" />
+                  </a>
+                  <a
+                    href="https://pubmed.ncbi.nlm.nih.gov/11063440/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="瘦素調控與高碳水回補研究 (PubMed / Am J Clin Nutr 2000)：Dirlewanger et al."
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition active:scale-95 text-center font-medium"
+                  >
+                    <span className="truncate">瘦素調控研究(PubMed)</span>
+                    <ExternalLink className="w-2.5 h-2.5 stroke-[1.8] shrink-0" />
+                  </a>
+                </div>
+                <p className="text-[10.5px] text-muted-foreground/80 leading-normal pt-0.5">
+                  💡 貼心提醒：次日體重若微升屬肝醣水合之水分滯留，非體脂肪增加。
+                </p>
+              </div>
+            </div>
+          </Accordion>
 
           {/* 身體指標追蹤開關模組 (Body Metrics) */}
           <Accordion

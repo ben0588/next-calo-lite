@@ -65,6 +65,7 @@ export default function Home() {
     addEntry,
     deleteEntry,
     updateTargetCalories,
+    getTargetForDate,
   } = useCalo();
 
   const [selectedRange, setSelectedRange] = useState<DateRange>({
@@ -204,6 +205,9 @@ export default function Home() {
 
   const isSingleDay = selectedRange.startDate === selectedRange.endDate;
   const isToday = isSingleDay && selectedRange.startDate === todayDate;
+  const effectiveTargetInfo = isSingleDay
+    ? getTargetForDate(selectedRange.startDate)
+    : { target: targetCalories, isRefeed: false, tdeeAnchored: false };
 
   // Mount Guard 水合保護：未掛載完成前呈現主體骨架屏
   if (!hasMounted) {
@@ -232,10 +236,12 @@ export default function Home() {
       <div className="shrink-0">
         <CalorieProgress
           currentCalories={totalCalories}
-          targetCalories={targetCalories}
+          targetCalories={effectiveTargetInfo.target}
           currentProtein={totalProtein}
           targetProteinRange={targetProteinRange}
           onUpdateTarget={updateTargetCalories}
+          isRefeedDay={effectiveTargetInfo.isRefeed}
+          tdeeAnchored={effectiveTargetInfo.tdeeAnchored}
         />
       </div>
 
