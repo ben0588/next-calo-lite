@@ -13,8 +13,8 @@ interface TrendNavPillsProps {
 
 /**
  * 趨勢頂部導航列 (TrendNavPills)
- * 嚴格遵循 docs/DESIGN.md 與 .agents/skills/ui-ux/SKILL.md 規範：
- * 純粹單排極簡導覽列：左側返回按鈕 + 右側 Cal.com nav-pill-group (週 / 月 / 年)
+ * 嚴格遵循 docs/DESIGN.md 與 .kiro/steering/ui-ux.md 規範：
+ * 純粹單排極簡導覽列：左側返回按鈕 + 右側 Apple HIG 膠囊切換器 (週 / 月 / 年)
  */
 export function TrendNavPills(props: TrendNavPillsProps) {
   const {

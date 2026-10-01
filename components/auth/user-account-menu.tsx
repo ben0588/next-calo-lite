@@ -246,9 +246,9 @@ export function UserAccountMenu() {
         </span>
       </button>
 
-      {/* 展開之浮動卡片選單 */}
+      {/* 展開之浮動卡片選單 (實體純白遮蔽底色，徹底消除底層 2346 kcal 透光疊字) */}
       {isMenuOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-card text-card-foreground border border-border rounded-2xl shadow-xl p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-zinc-900 text-foreground border border-black/[0.08] dark:border-white/10 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
           {/* 使用者資訊摘要：左側官方品牌圓章，右側純淨姓名與信箱 */}
           <div className="flex items-center gap-2.5 px-2 py-1.5 border-b border-border/60">
             {/* 左側：官方品牌圓徽章 (Google 白底四色 / LINE 綠底泡泡，消除與頂部按鈕重複之首字) */}

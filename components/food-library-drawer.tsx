@@ -200,7 +200,7 @@ export function FoodLibraryDrawer({
               setSearchQuery(e.target.value);
             }}
             placeholder="搜尋歷史食物名稱..."
-            className="w-full bg-muted border border-border text-foreground placeholder:text-muted-foreground rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary transition"
+            className="w-full bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground rounded-xl pl-8 pr-3 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 transition"
           />
         </div>
 
