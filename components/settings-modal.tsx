@@ -16,7 +16,6 @@ import {
   Sparkles,
   Star,
   ExternalLink,
-  Calendar,
 } from "lucide-react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
