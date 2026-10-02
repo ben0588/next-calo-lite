@@ -150,7 +150,7 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
   }, [currentMetricYear, currentTargetValue]);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-[268px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
+    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-67 shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
       {/* 1. 頂部 Segmented Tabs 膠囊切換列 (加入 mb-2 徹底消除與下方摘要列沾黏) */}
       <div className="flex items-center justify-between h-7 mb-2">
         {hasMultipleTabs ? (
@@ -303,7 +303,7 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
         {activeTab === "calories" ? (
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-34 overflow-visible touch-manipulation select-none"
             preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標熱量虛線基準線 */}
@@ -413,14 +413,14 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
               x2={SVG_WIDTH - 8}
               y2={BOTTOM_BASELINE}
               stroke="currentColor"
-              className="text-border/70 stroke-[1]"
+              className="text-border/70 stroke-1"
             />
           </svg>
         ) : (
           /* 年度體態 12 個月折線走勢圖 */
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-full max-h-[136px] overflow-visible touch-manipulation select-none"
+            className="w-full h-full max-h-34 overflow-visible touch-manipulation select-none"
             preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標參考虛線 */}
@@ -548,14 +548,14 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
               x2={SVG_WIDTH - 8}
               y2={BOTTOM_BASELINE}
               stroke="currentColor"
-              className="text-border/70 stroke-[1]"
+              className="text-border/70 stroke-1"
             />
           </svg>
         )}
       </div>
 
       {/* 4. 底部圖例說明列 */}
-      <div className="flex items-center justify-between pt-1.5 text-[11px] text-muted-foreground border-t border-border/50 h-[30px] items-center">
+      <div className="flex items-center justify-between pt-1.5 text-[11px] text-muted-foreground border-t border-border/50 h-7.5 items-center">
         {activeTab === "calories" ? (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">

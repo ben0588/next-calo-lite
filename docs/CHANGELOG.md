@@ -490,6 +490,81 @@ graph TD
   - 清理首頁卡片、進度條、日期切換器、餐別分段器、體態輸入與快捷標籤中違規之 `dark:bg-zinc-900/80`、`dark:bg-zinc-800` 等硬編碼。
   - 全面回歸標準語意 Class：`bg-card`、`bg-muted`、`border-border`，確保全站色彩邏輯一致純淨。
 
+---
+
+### 40. 全站 Tailwind CSS v4 Canonical Classes 現代化升級與過時類別全面清理 — ✅ 已完成交付
+- [x] **升級漸層語法至 v4 現代規範 (`calorie-progress.tsx`)**：
+  - 將過時的 `bg-gradient-to-r` 替換為 Tailwind v4 標準 Canonical 類別 `bg-linear-to-r`（採用現代 OKLab 色彩差值演算法）。
+- [x] **尺寸 Spacing 規格標準化 (4px 步進值替換任意像素)**：
+  - 全站 10+ 個元件全面將 `[...px]` 改寫為 Tailwind v4 原生支援之小數 Spacing 語法：
+    - `w-[114px]` / `h-[114px]` -> `w-28.5` / `h-28.5`
+    - `min-h-[36px]` / `min-w-[36px]` / `max-w-[36px]` -> `min-h-9` / `min-w-9` / `max-w-9`
+    - `h-[268px]` -> `h-67`
+    - `max-h-[136px]` / `max-h-[128px]` -> `max-h-34` / `max-h-32`
+    - `h-[46px]` / `h-[30px]` -> `h-11.5` / `h-7.5`
+    - `min-w-[78px]` / `min-w-[110px]` -> `min-w-19.5` / `min-w-27.5`
+    - `min-h-[52px]` / `min-h-[220px]` -> `min-h-13` / `min-h-55`
+    - `max-w-[240px]` / `max-w-[270px]` -> `max-w-60` / `max-w-67.5`
+- [x] **透明度與邊框全面收斂為 Design Tokens 與簡寫語法**：
+  - 清理 `border-black/[0.08]`、`dark:border-white/10`，全數收斂至標準 `border-border` 與 `bg-card`。
+  - 將所有 `hover:bg-black/[0.05]`、`hover:bg-black/[0.03]` 簡寫為 Tailwind v4 標準 `hover:bg-black/5`。
+  - 清理全站所有元件殘留之 `dark:` 樣式，徹底消除編輯器（Tailwind IntelliSense）中所有的 `suggestCanonicalClasses` 建議提示。
+
+---
+
+### 41. Tailwind CSS v4 具名 Utility 規範化與 Skill 開發指引建立 — ✅ 已完成交付
+- [x] **全站 SVG 筆畫與微距位移標準化 (`stroke-2` / `stroke-1` / `-translate-y-px`)**：
+  - 依照 `node_modules/tailwindcss` 內建 theme 規格，將所有不合規範的方括號寫法改為標準 Canonical Classes：
+    - `stroke-[2]` -> `stroke-2`（全站 25 處全面修正）
+    - `stroke-[1]` -> `stroke-1`（全站 4 處全面修正）
+    - `-translate-y-[1px]` -> `-translate-y-px`（全站 2 處全面修正）
+  - 徹底杜絕 VS Code Tailwind CSS IntelliSense `suggestCanonicalClasses` 警告提示。
+- [x] **建立 `tailwindcss-v4` Agent Skill 指引文件 (`.agents/skills/tailwindcss-v4/SKILL.md`)**：
+  - 比照 `nextjs-modern` 之高標準規格撰寫，專注於 Tailwind CSS v4 的現代架構與開發規範。
+  - 明確指示：**必須以工作區 `node_modules/tailwindcss` 內的實際樣式定義為核心基準**核對 classes，嚴禁依賴過往 v3 舊經驗。
+  - 完整涵蓋：CSS-First 架構 (`@theme`、`@custom-variant`)、Canonical Classes 對照表、4px 步進值 Spacing 原則、Design Tokens 規範、**元件優先抽象原則（Component-First，禁止於 CSS 捏造自訂 class 或濫用 `@apply`）**與各分層防錯 Checklist。
+
+---
+
+### 42. 還原 Apple 原生水潤微透按鈕底色與立體層次 — ✅ 已完成交付
+- [x] **還原輔助按鈕與標籤水潤透光感 (`app/page.tsx`、`components/*`)**：
+  - 清空重設按鈕（`RotateCcw`）改回 Apple 原生透光階層 `bg-black/4 hover:bg-black/8`，找回通透質感。
+  - 「回到今日」按鈕與流水帳徽章改回 `bg-black/4`，在卡片毛玻璃背景上形成自然水潤微透效果。
+  - 「早/午/晚」餐別切換器（`MealSegmentControl`）外槽還原為 `bg-black/4`，選中項還原細緻懸浮陰影 `shadow-[0_2px_8px_rgba(0,0,0,0.06)]`。
+  - 常用食物標籤（`QuickChips`）與「更多」按鈕還原微透底色 `bg-black/3` 與虛線微描邊 `border-black/10`。
+  - 「趨勢 ↗」按鈕與蛋白質進度槽還原微透黑層次 `bg-black/3`、`bg-black/4`。
+- [x] **主送出按鈕操作體驗強化 (`app/page.tsx`)**：
+  - 核心「記錄」膠囊按鈕明確補齊 `cursor-pointer` 與 `hover:bg-foreground/90`，維持頂級曜石墨黑視覺重心與點擊反饋。
+  - 全面兼顧 Safari 100% 穩定相容性與 Apple HIG 極致視覺美學。
+
+---
+
+### 43. 代謝重置日 (Refeed Day) 完整接入跨裝置雲端雙向同步 — ✅ 已完成交付
+- [x] **擴充雲端快照負載模型與 LWW 仲裁演算法 (`lib/utils/sync-merge.ts`)**：
+  - 在 `CloudSyncPayload` 正式補齊 `refeedSettings?: RefeedSettings | null;` 欄位。
+  - 在 `mergeSnapshots` 合併演算法中，將代謝重置日納入偏好設定比對矩陣，依據 `exportedAt` 時間戳進行無縫 LWW 雙向仲裁，向下相容歷史快照。
+- [x] **全自動本機讀取與雲端回寫 (`hooks/useCrossDeviceSync.ts`)**：
+  - 於 `getLocalSnapshot` 加入讀取 `calo_lite_refeed_settings`，打包至同步 Payload。
+  - 於 `syncNow` 檢測到雲端新版本時，自動回寫本機 IndexedDB 並廣播 `calo_data_synced` 事件，使前端無感即時刷新。
+  - 於 `validateSyncPayload` 補齊資安防護檢查，防範異常竄改資料注入。
+  - 結合既有 `calo-provider.tsx` 的 `updateRefeedSettings` 異動廣播，實現跨裝置 2 秒防抖即時自動同步。
+
+---
+
+### 44. 偏好設定必綁雲端同步全域規範與落地檢核表建立 — ✅ 已完成交付
+- [x] **全域協作守則升級 (`AGENTS.md`)**：
+  - 在全域規則中新增「**偏好設定必綁雲端同步 (Cloud Sync Protocol)**」強制約束。
+  - 明確指示：凡涉及新增或調整任何使用者偏好設定、目標數值、體態參數、計算模型、排程規則或持久化資料，**必須同步接入跨裝置雲端同步與手動備份**，嚴禁建立單機孤立狀態。
+- [x] **制定架構與同步指引文件 (`.kiro/steering/architecture.md`)**：
+  - 正式建立工作區核心架構規範文件，設定 `inclusion: always` 每次對話主動載入。
+  - 明確定義「**零孤立狀態 (Zero Isolated State)**」原則與新增設定時的 **4 大必改檔案清單**：
+    1. `lib/utils/sync-merge.ts`（Payload 擴充 + LWW 仲裁 + 變更比對矩陣）
+    2. `hooks/useCrossDeviceSync.ts`（IndexedDB Key + `getLocalSnapshot` 打包 + `syncNow` 本機回寫 + `validateSyncPayload` 安全防禦）
+    3. `components/providers/calo-provider.tsx`（更新時間戳 `CONFIG_UPDATED_AT_KEY` + 異動廣播 `dispatchLocalMutation`）
+    4. `components/settings-modal.tsx`（JSON 手動匯出入備份防禦還原）
+  - 補齊 Pre-Commit Verification 自我檢核清單，徹底杜絕多裝置資料斷層問題。
+
+
 
 
 

@@ -100,11 +100,11 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
               title="前一週期"
               className="h-6 w-6 flex items-center justify-center rounded-full hover:bg-card text-foreground transition-all active:scale-95 shrink-0 cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5 stroke-[2]" />
+              <ChevronLeft className="w-3.5 h-3.5 stroke-2" />
             </button>
           )}
 
-          <div className="min-w-[78px] px-1.5 h-6 flex items-center justify-center shrink-0">
+          <div className="min-w-19.5 px-1.5 h-6 flex items-center justify-center shrink-0">
             {mode === "year" && onSelectYear ? (
               <div className="relative w-full flex items-center justify-center" ref={dropdownRef}>
                 <button
@@ -117,7 +117,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
                 >
                   <span>{periodTitle}</span>
                   <ChevronDown
-                    className={`w-3 h-3 stroke-[2] text-muted-foreground transition-transform duration-150 ${
+                    className={`w-3 h-3 stroke-2 text-muted-foreground transition-transform duration-150 ${
                       isYearDropdownOpen ? "rotate-180" : ""
                     }`}
                   />
@@ -127,7 +127,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
                 {isYearDropdownOpen && (
                   <div
                     role="listbox"
-                    className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-50 min-w-[110px] bg-card border border-border rounded-xl shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-50 min-w-27.5 bg-card border border-border rounded-xl shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="max-h-44 overflow-y-auto no-scrollbar flex flex-col gap-0.5">
                       {yearsList.map((y) => {
@@ -174,7 +174,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
                   : "hover:bg-card text-foreground cursor-pointer"
               }`}
             >
-              <ChevronRight className="w-3.5 h-3.5 stroke-[2]" />
+              <ChevronRight className="w-3.5 h-3.5 stroke-2" />
             </button>
           )}
         </div>
@@ -187,7 +187,7 @@ export function TrendSummaryCard(props: TrendSummaryCardProps) {
             title="回到當期"
             className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary-foreground bg-primary hover:opacity-90 px-2 py-0.5 rounded-full transition-all active:scale-95 shrink-0 shadow-2xs ml-2 cursor-pointer animate-fade-in"
           >
-            <RotateCcw className="w-2.5 h-2.5 stroke-[2]" />
+            <RotateCcw className="w-2.5 h-2.5 stroke-2" />
             <span>當期</span>
           </button>
         )}

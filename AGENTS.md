@@ -6,6 +6,7 @@
 
 - **語言**：回應、說明、中文註解一律繁體中文 (zh-TW)；檔名、模組名、函式名、技術專有名詞（Next.js、Server Component、Server Action、Schema、DAL 等）保留英文。
 - **禁止主動改碼**：涉及程式碼變更前，必須先詢問並取得使用者明確同意。程式碼變動後同步更新對應文件（`docs/**`）。
+- **偏好設定必綁雲端同步 (Cloud Sync Protocol)**：凡涉及新增或調整任何使用者偏好設定、目標數值、體態參數、計算模型、排程規則或持久化資料（IndexedDB / LocalStorage），**必須同步接入跨裝置雲端同步機制與手動備份**，嚴禁單機孤立。必須嚴格依據工作區 `.kiro/steering/architecture.md` 規範之 4 大必改檔案清單同步落實。
 
 ## Kiro Steering 載入
 

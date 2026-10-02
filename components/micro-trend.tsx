@@ -157,7 +157,7 @@ export function MicroTrend(props: MicroTrendProps) {
   }, [trendDays]);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-[268px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
+    <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between h-67 shadow-[0_1px_2px_rgba(0,0,0,0.03)] select-none">
       {/* 1. 頂部標題與 Nav-pill-group 膠囊切換列 (加入 mb-2 徹底消除與下方摘要列沾黏) */}
       <div className="flex items-center justify-between h-7 mb-2">
         {hasMultipleTabs ? (
@@ -230,7 +230,7 @@ export function MicroTrend(props: MicroTrendProps) {
             {selectedDay ? (
               <div className="flex items-center gap-1 font-mono">
                 {selectedDay.isRefeed && (
-                  <span className="text-[10px] font-sans font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 rounded border border-amber-500/20 mr-0.5">
+                  <span className="text-[10px] font-sans font-semibold text-amber-600 bg-amber-500/10 px-1 rounded border border-amber-500/20 mr-0.5">
                     ⭐ 重置日
                   </span>
                 )}
@@ -332,7 +332,7 @@ export function MicroTrend(props: MicroTrendProps) {
         {activeTab === "calories" ? (
           <svg
             viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="w-full h-full max-h-[128px] overflow-visible select-none"
+            className="w-full h-full max-h-32 overflow-visible select-none"
             preserveAspectRatio="xMidYMid meet"
           >
             {/* 目標參考虛線：1px hairline 橫向貫穿畫布 */}
@@ -391,7 +391,7 @@ export function MicroTrend(props: MicroTrendProps) {
                       day.isOver
                         ? "fill-danger font-bold"
                         : day.isRefeed
-                        ? "fill-amber-600 dark:fill-amber-400 font-semibold"
+                        ? "fill-amber-600 font-semibold"
                         : day.calories > 0
                         ? "fill-foreground"
                         : "fill-muted-foreground/35"
@@ -449,7 +449,7 @@ export function MicroTrend(props: MicroTrendProps) {
             })}
           </svg>
         ) : activeTab === "weight" ? (
-          <div className="w-full h-full max-h-[128px] flex items-center justify-center">
+          <div className="w-full h-full max-h-32 flex items-center justify-center">
             <MetricTrendChart
               points={weightTrend.points}
               targetValue={metricSettings.targetWeightKg}
@@ -458,7 +458,7 @@ export function MicroTrend(props: MicroTrendProps) {
             />
           </div>
         ) : (
-          <div className="w-full h-full max-h-[128px] flex items-center justify-center">
+          <div className="w-full h-full max-h-32 flex items-center justify-center">
             <MetricTrendChart
               points={waistTrend.points}
               selectedDate={selectedDate}
@@ -469,7 +469,7 @@ export function MicroTrend(props: MicroTrendProps) {
       </div>
 
       {/* 4. 底部星期與日期按鈕列 (三個 Tab 全局共用，零高度抖動且統一互動體驗) */}
-      <div className="grid grid-cols-7 gap-1 w-full pt-1.5 border-t border-border/40 h-[46px] items-center">
+      <div className="grid grid-cols-7 gap-1 w-full pt-1.5 border-t border-border/40 h-11.5 items-center">
         {trendDays.map(function renderDateItem(day) {
           return (
             <button
@@ -481,7 +481,7 @@ export function MicroTrend(props: MicroTrendProps) {
               className="flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-0 focus-visible:outline-none select-none"
             >
               <div
-                className={`w-full max-w-[36px] flex flex-col items-center py-0.5 px-0.5 rounded-md border transition-colors duration-150 ${
+                className={`w-full max-w-9 flex flex-col items-center py-0.5 px-0.5 rounded-md border transition-colors duration-150 ${
                   day.isSelected
                     ? "bg-card text-foreground font-semibold border-border shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : day.isToday

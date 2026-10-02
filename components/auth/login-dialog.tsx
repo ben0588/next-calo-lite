@@ -48,7 +48,7 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
         {/* 標題與圖示 */}
         <div className="flex flex-col gap-1.5 pr-6">
           <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-1">
-            <Smartphone className="w-5 h-5 stroke-[2]" />
+            <Smartphone className="w-5 h-5 stroke-2" />
           </div>
           <h2 className="text-lg font-semibold tracking-tight leading-snug">
             啟用跨裝置同步

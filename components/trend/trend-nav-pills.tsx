@@ -31,7 +31,7 @@ export function TrendNavPills(props: TrendNavPillsProps) {
         href={backHref}
         className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors py-1 px-1.5 -ml-1 rounded-lg hover:bg-muted active:scale-95 shrink-0"
       >
-        <ArrowLeft className="w-3.5 h-3.5 stroke-[2]" />
+        <ArrowLeft className="w-3.5 h-3.5 stroke-2" />
         <span>{backLabel}</span>
       </Link>
 
@@ -40,7 +40,7 @@ export function TrendNavPills(props: TrendNavPillsProps) {
         <button
           type="button"
           onClick={() => onModeChange("week")}
-          className={`py-1 px-3 min-w-[36px] rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
+          className={`py-1 px-3 min-w-9 rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
             mode === "week"
               ? "bg-card text-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -51,7 +51,7 @@ export function TrendNavPills(props: TrendNavPillsProps) {
         <button
           type="button"
           onClick={() => onModeChange("month")}
-          className={`py-1 px-3 min-w-[36px] rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
+          className={`py-1 px-3 min-w-9 rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
             mode === "month"
               ? "bg-card text-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -62,7 +62,7 @@ export function TrendNavPills(props: TrendNavPillsProps) {
         <button
           type="button"
           onClick={() => onModeChange("year")}
-          className={`py-1 px-3 min-w-[36px] rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
+          className={`py-1 px-3 min-w-9 rounded-full text-xs font-medium transition-all text-center cursor-pointer ${
             mode === "year"
               ? "bg-card text-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"

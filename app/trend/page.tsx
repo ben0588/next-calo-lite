@@ -186,7 +186,7 @@ export default function TrendPage() {
       />
 
       {/* 核心圖表區域：依模式動態渲染週 (MicroTrend)、月 (MonthlyBarChart)、年 (YearlyBarChart)，固定等高 268px 防抖 */}
-      <section className="shrink-0 h-[268px]">
+      <section className="shrink-0 h-67">
         {mode === "week" && (
           <MicroTrend
             entries={entries}
@@ -231,12 +231,12 @@ export default function TrendPage() {
               <Calendar className="w-4.5 h-4.5 stroke-[1.8]" />
             </div>
             <span className="text-xs font-semibold text-foreground">年度宏觀統計檢視中</span>
-            <p className="text-[11px] text-muted-foreground max-w-[240px] leading-relaxed">
+            <p className="text-[11px] text-muted-foreground max-w-60 leading-relaxed">
               點擊上方圖表的任一月份柱體，即可快速下鑽深入該月的每日飲食節奏與餐點明細！
             </p>
             <div className="flex items-center gap-1 text-[10px] text-primary mt-1 font-medium">
               <span>點擊月份直達月趨勢</span>
-              <ChevronRight className="w-3 h-3 stroke-[2]" />
+              <ChevronRight className="w-3 h-3 stroke-2" />
             </div>
           </div>
         ) : (

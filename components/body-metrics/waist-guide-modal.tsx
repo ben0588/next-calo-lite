@@ -46,7 +46,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
         <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-muted text-foreground">
-              <Ruler className="w-4 h-4 stroke-[2]" />
+              <Ruler className="w-4 h-4 stroke-2" />
             </div>
             <div>
               <h2 id="waist-guide-title" className="text-sm font-bold text-foreground">
@@ -84,7 +84,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
               <div className="w-full h-38 flex flex-col items-center justify-center p-2 select-none">
                 <svg
                   viewBox="0 0 320 150"
-                  className="w-full h-full max-w-[270px]"
+                  className="w-full h-full max-w-67.5"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                 >

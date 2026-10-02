@@ -61,21 +61,21 @@ export function ConfirmDialog({
       case "danger":
         return {
           iconBg: "bg-rose-500/10 text-rose-500",
-          icon: <AlertCircle className="w-5 h-5 stroke-[2]" />,
+          icon: <AlertCircle className="w-5 h-5 stroke-2" />,
           confirmBtn:
             "bg-rose-600 hover:bg-rose-700 text-white shadow-xs focus:ring-rose-500/20 active:scale-[0.98]",
         };
       case "warning":
         return {
           iconBg: "bg-amber-500/10 text-amber-500",
-          icon: <AlertTriangle className="w-5 h-5 stroke-[2]" />,
+          icon: <AlertTriangle className="w-5 h-5 stroke-2" />,
           confirmBtn:
             "bg-amber-600 hover:bg-amber-700 text-white shadow-xs focus:ring-amber-500/20 active:scale-[0.98]",
         };
       case "success":
         return {
           iconBg: "bg-emerald-500/10 text-emerald-500",
-          icon: <Info className="w-5 h-5 stroke-[2]" />,
+          icon: <Info className="w-5 h-5 stroke-2" />,
           confirmBtn:
             "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs focus:ring-emerald-500/20 active:scale-[0.98]",
         };
@@ -83,7 +83,7 @@ export function ConfirmDialog({
       default:
         return {
           iconBg: "bg-primary/10 text-primary",
-          icon: <Info className="w-5 h-5 stroke-[2]" />,
+          icon: <Info className="w-5 h-5 stroke-2" />,
           confirmBtn:
             "bg-foreground text-background hover:bg-foreground/90 shadow-xs focus:ring-foreground/20 active:scale-[0.98]",
         };

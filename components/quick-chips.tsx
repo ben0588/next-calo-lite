@@ -152,7 +152,7 @@ export function QuickChips({
   const mealLabel = MEAL_LABELS[selectedMeal];
 
   return (
-    <div className="flex flex-col gap-1 pt-0.5 min-h-[52px]">
+    <div className="flex flex-col gap-1 pt-0.5 min-h-13">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           常用速選 · {mealLabel}
@@ -182,7 +182,7 @@ export function QuickChips({
               onClick={function handleClick() {
                 onSelect(food.name, food.calories, food.protein);
               }}
-              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border border-border hover:bg-black/[0.03] active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs"
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border border-black/8 hover:bg-black/3 active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
             >
               <span className="font-medium">{food.name}</span>
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
@@ -204,9 +204,9 @@ export function QuickChips({
           <button
             type="button"
             onClick={onOpenLibrary}
-            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-xs font-medium bg-muted/60 text-muted-foreground border border-dashed border-border hover:text-foreground hover:bg-muted active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-xs font-medium bg-black/3 text-muted-foreground border border-dashed border-black/10 hover:text-foreground hover:bg-black/6 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3 h-3 stroke-[2]" />
+            <Plus className="w-3 h-3 stroke-2" />
             <span>更多</span>
           </button>
         )}

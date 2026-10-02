@@ -1,5 +1,6 @@
 import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
+import { RefeedSettings } from "@/lib/refeed";
 
 /**
  * 跨裝置同步用之單筆飲食項目模型
@@ -39,6 +40,8 @@ export interface CloudSyncPayload {
   metrics?: BodyMetricEntry[];
   /** 身體指標追蹤開關偏好設定 (是否啟用體重/腰圍) */
   metricSettings?: BodyMetricsSettings | null;
+  /** 代謝重置日策略排程偏好設定 */
+  refeedSettings?: RefeedSettings | null;
 }
 
 /**
@@ -186,7 +189,7 @@ export function mergeSnapshots(
     mergedMetrics.push(metric);
   }
 
-  // 3. 合併偏好設定 (targetCalories, userProfile, metricSettings)
+  // 3. 合併偏好設定 (targetCalories, userProfile, metricSettings, refeedSettings)
   // 依據整包快照的 exportedAt 時間戳決定新舊
   const isCloudNewerForConfig = (cloud.exportedAt || 0) > (local.exportedAt || 0);
 
@@ -202,11 +205,16 @@ export function mergeSnapshots(
     ? cloud.metricSettings ?? local.metricSettings
     : local.metricSettings ?? cloud.metricSettings;
 
+  const mergedRefeedSettings = isCloudNewerForConfig
+    ? cloud.refeedSettings ?? local.refeedSettings
+    : local.refeedSettings ?? cloud.refeedSettings;
+
   if (isCloudNewerForConfig) {
     if (
       cloud.targetCalories !== local.targetCalories ||
       JSON.stringify(cloud.userProfile) !== JSON.stringify(local.userProfile) ||
-      JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings)
+      JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings) ||
+      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings)
     ) {
       hasLocalChanges = true;
     }
@@ -214,7 +222,8 @@ export function mergeSnapshots(
     if (
       cloud.targetCalories !== local.targetCalories ||
       JSON.stringify(cloud.userProfile) !== JSON.stringify(local.userProfile) ||
-      JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings)
+      JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings) ||
+      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings)
     ) {
       hasCloudChanges = true;
     }
@@ -228,6 +237,7 @@ export function mergeSnapshots(
     userProfile: mergedUserProfile,
     metrics: mergedMetrics,
     metricSettings: mergedMetricSettings,
+    refeedSettings: mergedRefeedSettings,
   };
 
   return {
