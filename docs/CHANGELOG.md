@@ -13,6 +13,7 @@ graph TD
     A --> D["第三階段: 多維度宏觀趨勢分析"]
     A --> E["第四階段: 第三方社交登入與雲端同步"]
     A --> F["第五階段: 智慧餐別時段聯動與即時補全"]
+    A --> G["第六階段: 雲端同步註冊名額限制與 Discord 運營"]
 
     B --> B1["P0 生命線: 速記與本機存儲"]
     B --> B2["P1 體驗核心: 進度條與目標設定"]
@@ -563,6 +564,29 @@ graph TD
     3. `components/providers/calo-provider.tsx`（更新時間戳 `CONFIG_UPDATED_AT_KEY` + 異動廣播 `dispatchLocalMutation`）
     4. `components/settings-modal.tsx`（JSON 手動匯出入備份防禦還原）
   - 補齊 Pre-Commit Verification 自我檢核清單，徹底杜絕多裝置資料斷層問題。
+
+---
+
+### 45. 雲端同步註冊名額限制 (Quota Gate) 與 Discord Webhook 智能運營 — ✅ 已完成交付
+- [x] **ADR 架構決策確立 (`docs/execution-records/decisions/2026-10-02_rejection-of-admin-console-in-favor-of-discord-webhook.md`)**：
+  - 確立「隱私至上、Zero-UI、免自建 `/admin` 後台」之定案。
+  - 將運營監控移轉至手機端 Discord Webhook，需要手動清理成員時依託 Upstash 官方 Data Browser，免除維護 PII 與後台路由之沈重負擔。
+- [x] **單例共用 Redis 連線實例抽象 (`lib/upstash.ts`)**：
+  - 統一集中 Upstash 實例化邏輯，消除跨 DAL 重複建立 client。
+- [x] **Discord Webhook 三級通知模組 (`lib/discord.ts`)**：
+  - 🟢 **INFO**：新用戶登入成功時，背景非同步推播附帶 ASCII 進度條（如 `[████░░░░░░] 23 / 50 (46%)`）之綠色 Embed 卡片。
+  - 🟡 **WARN**：名額額滿時，推播紅色攔截警戒卡片，提醒評估擴容。
+  - 🔴 **CRITICAL**：捕捉 Redis 連線超時或配額耗盡異常，內建 **5 分鐘記憶體冷卻保護 (Throttle)**，嚴防連線中斷引發 Webhook 暴衝與 Discord 429。
+- [x] **Redis Lua Script 原子性防競態名額閘門 (`lib/dal/quota.ts`)**：
+  - 封裝 `CLAIM_SLOT_LUA` 於單一 `redis.eval` 腳本（1 次 Command），毫秒級判定老用戶放行、滿額阻斷、新用戶佔位，杜絕並發溢流穿透。
+  - 實作 `getSyncCapacity()` 供 API 查詢，實作 `releaseSyncSlot(userId)` 供銷毀快照時自動釋回名額。
+- [x] **前置 UX 預警與狀態 API (`app/api/auth/capacity/route.ts` & `components/auth/login-dialog.tsx`)**：
+  - 提供帶有 `s-maxage=60, stale-while-revalidate=30` 快取之輕量容量 API。
+  - `LoginDialog` 開啟時預先探測容量，名額達標時動態切換按鈕文字與黃橘色提醒，並醒目標注「本機資料 100% 完整留存且正常使用」之安心保證。
+- [x] **OAuth 被拒全域捕捉彈窗 (`components/auth/auth-error-toast.tsx`)**：
+  - 當用戶繞過前端檢查在 Auth 握手端被拒時，友善攔截 `?authError=QUOTA_FULL` 彈窗說明，並自動清除 URL 參數保持網址乾淨。
+- [x] **名額動態釋放閉環 (`lib/dal/sync.ts`)**：
+  - 當使用者點選「永久刪除雲端資料」時，除抹除 Redis 快照外，同步自 `sync:registered_users` 與 `sync:users:last_active` 移除，名額自動 +1。
 
 
 

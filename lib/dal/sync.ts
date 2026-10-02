@@ -1,15 +1,7 @@
 import "server-only";
-import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
-
-// 依據 Upstash 官方最佳實踐初始化 Redis 連線實例
-const redis =
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-    ? new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN,
-      })
-    : Redis.fromEnv();
+import { redis } from "@/lib/upstash";
+import { releaseSyncSlot } from "@/lib/dal/quota";
 
 // 滑動窗口限流器：限制單一使用者每 1 分鐘最多發起 30 次同步操作
 const ratelimit = new Ratelimit({
@@ -132,10 +124,10 @@ export async function saveUserCloudSnapshot(
 }
 
 /**
- * 徹底抹除使用者存放在 Redis 雲端的快照資料
+ * 徹底抹除使用者存放在 Redis 雲端的快照資料，並釋放該使用者的同步名額
  *
  * @remarks
- * 此操作僅刪除雲端快照，不會對使用者的瀏覽器本機 IndexedDB 產生任何影響。
+ * 此操作僅刪除雲端快照與釋放名額，不會對使用者的瀏覽器本機 IndexedDB 產生任何影響。
  *
  * @param userId 使用者唯一識別 ID
  * @throws 當刪除執行失敗時拋出 "DATABASE_DELETE_ERROR"
@@ -144,6 +136,8 @@ export async function deleteUserCloudSnapshot(userId: string): Promise<void> {
   const key = `${SNAPSHOT_KEY_PREFIX}${userId}`;
   try {
     await redis.del(key);
+    // 釋放該用戶佔用的同步名額 (自 Set 與 ZSet 中除名)
+    await releaseSyncSlot(userId);
   } catch (error) {
     console.error(`[DAL] Failed to delete snapshot for user: ${userId}`, error);
     throw new Error("DATABASE_DELETE_ERROR");
