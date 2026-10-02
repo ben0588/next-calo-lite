@@ -81,15 +81,15 @@ export function CalorieProgress(props: CalorieProgressProps) {
   const isProteinReached = proteinMin > 0 && currentProtein >= proteinMin;
 
   return (
-    <section className="relative overflow-hidden backdrop-blur-2xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-3xl p-4.5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.25)] flex flex-col gap-3.5 transition-all">
+    <section className="relative overflow-hidden backdrop-blur-2xl bg-card border border-border rounded-3xl p-4.5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col gap-3.5 transition-all">
       {/* 代謝重置日專屬香檳金柔光膠囊 */}
       {isRefeedDay && (
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs">
+        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/20 text-amber-800 text-xs">
           <div className="flex items-center gap-1.5">
             <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
             <span className="font-semibold tracking-tight">代謝重置日 (Refeed Day)</span>
           </div>
-          <span className="text-[11px] text-amber-700/90 dark:text-amber-300/90 font-medium">
+          <span className="text-[11px] text-amber-700/90 font-medium">
             {tdeeAnchored ? "對齊 TDEE 維持熱量" : "策略補充肝醣"}
           </span>
         </div>
@@ -127,7 +127,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               r={RADIUS}
               strokeWidth="7.5"
               fill="transparent"
-              className="text-black/[0.04] dark:text-white/[0.08] stroke-current"
+              className="text-black/[0.04] stroke-current"
             />
 
             {/* 動態漸層進度圓環 */}
@@ -176,7 +176,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </span>
             <Link
               href="/trend"
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-black/[0.06] dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] text-muted-foreground hover:text-foreground transition active:scale-95 shrink-0"
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition active:scale-95 shrink-0"
             >
               <TrendingUp className="w-3 h-3 stroke-[2]" />
               <span>趨勢</span>
@@ -197,7 +197,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
           </div>
 
           {/* 第三行：蛋白質微儀表膠囊 */}
-          <div className="flex flex-col gap-1.5 pt-1 border-t border-black/[0.04] dark:border-white/[0.06]">
+          <div className="flex flex-col gap-1.5 pt-1 border-t border-border/50">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <span>蛋白質</span>
@@ -217,7 +217,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
             {/* 蛋白質細緻微膠囊進度條 */}
             {targetProteinRange && targetProteinRange.min > 0 && (
-              <div className="h-1.5 w-full bg-black/[0.04] dark:bg-white/[0.06] rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                 <div
                   style={{ width: `${proteinPercentage}%` }}
                   className={`h-full rounded-full transition-all duration-500 ${
@@ -241,7 +241,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
                   step="50"
                   required
                   autoFocus
-                  className="w-20 bg-white dark:bg-zinc-800 border border-black/15 dark:border-white/15 text-foreground rounded-full px-2.5 py-0.5 text-xs text-right font-mono focus:outline-none focus:ring-2 focus:ring-black/10"
+                  className="w-20 bg-white border border-border text-foreground rounded-full px-2.5 py-0.5 text-xs text-right font-mono focus:outline-none focus:ring-2 focus:ring-primary/10"
                 />
                 <span className="text-xs font-mono">kcal</span>
                 <button

@@ -182,7 +182,7 @@ export function QuickChips({
               onClick={function handleClick() {
                 onSelect(food.name, food.calories, food.protein);
               }}
-              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white dark:bg-zinc-800 text-foreground border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs"
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border border-border hover:bg-black/[0.03] active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs"
             >
               <span className="font-medium">{food.name}</span>
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
@@ -204,7 +204,7 @@ export function QuickChips({
           <button
             type="button"
             onClick={onOpenLibrary}
-            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-xs font-medium bg-black/[0.03] dark:bg-white/[0.04] text-muted-foreground border border-dashed border-black/[0.1] dark:border-white/15 hover:text-foreground hover:bg-black/[0.06] active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-xs font-medium bg-muted/60 text-muted-foreground border border-dashed border-border hover:text-foreground hover:bg-muted active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             <Plus className="w-3 h-3 stroke-[2]" />
             <span>更多</span>

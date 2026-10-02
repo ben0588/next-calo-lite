@@ -482,10 +482,14 @@ graph TD
 
 ---
 
-### 38. 產出 UI 大演進手冊 (docs/UI_REDESIGN_SHOWCASE.md) — ✅ 已完成交付
-- [x] **建立《CaloLite 介面世代大演進：從 Cal.com SaaS 到 Apple 現代健康美學》專題手冊**：
-  - 收錄舊版介面 (`20261001-old.png`) 與新版三大狀態實機截圖 (`20261001-new-0.png`、`new-1.png`、`new-2.png`)。
-  - 條列核心儀表板、色彩漸層、表單輸入框與膠囊按鈕四大維度之深度對比矩陣與 Design Tokens 演進表。
+### 39. iOS Safari 深色模式色彩混亂修復與語意 Design Tokens 全面校準 — ✅ 已完成交付
+- [x] **根除 iOS Safari 系統深色模式樣式穿透問題 (`app/globals.css`、`app/layout.tsx`)**：
+  - 在 `app/layout.tsx` 的 `viewport` 加入 `colorScheme: 'light'`，並於 `html` 設定 `style={{ colorScheme: "light" }}`，明確告知 iOS Safari 當前為淺色外觀。
+  - 在 `app/globals.css` 透過 `@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));` 與 `:root { color-scheme: light; }` 杜絕 Tailwind v4 預設跟隨 `@media (prefers-color-scheme: dark)` 導致深色穿透與黑底黑字的問題。
+- [x] **落實 Design Tokens 規範清理硬編碼調色盤 (`app/page.tsx`、`components/*`)**：
+  - 清理首頁卡片、進度條、日期切換器、餐別分段器、體態輸入與快捷標籤中違規之 `dark:bg-zinc-900/80`、`dark:bg-zinc-800` 等硬編碼。
+  - 全面回歸標準語意 Class：`bg-card`、`bg-muted`、`border-border`，確保全站色彩邏輯一致純淨。
+
 
 
 
