@@ -29,6 +29,7 @@
 | **第三階段 (擴充)** | **身體數據 (每日體重 / 腰圍) 追蹤計畫**：<br>• 每日限記 1 次體態指標 (體重/腰圍)<br>• SettingsModal 手風琴高對比開關 (預設關閉零干擾)<br>• 7 日 / 30 日 / 年度月均體態平滑折線圖 (零高度抖動)<br>• 備份 Payload 升級 v2 (雙向 LWW 合併) | ✅ **已驗收完成** | [`docs/plans/completed/BODY_METRICS_TRACKING_PLAN.md`](plans/completed/BODY_METRICS_TRACKING_PLAN.md) |
 | **第四階段** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/terms` 服務條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• [x] 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• [x] 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• [x] 多裝置並存不互踢 (Stateless Cookie)<br>• [x] 2 秒操作防抖合併與離場強制 Flush<br>• [x] Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | ✅ **已驗收完成** | [`docs/plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
 | **第五階段** | **智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete)**：<br>• [x] 早/午/晚/點心 四餐別時間自動推導與切換膠囊 (容量擴增 4 倍，畫面維持 10 顆)<br>• [x] 食物名稱 1 字即時聯想下拉浮層 (Autocomplete)<br>• [x] 標籤列末端次級「＋更多」微型膠囊，喚起分類標籤抽屜 (Drawer)<br>• [x] `CaloEntry` 選填 `mealType` 向下完全相容，零額外設定開關<br>• [x] 今日明細清單微型餐別徽章標記 | ✅ **已驗收完成** | [`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md) |
+| **第六階段** | **雲端同步註冊名額限制與 Discord Webhook 智能運營**：<br>• [x] Zero-UI 架構：捨棄 `/admin` 頁面與個資負擔，直接以 Upstash Console 結合 Discord Webhook 運營<br>• [x] Redis Lua Script 原子性防競態名額卡控 (O(1) 佔位)<br>• [x] Discord Webhook 三級通知：新用戶加入進度條、額滿被拒警戒、Redis 系統連線異常告警 (帶 5 分鐘冷卻)<br>• [x] 登入 Modal 前置 UX 預警與 `<AuthErrorToast />` 友善提示 | ✅ **已驗收完成** | [`docs/plans/completed/REGISTRATION_QUOTA_PLAN.md`](plans/completed/REGISTRATION_QUOTA_PLAN.md) |
 | **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
 
 ---
@@ -91,6 +92,7 @@
 為防止專案再次落入過度工程陷阱，以下功能目前**堅決不予實作**：
 * ❌ **每日飲水追蹤打卡**：高頻計數器機制會破壞飲食速記心智模型與 100dvh 排版。
 * ❌ **自建 Email + 密碼帳號體系**：杜絕維護雜湊密碼庫、防撞庫與「忘記密碼發信鏈路」的資安與維護負擔。
+* ❌ **自建 /admin 前端管理後台**：堅守 Local-First 極致隱私與 Zero-UI 哲學，不收集或呈現用戶 PII（Email、頭像），改以 Upstash 官方 Data Browser 與 Discord Webhook 即時推播運營（詳見 [ADR 決策紀錄](execution-records/decisions/2026-10-02_rejection-of-admin-console-in-favor-of-discord-webhook.md)）。
 * ❌ **碳水 / 脂肪 / 微量元素拆解**：維持熱量與蛋白質雙指標，避免回到臃腫記帳地獄。
 * ❌ **傳統 SQL 關聯資料庫**：禁止引入 PostgreSQL、Prisma、Supabase 等重型關聯庫，堅守 Serverless Redis 極致輕量。
 * ❌ **平板雙欄與桌機全螢幕寬版排版**：維持行動優先 (Mobile-First) 置中 App-Shell (`max-w-md`)，桌機與平板統一以優雅的置中容器呈現，杜絕無意義拉伸、雙滾動條與破壞 3 秒速記心智模型（詳見 [ADR 決策紀錄](execution-records/decisions/2026-09-20_rejection-of-tablet-and-desktop-wide-layout.md)）。

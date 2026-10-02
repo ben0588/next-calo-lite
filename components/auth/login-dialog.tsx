@@ -1,18 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { X, Smartphone, Lock } from "lucide-react";
+import { X, Smartphone, Lock, AlertCircle, Sparkles } from "lucide-react";
 
 interface LoginDialogProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+interface CapacityState {
+  isFull: boolean;
+  currentCount: number;
+  maxUsers: number;
+  remainingSlots: number;
+}
+
 export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState<"google" | "line" | null>(null);
+  const [capacity, setCapacity] = useState<CapacityState | null>(null);
+
+  // 當彈窗開啟時預先探測容量狀態
+  useEffect(() => {
+    if (!isOpen) return;
+    let isCancelled = false;
+
+    fetch("/api/auth/capacity")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CapacityState | null) => {
+        if (!isCancelled && data) {
+          setCapacity(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -27,6 +54,8 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
     }
   }
 
+  const isFull = capacity?.isFull ?? false;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
@@ -34,7 +63,7 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-sm bg-card text-card-foreground border border-border rounded-2xl shadow-xl p-5 sm:p-6 flex flex-col gap-4.5 animate-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-sm bg-card text-card-foreground border border-border rounded-2xl shadow-xl p-5 sm:p-6 flex flex-col gap-4 animate-in zoom-in-95 duration-150">
         {/* 頂部關閉按鈕 */}
         <button
           type="button"
@@ -47,8 +76,31 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
 
         {/* 標題與圖示 */}
         <div className="flex flex-col gap-1.5 pr-6">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-1">
-            <Smartphone className="w-5 h-5 stroke-2" />
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <Smartphone className="w-5 h-5 stroke-2" />
+            </div>
+            {capacity && (
+              <span
+                className={`text-[11px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                  isFull
+                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                }`}
+              >
+                {isFull ? (
+                  <>
+                    <AlertCircle className="w-3 h-3" />
+                    名額已滿 ({capacity.maxUsers}/{capacity.maxUsers})
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3 h-3" />
+                    限量封測中 (剩餘 {capacity.remainingSlots} 名)
+                  </>
+                )}
+              </span>
+            )}
           </div>
           <h2 className="text-lg font-semibold tracking-tight leading-snug">
             啟用跨裝置同步
@@ -57,6 +109,19 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
             CaloLite 預設採用本機離線優先。若無多裝置同步需求，您無需登入即可無限制自由使用。
           </p>
         </div>
+
+        {/* 滿額預警橫幅 */}
+        {isFull && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <div className="flex flex-col gap-0.5">
+              <p className="font-semibold">目前首波名額已額滿</p>
+              <p className="text-[11px] opacity-90">
+                僅開放**已取得名額之既有用戶**登入；新用戶暫時無法建立雲端同步，但本機所有功能依然 100% 正常使用！
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* 安全與隱私保護提示 */}
         <div className="bg-muted/40 border border-border/70 rounded-xl p-3 flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
@@ -125,7 +190,13 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
               />
             </svg>
-            <span>{isLoading === "google" ? "連線驗證中..." : "使用 Google 帳號繼續"}</span>
+            <span>
+              {isLoading === "google"
+                ? "連線驗證中..."
+                : isFull
+                  ? "以 Google 帳號登入 (既有用戶)"
+                  : "使用 Google 帳號繼續"}
+            </span>
           </button>
 
           {/* LINE 登入 */}
@@ -139,7 +210,13 @@ export function LoginDialog({ isOpen, onClose }: LoginDialogProps) {
             <svg className="w-4.5 h-4.5 fill-current shrink-0" viewBox="0 0 24 24">
               <path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.019 9.587.39.085.922.26 1.057.595.122.302.08.775.039 1.081l-.167 1.006c-.051.306-.245 1.197 1.05 1.05 1.294-.147 6.985-4.114 9.53-7.042C23.048 14.856 24 12.695 24 10.304z" />
             </svg>
-            <span>{isLoading === "line" ? "連線驗證中..." : "使用 LINE 帳號繼續"}</span>
+            <span>
+              {isLoading === "line"
+                ? "連線驗證中..."
+                : isFull
+                  ? "以 LINE 帳號登入 (既有用戶)"
+                  : "使用 LINE 帳號繼續"}
+            </span>
           </button>
         </div>
 

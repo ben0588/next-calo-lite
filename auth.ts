@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Line from "next-auth/providers/line";
+import { checkAndClaimSyncSlot } from "@/lib/dal/quota";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -14,6 +15,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ account }) {
+      if (account?.provider && account?.providerAccountId) {
+        const userId = `${account.provider}_${account.providerAccountId}`;
+        const { allowed, reason } = await checkAndClaimSyncSlot(
+          userId,
+          account.provider
+        );
+        if (!allowed) {
+          return `/?authError=${reason || "QUOTA_FULL"}`;
+        }
+      }
+      return true;
+    },
     jwt({ token, account }) {
       if (account?.provider && account?.providerAccountId) {
         // console.log("🎉 [OAuth 授權回調握手成功 - 僅初次登入觸發]", {

@@ -4,6 +4,7 @@ import { CaloProvider } from "@/components/providers/calo-provider";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { AuthErrorToast } from "@/components/auth/auth-error-toast";
 import { getSiteUrl, createAlternates } from "@/lib/alternatesMetadata";
 import { Analytics } from '@vercel/analytics/next';
 import { auth } from "@/auth";
@@ -215,6 +216,9 @@ export default async function RootLayout({
             <div className="w-full max-w-md shrink-0 pt-4 pb-1">
               <Footer />
             </div>
+
+            {/* OAuth 額滿或驗證異常攔截提示 */}
+            <AuthErrorToast />
           </CaloProvider>
         </SessionProvider>
       </body>
