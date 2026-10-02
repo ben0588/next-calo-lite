@@ -124,7 +124,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
   }
 
   return (
-    <div className="w-full backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-2xl p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all">
+    <div className="w-full backdrop-blur-xl bg-card border border-border rounded-2xl p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all">
       {!isEditing && hasRecorded ? (
         // 已記錄模式：極簡膠囊展示，不佔高度
         <div className="flex items-center justify-between gap-2">
@@ -224,7 +224,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                       handleSave();
                     }
                   }}
-                  className="w-full pl-8 pr-2 py-1.5 bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-black/10 transition shadow-xs"
+                  className="w-full pl-8 pr-2 py-1.5 bg-white border border-border rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/10 transition shadow-xs"
                 />
               </div>
             )}
@@ -250,7 +250,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                       handleSave();
                     }
                   }}
-                  className="w-full pl-8 pr-7 py-1.5 bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-black/10 transition shadow-xs"
+                  className="w-full pl-8 pr-7 py-1.5 bg-white border border-border rounded-full text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/10 transition shadow-xs"
                 />
                 <button
                   type="button"

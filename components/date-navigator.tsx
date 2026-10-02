@@ -88,15 +88,15 @@ export function DateNavigator(props: DateNavigatorProps) {
   }
 
   return (
-    <section className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col gap-2">
+    <section className="backdrop-blur-xl bg-card border border-border rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col gap-2">
       {/* Apple 一體化日期導航膠囊列 */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex-1 flex items-center bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 rounded-full px-1 py-1 shadow-xs">
+        <div className="flex-1 flex items-center bg-white border border-border rounded-full px-1 py-1 shadow-xs">
           <button
             type="button"
             onClick={handlePrevDay}
             title="前一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-foreground transition active:scale-90 shrink-0"
+            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] text-foreground transition active:scale-90 shrink-0"
           >
             <ChevronLeft className="w-4 h-4 stroke-[2]" />
           </button>
@@ -121,7 +121,7 @@ export function DateNavigator(props: DateNavigatorProps) {
             onClick={handleNextDay}
             disabled={!canGoNext}
             title="後一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-foreground transition active:scale-90 disabled:opacity-30 shrink-0"
+            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] text-foreground transition active:scale-90 disabled:opacity-30 shrink-0"
           >
             <ChevronRight className="w-4 h-4 stroke-[2]" />
           </button>
@@ -134,7 +134,7 @@ export function DateNavigator(props: DateNavigatorProps) {
           title="清除選取並回到今日"
           className={`h-9 px-3 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 shadow-xs ${
             isToday
-              ? "bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground"
+              ? "bg-muted text-muted-foreground"
               : "bg-foreground text-background hover:opacity-90"
           }`}
         >

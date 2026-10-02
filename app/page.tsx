@@ -253,7 +253,7 @@ export default function Home() {
       )}
 
       {/* 食物與熱量/蛋白質輸入表單：Apple 毛玻璃 + 曜石墨黑膠囊 CTA 佈局 */}
-      <section className="shrink-0 backdrop-blur-2xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.25)]">
+      <section className="shrink-0 backdrop-blur-2xl bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
         <form onSubmit={handleAddEntry} className="flex flex-col gap-3">
           {/* 頂部四餐別膠囊切換器 (44px 觸控面積，依時間自動預設) */}
           <MealSegmentControl
@@ -281,7 +281,7 @@ export default function Home() {
               required
               maxLength={50}          // [資安] 食物名稱長度上限，與 sanitizeFoodName 同步
               autoComplete="off"
-              className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs"
+              className="bg-white border border-border text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/10 transition shadow-xs"
             />
 
             {/* 食物名稱即時歷史聯想下拉浮層 */}
@@ -323,7 +323,7 @@ export default function Home() {
                 max="10000"
                 step="1"
                 required
-                className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs font-mono"
+                className="bg-white border border-border text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/10 transition shadow-xs font-mono"
               />
             </div>
 
@@ -341,7 +341,7 @@ export default function Home() {
                 min="0"
                 max="500"
                 step="0.1"
-                className="bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/10 dark:focus:ring-white/15 transition shadow-xs font-mono"
+                className="bg-white border border-border text-foreground placeholder:text-muted-foreground/70 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/10 transition shadow-xs font-mono"
               />
             </div>
           </div>
@@ -361,7 +361,7 @@ export default function Home() {
                 onClick={handleResetForm}
                 title="清空輸入內容"
                 aria-label="清空輸入內容"
-                className="h-11 w-11 bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground hover:text-foreground rounded-full text-sm transition flex items-center justify-center shrink-0 active:scale-90"
+                className="h-11 w-11 bg-muted text-muted-foreground hover:text-foreground rounded-full text-sm transition flex items-center justify-center shrink-0 active:scale-90"
               >
                 <RotateCcw className="w-4 h-4 stroke-[2]" />
               </button>
@@ -386,7 +386,7 @@ export default function Home() {
         </div>
 
         {filteredEntries.length === 0 ? (
-          <div className="backdrop-blur-xl bg-white/60 dark:bg-zinc-900/60 border border-white/60 dark:border-white/10 rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-xs py-8">
+          <div className="backdrop-blur-xl bg-card border border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-1 shadow-xs py-8">
             <p className="text-sm font-medium text-foreground">
               該期間尚無飲食紀錄
             </p>
@@ -403,11 +403,11 @@ export default function Home() {
               return (
                 <li
                   key={entry.id}
-                  className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/80 border border-white/60 dark:border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-[0_2px_12px_rgba(0,0,0,0.02)] shrink-0 transition"
+                  className="backdrop-blur-xl bg-card border border-border rounded-2xl p-3 flex items-center justify-between gap-3 shadow-[0_2px_12px_rgba(0,0,0,0.02)] shrink-0 transition"
                 >
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground px-2 py-0.5 rounded-full border border-black/[0.04] dark:border-white/[0.06] shrink-0">
+                      <span className="text-[10px] font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded-full border border-border shrink-0">
                         {mealLabel}
                       </span>
                       <span className="font-semibold text-foreground text-sm truncate">
