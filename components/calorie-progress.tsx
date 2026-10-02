@@ -84,7 +84,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
     <section className="relative overflow-hidden backdrop-blur-2xl bg-card border border-border rounded-3xl p-4.5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col gap-3.5 transition-all">
       {/* 代謝重置日專屬香檳金柔光膠囊 */}
       {isRefeedDay && (
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/20 text-amber-800 text-xs">
+        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-linear-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/20 text-amber-800 text-xs">
           <div className="flex items-center gap-1.5">
             <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
             <span className="font-semibold tracking-tight">代謝重置日 (Refeed Day)</span>
@@ -98,7 +98,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
       {/* 主體視覺：Apple Health Activity Ring 雙軸核心排版 */}
       <div className="flex items-center gap-4 sm:gap-6">
         {/* 左側：Apple 環形進度儀表 (注入精緻微漸層與水潤柔光) */}
-        <div className="relative shrink-0 flex items-center justify-center w-[114px] h-[114px]">
+        <div className="relative shrink-0 flex items-center justify-center w-28.5 h-28.5">
           <svg className="w-full h-full -rotate-90 transform drop-shadow-[0_2px_4px_rgba(0,0,0,0.02)]" viewBox="0 0 114 114">
             <defs>
               {/* 健康翡翠綠微漸層 */}
@@ -127,7 +127,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               r={RADIUS}
               strokeWidth="7.5"
               fill="transparent"
-              className="text-black/[0.04] stroke-current"
+              className="text-black/5 stroke-current"
             />
 
             {/* 動態漸層進度圓環 */}
@@ -176,9 +176,9 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </span>
             <Link
               href="/trend"
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition active:scale-95 shrink-0"
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-black/6 bg-black/3 hover:bg-black/6 text-muted-foreground hover:text-foreground transition active:scale-95 shrink-0"
             >
-              <TrendingUp className="w-3 h-3 stroke-[2]" />
+              <TrendingUp className="w-3 h-3 stroke-2" />
               <span>趨勢</span>
             </Link>
           </div>
@@ -217,7 +217,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
             {/* 蛋白質細緻微膠囊進度條 */}
             {targetProteinRange && targetProteinRange.min > 0 && (
-              <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-black/4 rounded-full overflow-hidden">
                 <div
                   style={{ width: `${proteinPercentage}%` }}
                   className={`h-full rounded-full transition-all duration-500 ${

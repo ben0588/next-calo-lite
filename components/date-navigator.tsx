@@ -96,9 +96,9 @@ export function DateNavigator(props: DateNavigatorProps) {
             type="button"
             onClick={handlePrevDay}
             title="前一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] text-foreground transition active:scale-90 shrink-0"
+            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/5 text-foreground transition active:scale-90 shrink-0"
           >
-            <ChevronLeft className="w-4 h-4 stroke-[2]" />
+            <ChevronLeft className="w-4 h-4 stroke-2" />
           </button>
 
           {/* Flatpickr 綁定輸入框 */}
@@ -121,9 +121,9 @@ export function DateNavigator(props: DateNavigatorProps) {
             onClick={handleNextDay}
             disabled={!canGoNext}
             title="後一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/[0.05] text-foreground transition active:scale-90 disabled:opacity-30 shrink-0"
+            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/5 text-foreground transition active:scale-90 disabled:opacity-30 shrink-0"
           >
-            <ChevronRight className="w-4 h-4 stroke-[2]" />
+            <ChevronRight className="w-4 h-4 stroke-2" />
           </button>
         </div>
 
@@ -132,10 +132,10 @@ export function DateNavigator(props: DateNavigatorProps) {
           type="button"
           onClick={handleResetToday}
           title="清除選取並回到今日"
-          className={`h-9 px-3 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 shadow-xs ${
+          className={`h-9 px-3 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 shadow-xs cursor-pointer ${
             isToday
-              ? "bg-muted text-muted-foreground"
-              : "bg-foreground text-background hover:opacity-90"
+              ? "bg-black/4 text-muted-foreground hover:bg-black/6"
+              : "bg-foreground text-background hover:bg-foreground/90"
           }`}
         >
           {isToday ? "今日" : "重置"}

@@ -165,7 +165,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         <div className="flex flex-col gap-2 p-2.5 sm:p-3 bg-muted/30 border border-border/80 rounded-xl text-foreground">
           <div className="flex items-center gap-1.5">
             <div className="p-1 rounded-md bg-amber-500/10 text-amber-500 shrink-0">
-              <ShieldAlert className="w-3.5 h-3.5 stroke-[2]" />
+              <ShieldAlert className="w-3.5 h-3.5 stroke-2" />
             </div>
             <h4 className="text-xs font-semibold text-foreground">
               使用前須知與健康免責聲明
@@ -194,7 +194,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             onClick={handleAcceptDisclaimer}
             className="mt-0.5 w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2.5 px-3 rounded-lg text-xs transition-all active:scale-[0.98] shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
+            <CheckCircle2 className="w-3.5 h-3.5 stroke-2" />
             我已充分了解並同意，開始試算
           </button>
         </div>
@@ -212,7 +212,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
                 gender === "male"
                   ? "bg-foreground text-background border-transparent"
-                  : "bg-white dark:bg-zinc-800 text-foreground border-black/[0.08] dark:border-white/10 hover:bg-black/[0.03]"
+                  : "bg-white text-foreground border-border hover:bg-black/5"
               }`}
             >
               男 (Male)
@@ -223,7 +223,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
                 gender === "female"
                   ? "bg-foreground text-background border-transparent"
-                  : "bg-white dark:bg-zinc-800 text-foreground border-black/[0.08] dark:border-white/10 hover:bg-black/[0.03]"
+                  : "bg-white text-foreground border-border hover:bg-black/5"
               }`}
             >
               女 (Female)
@@ -245,7 +245,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               placeholder="例如：28"
               min="10"
               max="120"
-              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
+              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
             />
           </div>
 
@@ -262,7 +262,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               min="50"
               max="250"
               step="0.1"
-              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
+              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
             />
           </div>
 
@@ -279,7 +279,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               min="20"
               max="300"
               step="0.1"
-              className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 font-mono transition"
+              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
             />
           </div>
         </div>
@@ -293,7 +293,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             id="tdee-activity"
             value={activityLevel}
             onChange={handleActivityChange}
-            className="w-full bg-white dark:bg-zinc-800/90 border border-black/[0.08] dark:border-white/10 text-foreground rounded-xl px-2.5 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 transition"
+            className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 transition"
           >
             {ACTIVITY_OPTIONS.map(function renderOption(opt) {
               return (
@@ -309,7 +309,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         {calcResult ? (
           <div className="flex flex-col gap-2.5 pt-1">
             {/* 基礎指標數值小列 */}
-            <div className="bg-white/80 dark:bg-zinc-800/80 border border-black/[0.06] dark:border-white/10 rounded-xl p-2.5 flex items-center justify-between text-xs shadow-xs">
+            <div className="bg-white/80 border border-border rounded-xl p-2.5 flex items-center justify-between text-xs shadow-xs">
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground font-medium">基礎代謝 (BMR)</span>
                 <span className="font-bold text-foreground font-mono tabular-nums">
@@ -345,7 +345,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
                 className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Flame className="w-3.5 h-3.5 text-danger stroke-[2] shrink-0" />
+                  <Flame className="w-3.5 h-3.5 text-danger stroke-2 shrink-0" />
                   <span className="whitespace-nowrap">高效減脂 (-20%)</span>
                 </div>
                 <div className="flex items-baseline justify-between w-full">
@@ -367,7 +367,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
                 className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Scale className="w-3.5 h-3.5 text-success stroke-[2] shrink-0" />
+                  <Scale className="w-3.5 h-3.5 text-success stroke-2 shrink-0" />
                   <span className="whitespace-nowrap">維持體重</span>
                 </div>
                 <div className="flex items-baseline justify-between w-full">

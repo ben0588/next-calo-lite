@@ -150,7 +150,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                 onClick={handleAddWeightClick}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-dashed border-border text-xs text-muted-foreground hover:text-foreground hover:border-foreground/50 hover:bg-muted active:scale-95 transition-all shrink-0"
               >
-                <Plus className="w-3 h-3 stroke-[2]" />
+                <Plus className="w-3 h-3 stroke-2" />
                 <span>體重</span>
               </button>
             )}
@@ -171,7 +171,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
                 onClick={handleAddWaistClick}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-dashed border-border text-xs text-muted-foreground hover:text-foreground hover:border-foreground/50 hover:bg-muted active:scale-95 transition-all shrink-0"
               >
-                <Plus className="w-3 h-3 stroke-[2]" />
+                <Plus className="w-3 h-3 stroke-2" />
                 <span>腰圍</span>
               </button>
             )}
@@ -279,7 +279,7 @@ export function MetricQuickInput(props: MetricQuickInputProps) {
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="inline-flex items-center justify-center h-8 w-8 text-muted-foreground hover:text-foreground text-xs rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-90 transition-all"
+                className="inline-flex items-center justify-center h-8 w-8 text-muted-foreground hover:text-foreground text-xs rounded-full hover:bg-black/5 active:scale-90 transition-all"
                 title="取消"
               >
                 ✕

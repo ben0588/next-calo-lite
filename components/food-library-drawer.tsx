@@ -200,7 +200,7 @@ export function FoodLibraryDrawer({
               setSearchQuery(e.target.value);
             }}
             placeholder="搜尋歷史食物名稱..."
-            className="w-full bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 text-foreground placeholder:text-muted-foreground rounded-xl pl-8 pr-3 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10 transition"
+            className="w-full bg-white border border-border text-foreground placeholder:text-muted-foreground rounded-xl pl-8 pr-3 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 transition"
           />
         </div>
 
@@ -228,7 +228,7 @@ export function FoodLibraryDrawer({
         </div>
 
         {/* 食物項目清單 */}
-        <div className="flex-1 overflow-y-auto no-scrollbar -mx-1 px-1 divide-y divide-border/40 min-h-[220px]">
+        <div className="flex-1 overflow-y-auto no-scrollbar -mx-1 px-1 divide-y divide-border/40 min-h-55">
           {filteredFoods.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-muted-foreground gap-1">
               <span className="text-xs">查無符合之歷史食物</span>

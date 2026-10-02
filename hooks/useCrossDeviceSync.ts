@@ -11,6 +11,7 @@ import {
 } from "@/lib/utils/sync-merge";
 import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
+import { RefeedSettings } from "@/lib/refeed";
 
 /**
  * 跨裝置同步狀態機型別
@@ -28,6 +29,7 @@ const TARGET_STORAGE_KEY = "calo_lite_target_calories";
 const USER_PROFILE_KEY = "calo_lite_user_profile";
 const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
+const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
 /** LocalStorage 記錄最後同步時間戳之鍵名 */
 const LAST_SYNC_KEY = "calo_lite_last_synced_at";
 /** LocalStorage 記錄使用者主動清空雲端快照後暫停背景自動同步之鍵名 */
@@ -100,6 +102,11 @@ function validateSyncPayload(data: CloudSyncPayload): boolean {
     if (typeof entry.createdAt !== "number" || !Number.isFinite(entry.createdAt)) return false;
   }
 
+  // 驗證代謝重置日設定（可選物件）
+  if (data.refeedSettings !== undefined && data.refeedSettings !== null && typeof data.refeedSettings !== "object") {
+    return false;
+  }
+
   return true;
 }
 
@@ -141,12 +148,13 @@ export function useCrossDeviceSync() {
    * @returns 封裝好的 CloudSyncPayload 實體
    */
   const getLocalSnapshot = useCallback(async (): Promise<CloudSyncPayload> => {
-    const [entries, target, profile, metrics, metricSettings] = await Promise.all([
+    const [entries, target, profile, metrics, metricSettings, refeedSettings] = await Promise.all([
       get<SyncDietEntry[]>(ALL_ENTRIES_KEY),
       get<number>(TARGET_STORAGE_KEY),
       get<UserProfile>(USER_PROFILE_KEY),
       get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
       get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
+      get<RefeedSettings>(REFEED_SETTINGS_STORAGE_KEY),
     ]);
 
     const configTimestampStr =
@@ -161,6 +169,7 @@ export function useCrossDeviceSync() {
       userProfile: profile || null,
       metrics: metrics || [],
       metricSettings: metricSettings || null,
+      refeedSettings: refeedSettings || null,
     };
   }, []);
 
@@ -246,13 +255,17 @@ export function useCrossDeviceSync() {
         mergedData = mergeResult.merged;
 
         if (mergeResult.hasLocalChanges) {
-          await Promise.all([
+          const writePromises: Promise<any>[] = [
             set(ALL_ENTRIES_KEY, mergedData.entries),
             set(TARGET_STORAGE_KEY, mergedData.targetCalories),
             set(USER_PROFILE_KEY, mergedData.userProfile),
             set(BODY_METRICS_STORAGE_KEY, mergedData.metrics),
             set(BODY_METRICS_SETTINGS_KEY, mergedData.metricSettings),
-          ]);
+          ];
+          if (mergedData.refeedSettings !== undefined) {
+            writePromises.push(set(REFEED_SETTINGS_STORAGE_KEY, mergedData.refeedSettings));
+          }
+          await Promise.all(writePromises);
           // 同步雲端時間戳回寫至本機 LocalStorage，杜絕時序倒置
           if (typeof window !== "undefined") {
             if (mergedData.exportedAt) {

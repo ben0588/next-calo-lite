@@ -351,7 +351,7 @@ export default function Home() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-11 flex-1 bg-foreground text-background font-semibold rounded-full text-sm tracking-wide transition hover:opacity-90 active:scale-[0.98] shadow-sm disabled:opacity-50"
+              className="h-11 flex-1 bg-foreground text-background font-semibold rounded-full text-sm tracking-wide transition hover:bg-foreground/90 active:scale-[0.98] shadow-sm cursor-pointer disabled:opacity-50"
             >
               記錄
             </button>
@@ -361,9 +361,9 @@ export default function Home() {
                 onClick={handleResetForm}
                 title="清空輸入內容"
                 aria-label="清空輸入內容"
-                className="h-11 w-11 bg-muted text-muted-foreground hover:text-foreground rounded-full text-sm transition flex items-center justify-center shrink-0 active:scale-90"
+                className="h-11 w-11 bg-black/4 hover:bg-black/8 text-muted-foreground hover:text-foreground rounded-full text-sm transition flex items-center justify-center shrink-0 active:scale-90 cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4 stroke-[2]" />
+                <RotateCcw className="w-4 h-4 stroke-2" />
               </button>
             )}
           </div>
@@ -407,7 +407,7 @@ export default function Home() {
                 >
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded-full border border-border shrink-0">
+                      <span className="text-[10px] font-semibold bg-black/4 text-muted-foreground px-2 py-0.5 rounded-full border border-black/4 shrink-0">
                         {mealLabel}
                       </span>
                       <span className="font-semibold text-foreground text-sm truncate">

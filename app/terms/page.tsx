@@ -148,7 +148,7 @@ export default function TermsPage() {
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
             <p>CaloLite 是由個人獨立開發與維護的免費極簡工具，所有功能均以「現狀 (AS-IS)」及「現有」基礎提供，不作任何明示或暗示的持續性、可用性或零錯誤保證。</p>
             <p>本服務之跨裝置同步功能仰賴第三方免費雲端基礎設施。若發生包括但不限於：雲端伺服器中斷、免費額度耗盡、服務異動、架構調整或不可抗力之意外事故，導致雲端資料損毀、快照遺失或無法恢復，本服務提供者不負擔任何資料復原、賠償或補償之法律責任。</p>
-            <div className="bg-amber-500/10 text-amber-900 dark:text-amber-200 p-2.5 rounded-lg text-2xs leading-relaxed border border-amber-500/20">
+            <div className="bg-amber-500/10 text-amber-900 p-2.5 rounded-lg text-2xs leading-relaxed border border-amber-500/20">
               💡 <strong>重要提醒（本機優先原則）：</strong>CaloLite 採用 Local-First 架構，您的所有歷史紀錄均最先且完整儲存於您個人的瀏覽器中。為確保長期資料安全，建議您定期使用「設定 &gt; 匯出資料」功能，將記錄儲存為 JSON 備份檔妥善保存。
             </div>
             <p>我們保留隨時修改、暫停或終止本服務之權利。修訂後條款自網頁公布日起即時生效，繼續使用本服務即代表您知悉並同意受修訂後條款拘束。</p>

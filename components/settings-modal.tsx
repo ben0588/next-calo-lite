@@ -367,13 +367,13 @@ export function SettingsModal(props: SettingsModalProps) {
                       type="date"
                       value={refeedSettings.startDate || getLocalDateString()}
                       onChange={(e) => updateRefeedSettings({ startDate: e.target.value })}
-                      className="px-3 py-1.5 text-xs bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 rounded-xl text-foreground font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      className="px-3 py-1.5 text-xs bg-white border border-border rounded-xl text-foreground font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     />
                   </div>
 
                   {/* TDEE 智慧安全錨定提示卡 */}
                   <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-2.5 flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold text-xs">
+                    <div className="flex items-center gap-1.5 text-amber-600 font-semibold text-xs">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>TDEE 智慧安全錨定</span>
                     </div>
@@ -391,7 +391,7 @@ export function SettingsModal(props: SettingsModalProps) {
                         <button
                           type="button"
                           onClick={handleToggleTdee}
-                          className="self-start text-[11px] text-amber-600 dark:text-amber-400 underline font-medium"
+                          className="self-start text-[11px] text-amber-600 underline font-medium"
                         >
                           前往展開上方 TDEE 計算機 ➔
                         </button>
@@ -529,7 +529,7 @@ export function SettingsModal(props: SettingsModalProps) {
                         const val = e.target.value ? parseFloat(e.target.value) : undefined;
                         updateMetricSettings({ targetWeightKg: val });
                       }}
-                      className="w-24 px-3 py-1.5 text-xs bg-white dark:bg-zinc-800 border border-black/[0.08] dark:border-white/10 rounded-xl text-foreground text-right font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-black/10"
+                      className="w-24 px-3 py-1.5 text-xs bg-white border border-border rounded-xl text-foreground text-right font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10"
                     />
                   </div>
                 )}
@@ -589,7 +589,7 @@ export function SettingsModal(props: SettingsModalProps) {
                       <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">1</span>
                       <span className="text-xs text-foreground leading-relaxed">
                         點擊
-                        <Share className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-[1px]" />
+                        <Share className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-px" />
                         <strong>分享</strong>按鈕
                         <span className="block text-[11px] text-muted-foreground mt-0.5">
                           • Safari：位於底部工具列中央<br />
@@ -601,7 +601,7 @@ export function SettingsModal(props: SettingsModalProps) {
                       <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shrink-0 mt-0.5">2</span>
                       <span className="text-xs text-foreground leading-relaxed">
                         在分享選單中向下滑動，點選
-                        <Plus className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-[1px]" />
+                        <Plus className="inline w-3.5 h-3.5 stroke-[1.8] mx-1 text-primary -translate-y-px" />
                         <strong>「加入主畫面」</strong>
                       </span>
                     </li>
@@ -681,7 +681,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleExportClick}
-                  className="flex-1 bg-white dark:bg-zinc-800 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-foreground border border-black/[0.08] dark:border-white/10 px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
+                  className="flex-1 bg-white hover:bg-black/5 text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
                 >
                   匯出備份 (.json)
                 </button>
@@ -689,7 +689,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleTriggerImport}
-                  className="flex-1 bg-white dark:bg-zinc-800 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] text-foreground border border-black/[0.08] dark:border-white/10 px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
+                  className="flex-1 bg-white hover:bg-black/5 text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
                 >
                   匯入還原備份
                 </button>

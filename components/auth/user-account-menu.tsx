@@ -175,7 +175,7 @@ export function UserAccountMenu() {
           tabIndex={-1}
           className="h-9 px-3.5 flex items-center justify-center gap-1.5 rounded-full bg-card border border-border shadow-2xs cursor-default select-none animate-pulse"
         >
-          <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary/40 shrink-0" />
+          <Cloud className="w-3.5 h-3.5 stroke-2 text-primary/40 shrink-0" />
           <span className="text-xs font-medium text-muted-foreground/40 tracking-tight leading-none select-none">
             登入同步
           </span>
@@ -194,7 +194,7 @@ export function UserAccountMenu() {
           title="開啟跨裝置雲端同步"
           className="h-9 px-3.5 flex items-center justify-center gap-1.5 rounded-full bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 hover:bg-muted transition-colors active:scale-95 shadow-2xs shrink-0 select-none tracking-tight leading-none"
         >
-          <Cloud className="w-3.5 h-3.5 stroke-[2] text-primary shrink-0" />
+          <Cloud className="w-3.5 h-3.5 stroke-2 text-primary shrink-0" />
           <span className="leading-none">登入同步</span>
         </button>
 
@@ -248,7 +248,7 @@ export function UserAccountMenu() {
 
       {/* 展開之浮動卡片選單 (實體純白遮蔽底色，徹底消除底層 2346 kcal 透光疊字) */}
       {isMenuOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-zinc-900 text-foreground border border-black/[0.08] dark:border-white/10 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-64 bg-white text-foreground border border-border rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
           {/* 使用者資訊摘要：左側官方品牌圓章，右側純淨姓名與信箱 */}
           <div className="flex items-center gap-2.5 px-2 py-1.5 border-b border-border/60">
             {/* 左側：官方品牌圓徽章 (Google 白底四色 / LINE 綠底泡泡，消除與頂部按鈕重複之首字) */}
@@ -331,7 +331,7 @@ export function UserAccountMenu() {
               {isSyncPaused ? (
                 <>
                   <Pause className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span className="text-amber-600 dark:text-amber-400 font-medium truncate">
+                  <span className="text-amber-600 font-medium truncate">
                     已暫停同步（本機模式）
                   </span>
                 </>
@@ -402,8 +402,8 @@ export function UserAccountMenu() {
 
           {/* 同步異常時之安心提示（保證本地資料安全） */}
           {syncState === "error" && (
-            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-950 dark:text-amber-200 rounded-xl p-2 text-[11px] leading-relaxed flex flex-col gap-0.5">
-              <div className="font-semibold flex items-center gap-1 text-amber-600 dark:text-amber-400">
+            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-950 rounded-xl p-2 text-[11px] leading-relaxed flex flex-col gap-0.5">
+              <div className="font-semibold flex items-center gap-1 text-amber-600">
                 <CloudAlert className="w-3.5 h-3.5 shrink-0" />
                 <span>雲端連線異常</span>
               </div>
@@ -423,7 +423,7 @@ export function UserAccountMenu() {
                 setIsConfirmOpen(true);
                 setIsMenuOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition text-left"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-50 transition text-left"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
               <span>清空雲端備份（保留本機）</span>
