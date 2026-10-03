@@ -158,7 +158,9 @@ export function CalorieProgress(props: CalorieProgressProps) {
             <motion.div
               animate={{ opacity: [0.2, 0.45, 0.2], scale: [0.97, 1.04, 0.97] }}
               transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-              className="absolute inset-1.5 rounded-full bg-emerald-500/20 blur-md pointer-events-none"
+              className={`absolute inset-1.5 rounded-full blur-md pointer-events-none ${
+                isRefeedDay ? "bg-amber-400/25 dark:bg-amber-400/20" : "bg-emerald-500/20"
+              }`}
             />
           ) : null}
 
