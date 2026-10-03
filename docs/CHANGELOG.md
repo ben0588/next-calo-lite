@@ -603,6 +603,23 @@ graph TD
   - 輸入框補齊 `role="combobox"`、`aria-autocomplete="list"`、`aria-expanded` 與 `aria-controls`。
   - 下拉浮層與選項補齊 `role="listbox"`、`role="option"`、`aria-selected` 與對應 `id` 識別碼。
 
+---
+
+### 47. 儀表盤 Motion 14 Apple 旗艦級流體彈簧進度環與物理跳動計數器 — ✅ 已完成交付
+- [x] **Motion 14 (`motion/react`) 物理流體進度環 (`components/calorie-progress.tsx`)**：
+  - 徹底捨棄割裂的卡通貼圖臉，回歸 Apple 呼吸留白與高雅排印。
+  - 使用 `useSpring` 阻尼物理引擎（`stiffness: 60, damping: 20`）驅動 SVG `pathLength`，數值變化時如液體注入般向前奔湧並帶有有機微回彈。
+- [x] **物理彈簧動態數字計數器 (`SpringNumber`)**：
+  - 封裝高階 Spring Counter，支援整數與浮點小數（`decimals` 精度）。
+  - 中央差距卡路里、右側今日已攝取大數字，以及**蛋白質即時攝取量（1 位小數）** 全面接入。
+  - 記錄食物或更新目標時，熱量與蛋白質數字如精密滾輪般彈性跳動過渡，營造 Apple Watch 頂級精密儀表觸覺感。
+- [x] **狀態切換平滑轉場 (`AnimatePresence`) 與有機水潤光影**：
+  - 「超標」與「剩餘」膠囊標籤在切換時具備 Spring 滑入淡出動態，杜絕生硬跳閃。
+  - 當今日接近達標/閉環時，圓環背後浮現翡翠金綠的微呼吸波紋；超標時轉為柔和珊瑚暖光，維持克制高階質感。
+- [x] **蛋白質微儀表 Motion 彈簧展開**：
+  - 蛋白質次指標膠囊進度條接入 `motion.div` Spring 動態，與主圓環協調呼應。
+
+
 
 
 
