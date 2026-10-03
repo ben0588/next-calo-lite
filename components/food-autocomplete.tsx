@@ -22,6 +22,8 @@ interface FoodAutocompleteProps {
   onSelect: (item: { name: string; calories: number; protein?: number }) => void;
   /** 請求關閉浮層（如按 Escape 或點擊外部） */
   onClose: () => void;
+  /** 食物名稱輸入框之 Ref 參照，供鍵盤事件無縫導航與跳焦使用 */
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 /**
@@ -33,6 +35,7 @@ export function FoodAutocomplete({
   isOpen,
   onSelect,
   onClose,
+  inputRef,
 }: FoodAutocompleteProps) {
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -117,39 +120,95 @@ export function FoodAutocomplete({
     setActiveIndex(-1);
   }
 
-  // 鍵盤導航監聽（上下鍵與 Enter）
+  // 鍵盤導航監聽（上下鍵移動、Enter 確認帶入熱量與蛋白質、Escape 關閉）
   useEffect(() => {
-    if (!isOpen || suggestions.length === 0) return;
+    const input = inputRef?.current;
+    if (!input) return;
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "ArrowDown") {
+      // 繁體中文與各類輸入法組字防護（避免注音選字敲 Enter 時被誤截斷）
+      if (e.isComposing) return;
+
+      if (isOpen && suggestions.length > 0) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setActiveIndex(function moveDown(prev) {
+            return prev < suggestions.length - 1 ? prev + 1 : 0;
+          });
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setActiveIndex(function moveUp(prev) {
+            return prev > 0 ? prev - 1 : suggestions.length - 1;
+          });
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+          return;
+        }
+        if (e.key === "Enter") {
+          if (activeIndex >= 0 && activeIndex < suggestions.length) {
+            e.preventDefault();
+            const selected = suggestions[activeIndex];
+            onSelect({
+              name: selected.name,
+              calories: selected.calories,
+              protein: selected.protein,
+            });
+            onClose();
+            const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
+            if (caloriesInput) {
+              caloriesInput.focus();
+              caloriesInput.select();
+            }
+            return;
+          }
+        }
+      }
+
+      // 當未開啟選單或未選取建議項目（activeIndex === -1）時，按下 Enter 預設移至熱量輸入框
+      if (e.key === "Enter") {
         e.preventDefault();
-        setActiveIndex(function moveDown(prev) {
-          return prev < suggestions.length - 1 ? prev + 1 : 0;
-        });
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActiveIndex(function moveUp(prev) {
-          return prev > 0 ? prev - 1 : suggestions.length - 1;
-        });
-      } else if (e.key === "Enter" && activeIndex >= 0 && activeIndex < suggestions.length) {
-        e.preventDefault();
-        const selected = suggestions[activeIndex];
-        onSelect({
-          name: selected.name,
-          calories: selected.calories,
-          protein: selected.protein,
-        });
-      } else if (e.key === "Escape") {
+        onClose();
+        const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
+        if (caloriesInput) {
+          caloriesInput.focus();
+        }
+      }
+    }
+
+    input.addEventListener("keydown", handleKeyDown);
+    return function cleanup() {
+      input.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [inputRef, isOpen, suggestions, activeIndex, onSelect, onClose]);
+
+  // 監聽點擊外部以關閉下拉浮層
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleClickOutside(e: MouseEvent | TouchEvent) {
+      const target = e.target as Node | null;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        inputRef?.current &&
+        !inputRef.current.contains(target)
+      ) {
         onClose();
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
     return function cleanup() {
-      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
     };
-  }, [isOpen, suggestions, activeIndex, onSelect, onClose]);
+  }, [isOpen, inputRef, onClose]);
 
   // 若不開啟或無匹配項目則不渲染
   if (!isOpen || suggestions.length === 0) {
@@ -159,6 +218,9 @@ export function FoodAutocomplete({
   return (
     <div
       ref={containerRef}
+      role="listbox"
+      id="food-autocomplete-list"
+      aria-label="食物名稱歷史記錄建議"
       className="absolute top-full left-0 right-0 mt-1 z-30 bg-card border border-border rounded-lg shadow-lg overflow-hidden divide-y divide-border/40 animate-in fade-in-50 duration-150"
     >
       {suggestions.map(function renderItem(item, index) {
@@ -166,6 +228,9 @@ export function FoodAutocomplete({
         return (
           <button
             key={item.name}
+            id={`food-autocomplete-option-${index}`}
+            role="option"
+            aria-selected={isFocused}
             type="button"
             onMouseDown={function handleMouseDown(e) {
               // 防止輸入框在點擊時過早 blur 導致選取失敗
@@ -177,6 +242,7 @@ export function FoodAutocomplete({
                 calories: item.calories,
                 protein: item.protein,
               });
+              onClose();
             }}
             onMouseEnter={function handleMouseEnter() {
               setActiveIndex(index);

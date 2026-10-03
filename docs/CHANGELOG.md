@@ -588,6 +588,22 @@ graph TD
 - [x] **名額動態釋放閉環 (`lib/dal/sync.ts`)**：
   - 當使用者點選「永久刪除雲端資料」時，除抹除 Redis 快照外，同步自 `sync:registered_users` 與 `sync:users:last_active` 移除，名額自動 +1。
 
+---
+
+### 46. 食物名稱即時聯想鍵盤 Enter 一鍵帶入與輸入法組字防護 — ✅ 已完成交付
+- [x] **鍵盤方向鍵與 Enter 深度協同**：
+  - 在 `components/food-autocomplete.tsx` 擴充 `inputRef` 屬性，將鍵盤監聽精確綁定於 `<input id="food-name">`。
+  - 當下拉浮層展開且使用者透過方向鍵選取項目時（`activeIndex >= 0`），按下 `Enter` 立即自動填入「食物名稱」、「熱量 (kcal)」與「蛋白質 (g)」，自動關閉浮層並聚焦於熱量輸入框，達成與滑鼠點擊完全一致的極速速記體驗。
+  - 當未選取建議項目時（`activeIndex === -1`），按下 `Enter` 維持標準速記切換，直接跳焦至熱量輸入框，不覆蓋使用者自打之新菜名。
+- [x] **繁體中文輸入法組字防護 (IME Composition Guard)**：
+  - 加入 `if (e.isComposing) return;` 防護，杜絕注音/拼音輸入法在選字敲擊 `Enter` 時誤觸選單關閉或提前跳焦。
+- [x] **浮層點擊外部自動收合 (Click Outside Guard)**：
+  - 補齊 `document` 層級的 `mousedown` 與 `touchstart` 監聽，點擊輸入框與建議浮層以外區域時智慧收起清單。
+- [x] **無障礙屬性升級 (WAI-ARIA Combobox)**：
+  - 輸入框補齊 `role="combobox"`、`aria-autocomplete="list"`、`aria-expanded` 與 `aria-controls`。
+  - 下拉浮層與選項補齊 `role="listbox"`、`role="option"`、`aria-selected` 與對應 `id` 識別碼。
+
+
 
 
 
