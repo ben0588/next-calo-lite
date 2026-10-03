@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { RotateCcw } from "lucide-react";
 import { useCalo } from "@/components/providers/calo-provider";
 import { CalorieProgress } from "@/components/calorie-progress";
@@ -79,6 +79,7 @@ export default function Home() {
   });
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   // 根據當前選定的日期區間過濾飲食紀錄，並保證依 createdAt 降序（最新在最上方）
   const filteredEntries = entries
@@ -120,18 +121,6 @@ export default function Home() {
     });
     if (name === "name") {
       setIsAutocompleteOpen(value.trim().length > 0);
-    }
-  }
-
-  // 食物名稱按下 Enter 自動將焦點移至熱量輸入框 (維持 3 秒速記流暢度)
-  function handleNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      setIsAutocompleteOpen(false);
-      const caloriesInput = document.getElementById("food-calories") as HTMLInputElement | null;
-      if (caloriesInput) {
-        caloriesInput.focus();
-      }
     }
   }
 
@@ -266,12 +255,16 @@ export default function Home() {
               食物名稱
             </label>
             <input
+              ref={nameInputRef}
               id="food-name"
               name="name"
               type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={isAutocompleteOpen}
+              aria-controls={isAutocompleteOpen ? "food-autocomplete-list" : undefined}
               value={formData.name}
               onChange={handleInputChange}
-              onKeyDown={handleNameKeyDown}
               onFocus={function handleFocus() {
                 if (formData.name.trim().length > 0) {
                   setIsAutocompleteOpen(true);
@@ -293,6 +286,7 @@ export default function Home() {
               onClose={function handleClose() {
                 setIsAutocompleteOpen(false);
               }}
+              inputRef={nameInputRef}
             />
           </div>
 
