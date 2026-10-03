@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TrendingUp, Star, CheckCircle2 } from "lucide-react";
+import { motion, useSpring, AnimatePresence } from "motion/react";
 
 interface CalorieProgressProps {
   currentCalories: number;
@@ -12,6 +13,45 @@ interface CalorieProgressProps {
   onUpdateTarget: (newTarget: number) => void;
   isRefeedDay?: boolean;
   tdeeAnchored?: boolean;
+}
+
+/**
+ * 物理彈簧動態數字計數器 (Spring Number Counter)
+ * 數值變動時以 Apple 阻尼彈簧物理平滑滾動，支援整數與浮點小數
+ */
+function SpringNumber({
+  value,
+  decimals = 0,
+  className,
+}: {
+  value: number;
+  decimals?: number;
+  className?: string;
+}) {
+  const spring = useSpring(value, {
+    stiffness: 85,
+    damping: 18,
+    mass: 0.6,
+  });
+  const [displayValue, setDisplayValue] = useState(() =>
+    decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString()
+  );
+
+  useEffect(() => {
+    spring.set(value);
+  }, [value, spring]);
+
+  useEffect(() => {
+    return spring.on("change", (latest) => {
+      if (decimals > 0) {
+        setDisplayValue(latest.toFixed(decimals));
+      } else {
+        setDisplayValue(Math.round(latest).toString());
+      }
+    });
+  }, [spring, decimals]);
+
+  return <span className={className}>{displayValue}</span>;
 }
 
 export function CalorieProgress(props: CalorieProgressProps) {
@@ -66,12 +106,20 @@ export function CalorieProgress(props: CalorieProgressProps) {
   const percentage = calculatePercentage(currentCalories, targetCalories);
   const diffCalories = Math.abs(targetCalories - currentCalories);
 
-  // Apple Health 精密環形儀表參數 (半徑 45px, 圓周長 C ≈ 282.74, 筆觸 7.5px)
+  // Apple Health 精密環形儀表幾何參數 (直徑 114px, 半徑 45px)
   const RADIUS = 45;
-  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-  const strokeDashoffset = isOver
-    ? 0
-    : CIRCUMFERENCE - (percentage / 100) * CIRCUMFERENCE;
+
+  // 目標進度比率 (0 ~ 1)
+  const targetRatio = isOver ? 1 : Math.min(percentage / 100, 1);
+  const springProgress = useSpring(targetRatio, {
+    stiffness: 60,
+    damping: 20,
+    mass: 0.9,
+  });
+
+  useEffect(() => {
+    springProgress.set(targetRatio);
+  }, [targetRatio, springProgress]);
 
   // 蛋白質達成率
   const proteinMin = targetProteinRange?.min ?? 0;
@@ -97,8 +145,23 @@ export function CalorieProgress(props: CalorieProgressProps) {
 
       {/* 主體視覺：Apple Health Activity Ring 雙軸核心排版 */}
       <div className="flex items-center gap-4 sm:gap-6">
-        {/* 左側：Apple 環形進度儀表 (注入精緻微漸層與水潤柔光) */}
+        {/* 左側：Apple 環形流體彈簧儀表 (Motion 14 驅動物理流體) */}
         <div className="relative shrink-0 flex items-center justify-center w-28.5 h-28.5">
+          {/* 背景水潤微光：達標微波紋 / 超標溫和呼吸光 (克制高級，零干擾) */}
+          {isOver ? (
+            <motion.div
+              animate={{ opacity: [0.15, 0.28, 0.15], scale: [0.98, 1.03, 0.98] }}
+              transition={{ repeat: Infinity, duration: 3.5, ease: "easeInOut" }}
+              className="absolute inset-1.5 rounded-full bg-rose-500/20 blur-md pointer-events-none"
+            />
+          ) : percentage >= 90 ? (
+            <motion.div
+              animate={{ opacity: [0.2, 0.45, 0.2], scale: [0.97, 1.04, 0.97] }}
+              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+              className="absolute inset-1.5 rounded-full bg-emerald-500/20 blur-md pointer-events-none"
+            />
+          ) : null}
+
           <svg className="w-full h-full -rotate-90 transform drop-shadow-[0_2px_4px_rgba(0,0,0,0.02)]" viewBox="0 0 114 114">
             <defs>
               {/* 健康翡翠綠微漸層 */}
@@ -127,17 +190,15 @@ export function CalorieProgress(props: CalorieProgressProps) {
               r={RADIUS}
               strokeWidth="7.5"
               fill="transparent"
-              className="text-black/5 stroke-current"
+              className="text-black/5 dark:text-white/10 stroke-current"
             />
 
-            {/* 動態漸層進度圓環 */}
-            <circle
+            {/* Motion 流體彈簧進度圓環 */}
+            <motion.circle
               cx="57"
               cy="57"
               r={RADIUS}
               strokeWidth="7.5"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={strokeDashoffset}
               strokeLinecap="round"
               fill="transparent"
               stroke={
@@ -147,23 +208,47 @@ export function CalorieProgress(props: CalorieProgressProps) {
                   ? "url(#appleAmberGold)"
                   : "url(#appleHealthGreen)"
               }
-              className="transition-all duration-700 ease-out"
+              style={{
+                pathLength: springProgress,
+              }}
             />
           </svg>
 
-          {/* 儀表盤核心資訊：剩餘/超標額度 */}
+          {/* 儀表盤核心資訊：狀態膠囊 + 彈簧數字計數器 + kcal */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
-            <span className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground/80">
-              {isOver ? "超標" : "剩餘"}
+            {/* 狀態切換動態 (AnimatePresence 平滑滑入滑出) */}
+            <div className="h-4 flex items-center justify-center">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={isOver ? "over" : "remaining"}
+                  initial={{ opacity: 0, y: -3, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 3, scale: 0.92 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  className={`text-[10px] uppercase font-semibold tracking-wider leading-none px-2 py-0.5 rounded-full ${
+                    isOver
+                      ? "bg-rose-500/12 text-rose-600 dark:text-rose-400 font-bold"
+                      : "text-muted-foreground/85"
+                  }`}
+                >
+                  {isOver ? "超標" : "剩餘"}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+
+            {/* 核心差距數字：Spring 物理滾動計數 */}
+            <div className="my-0.5 flex items-baseline justify-center">
+              <SpringNumber
+                value={diffCalories}
+                className={`text-[23px] sm:text-[24px] font-bold font-mono tabular-nums leading-none tracking-tight ${
+                  isOver ? "text-danger" : "text-foreground"
+                }`}
+              />
+            </div>
+
+            <span className="text-[10px] text-muted-foreground font-medium leading-none">
+              kcal
             </span>
-            <span
-              className={`text-[22px] font-bold font-mono tabular-nums leading-none tracking-tight my-0.5 ${
-                isOver ? "text-danger" : "text-foreground"
-              }`}
-            >
-              {diffCalories}
-            </span>
-            <span className="text-[10px] text-muted-foreground font-medium">kcal</span>
           </div>
         </div>
 
@@ -183,12 +268,13 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </Link>
           </div>
 
-          {/* 第二行：核心大數字與百分比 */}
+          {/* 第二行：核心大數字與百分比 (接入 Spring 彈簧滾動) */}
           <div className="flex items-baseline gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-mono tabular-nums">
-                {currentCalories}
-              </span>
+              <SpringNumber
+                value={currentCalories}
+                className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-mono tabular-nums"
+              />
               <span className="text-xs text-muted-foreground">kcal</span>
             </div>
             <span className="text-xs font-mono font-medium text-muted-foreground/80 tabular-nums">
@@ -202,7 +288,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <span>蛋白質</span>
                 <span className="font-semibold text-foreground font-mono tabular-nums">
-                  {Math.round(currentProtein * 10) / 10}g
+                  <SpringNumber value={currentProtein} decimals={1} />g
                 </span>
                 {isProteinReached && (
                   <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
@@ -215,12 +301,14 @@ export function CalorieProgress(props: CalorieProgressProps) {
               )}
             </div>
 
-            {/* 蛋白質細緻微膠囊進度條 */}
+            {/* 蛋白質細緻微膠囊進度條 (Motion 彈性展開) */}
             {targetProteinRange && targetProteinRange.min > 0 && (
-              <div className="h-1.5 w-full bg-black/4 rounded-full overflow-hidden">
-                <div
-                  style={{ width: `${proteinPercentage}%` }}
-                  className={`h-full rounded-full transition-all duration-500 ${
+              <div className="h-1.5 w-full bg-black/4 dark:bg-white/10 rounded-full overflow-hidden">
+                <motion.div
+                  initial={false}
+                  animate={{ width: `${proteinPercentage}%` }}
+                  transition={{ type: "spring", stiffness: 70, damping: 20 }}
+                  className={`h-full rounded-full ${
                     isProteinReached ? "bg-success" : "bg-foreground/70"
                   }`}
                 />
