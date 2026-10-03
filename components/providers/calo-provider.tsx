@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from "react";
-import { get, set } from "idb-keyval";
+import { get, set, clear } from "idb-keyval";
 import { UserProfile, calculateTdee } from "@/lib/tdee";
 import {
   BodyMetricEntry,
@@ -86,6 +86,7 @@ interface CaloContextValue {
     importedMetricSettings?: BodyMetricsSettings | null,
     importedRefeedSettings?: RefeedSettings | null
   ) => Promise<void>;
+  clearLocalData: () => Promise<void>;
 }
 
 const ALL_ENTRIES_KEY = "calo_lite_all_entries";
@@ -98,6 +99,7 @@ const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
 const DEFAULT_TARGET_CALORIES = 2000;
 
 export const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
+export const SYNC_PAUSED_KEY = "calo_lite_sync_paused";
 export const LOCAL_MUTATION_EVENT = "calo_local_mutated";
 
 function dispatchLocalMutation() {
@@ -579,6 +581,29 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function clearLocalData(): Promise<void> {
+    setRawEntries([]);
+    setTargetCalories(DEFAULT_TARGET_CALORIES);
+    setUserProfile(null);
+    setMetrics([]);
+    setMetricSettings(DEFAULT_BODY_METRICS_SETTINGS);
+    setRefeedSettings(DEFAULT_REFEED_SETTINGS);
+
+    try {
+      await clear();
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(CONFIG_UPDATED_AT_KEY);
+        // 設定暫停保護態，防止已登入用戶的背景同步自動將雲端快照重新拉回本機
+        localStorage.setItem(SYNC_PAUSED_KEY, "true");
+        window.dispatchEvent(new Event("storage"));
+      }
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("清空 IndexedDB 失敗", error);
+      throw error;
+    }
+  }
+
   const value: CaloContextValue = {
     entries,
     targetCalories,
@@ -599,6 +624,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     deleteDailyMetric,
     exportBackup,
     restoreBackup,
+    clearLocalData,
   };
 
   return <CaloContext.Provider value={value}>{children}</CaloContext.Provider>;

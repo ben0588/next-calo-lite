@@ -1,4 +1,4 @@
-﻿# 本機資料備份與還原規格書 (Backup & Restore Specification)
+# 本機資料備份與還原規格書 (Backup & Restore Specification)
 
 本文件定義 CaloLite 的「資料備份與還原 (Data Backup & Restore)」功能，保障使用者的資料自主所有權 (Data Ownership)，支援標準 JSON 格式的一鍵匯出與本機還原。
 
@@ -95,3 +95,14 @@ sequenceDiagram
 2. **JSON 解析防護**：使用 `try...catch` 包覆 `JSON.parse`，若格式錯誤提示「檔案格式不符合 JSON 規範」。
 3. **版本自適應相容**：
    * 若偵測為舊版 v1 格式（無 metrics 與 profile），自動將其補齊為預設空值後寫入，不遺失任何歷史飲食數據。
+
+---
+
+## 5. 本機資料清空與防呆機制 (Local Data Erasure)
+
+1. **一鍵抹除自主權 (Right to Erasure)**：
+   * 使用者無須打開瀏覽器開發人員工具 (DevTools)，可隨時於「偏好設定 > 資料備份」點擊「清空本機資料」。
+2. **Apple 二次確認防呆 Dialog**：
+   * 點擊清空時展開高優先級確認彈窗，提供「先下載備份 (.json) 再清空」與「直接清空」雙操作選項，杜絕手滑誤觸導致資料遺失。
+3. **雲端同步保護隔離**：
+   * 若使用者處於已登入狀態，執行清空本機時會自動寫入 `calo_lite_sync_paused = true`（暫停保護態），防止背景自動同步再次自雲端拉取舊資料覆蓋本機清空狀態；雲端備份本身完整保留不受影響。
