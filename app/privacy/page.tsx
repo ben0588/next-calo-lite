@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         <p className="text-xs text-muted-foreground leading-relaxed">
           CaloLite 是一套秉持極簡與隱私自主的個人飲食速記工具。我們深信生活數據應完全由您個人掌控。本文件說明本服務涉及的所有資料收集與處理方式。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-09-20</p>
+        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-03</p>
       </section>
 
       {/* 核心條款卡片列表 */}
@@ -78,6 +78,9 @@ export default function PrivacyPage() {
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
             <p>
               您記錄的所有食物名稱、卡路里數值、蛋白質克數、體重與腰圍數值，均直接儲存於您目前使用的瀏覽器本地端 (IndexedDB)。<strong className="text-foreground">預設情況下，本站沒有遠端伺服器資料庫，所有運算皆在您的本機裝置內完成。</strong>
+            </p>
+            <p>
+              若您不再需要儲存紀錄，可隨時在「偏好設定 &gt; 資料備份」中一鍵點選「<strong className="text-foreground">清空本機資料</strong>」，即可徹底抹除本機 IndexedDB 的所有紀錄，無需手動開啟瀏覽器開發人員工具 (DevTools) 即可輕鬆重置。
             </p>
             <p>
               除 IndexedDB 外，本服務僅使用少量純功能性本機技術（localStorage）保存深淺色主題偏好與介面狀態，以及必要的安全性工作階段 Cookie（維持您的登入 JWT）。<strong className="text-foreground">本站 100% 絕不使用任何用於跨站行為追蹤或商業廣告投放的第三方 Cookie。</strong>
@@ -192,7 +195,7 @@ export default function PrivacyPage() {
             <h3 className="text-xs font-semibold text-card-foreground">完整的資料掌控權 (Data Ownership)</h3>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
-            <p>您的數據永遠屬於您。您可以隨時在主頁點擊設定按鈕執行「匯出備份」保存標準 JSON 歷史檔案，或透過清除瀏覽器快取完全銷毀本地紀錄。</p>
+            <p>您的數據永遠屬於您。您可以隨時在主頁點擊設定按鈕執行「匯出備份」保存標準 JSON 歷史檔案，或於設定中點擊「<strong className="text-foreground">清空本機資料</strong>」一鍵抹除本地 IndexedDB 紀錄（亦可透過清除瀏覽器快取完成）。</p>
             <p>若您已啟用雲端同步，可在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」。系統將即刻發送指令自生產資料庫中實體抹除 (Immediate Hard Delete)，不留存任何個人雲端備份，本機資料仍完整保留。</p>
           </div>
         </div>

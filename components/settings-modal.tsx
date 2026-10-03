@@ -16,7 +16,12 @@ import {
   Sparkles,
   Star,
   ExternalLink,
+  Trash2,
+  AlertTriangle,
+  AlertCircle,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { motion, AnimatePresence } from "motion/react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
 import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import { TdeeCalculator } from "@/components/tdee-calculator";
@@ -45,18 +50,74 @@ export function SettingsModal(props: SettingsModalProps) {
     updateRefeedSettings,
     exportBackup,
     restoreBackup,
+    clearLocalData,
   } = useCalo();
+  const { data: session } = useSession();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [isConfirmClearOpen, setIsConfirmClearOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const computedTdee = userProfile ? calculateTdee(userProfile)?.tdee : null;
 
+  function showToast(message: string, type: "success" | "error" = "success") {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  }
+
+  async function handleExecuteClear() {
+    try {
+      setIsClearing(true);
+      await clearLocalData();
+      setIsConfirmClearOpen(false);
+      onClose(); // 關閉設定視窗，帶使用者回首頁親見清空成果
+      showToast("本機資料已徹底清空，所有設定與紀錄已恢復初始狀態", "success");
+    } catch {
+      setIsConfirmClearOpen(false);
+      showToast("清空本機資料失敗，請重新整理頁面後再試", "error");
+    } finally {
+      setIsClearing(false);
+    }
+  }
+
   // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
-  const [activeSection, setActiveSection] = useState<"tdee" | "refeed" | "metrics" | "pwa" | "backup" | null>(null);
+  const [activeSection, setActiveSection] = useState<"tdee" | "refeed" | "metrics" | "pwa" | "backup" | "reset" | null>(null);
   const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
   const { status: pwaStatus, promptInstall, justInstalled } = usePwaInstall();
 
+  // 頂部動態 Toast 節點 (Modal 關閉或開啟時皆可流暢過渡)
+  const toastNode = (
+    <div className="fixed top-5 left-1/2 -translate-x-1/2 z-70 pointer-events-none">
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -24, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.94 }}
+            transition={{ type: "spring", stiffness: 400, damping: 28 }}
+            className={`flex items-center gap-2.5 px-4.5 py-2.5 rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl border text-xs font-semibold ${
+              toast.type === "success"
+                ? "bg-zinc-900/90 dark:bg-zinc-100/95 text-white dark:text-zinc-900 border-white/10 dark:border-black/10"
+                : "bg-rose-950/95 text-white border-rose-500/30"
+            }`}
+          >
+            {toast.type === "success" ? (
+              <CheckCircle className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0 stroke-[2.2]" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 stroke-[2.2]" />
+            )}
+            <span>{toast.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+
   if (!isOpen) {
-    return null;
+    if (!toast) return null;
+    return toastNode;
   }
 
   function handleToggleTdee() {
@@ -89,6 +150,12 @@ export function SettingsModal(props: SettingsModalProps) {
     });
   }
 
+  function handleToggleReset() {
+    setActiveSection(function toggle(prev) {
+      return prev === "reset" ? null : "reset";
+    });
+  }
+
   // 套用 TDEE 試算目標
   async function handleApplyTarget(newTarget: number, profile: UserProfile) {
     await Promise.all([
@@ -105,10 +172,7 @@ export function SettingsModal(props: SettingsModalProps) {
   // 匯出備份
   function handleExportClick() {
     exportBackup();
-    setFeedbackMessage(`已匯出 ${entries.length} 筆備份資料！`);
-    setTimeout(function clearMsg() {
-      setFeedbackMessage(null);
-    }, 3000);
+    showToast(`已匯出 ${entries.length} 筆備份資料！`, "success");
   }
 
   // 觸發上傳
@@ -129,7 +193,7 @@ export function SettingsModal(props: SettingsModalProps) {
     // [資安防護] 限制匯入檔案大小上限，防止惡意超大檔案導致瀏覽器記憶體耗盡 (OOM)
     const MAX_BACKUP_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
     if (file.size > MAX_BACKUP_FILE_SIZE) {
-      setFeedbackMessage("備份檔案過大（上限 10 MB），請確認檔案是否正確。");
+      showToast("備份檔案過大（上限 10 MB），請確認檔案是否正確。", "error");
       return;
     }
 
@@ -246,15 +310,12 @@ export function SettingsModal(props: SettingsModalProps) {
         }
 
         await restoreBackup(validEntries, validTarget, validProfile, validMetrics, validMetricSettings, validRefeedSettings);
-        setFeedbackMessage(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與設定。`);
+        onClose(); // 關閉設定視窗，帶使用者回首頁親見還原成果
+        showToast(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與設定。`, "success");
       } catch (err) {
         console.error("還原失敗", err);
-        setFeedbackMessage("還原失敗：檔案格式不正確或已毀損。");
+        showToast("還原失敗：檔案格式不正確或已毀損。", "error");
       }
-
-      setTimeout(function clearMsg() {
-        setFeedbackMessage(null);
-      }, 4000);
     };
 
     reader.readAsText(file);
@@ -710,6 +771,42 @@ export function SettingsModal(props: SettingsModalProps) {
               )}
             </div>
           </Accordion>
+
+          {/* 資料重置與危險操作區塊 (Danger Zone) */}
+          <Accordion
+            title="重置與抹除本機"
+            description="銷毀此裝置上的所有紀錄，恢復出廠狀態"
+            icon={<Trash2 className="w-4 h-4 text-rose-500 stroke-[1.8]" />}
+            isOpen={activeSection === "reset"}
+            onToggle={handleToggleReset}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  <AlertTriangle className="w-3.5 h-3.5 stroke-[2]" />
+                  <span>危險操作 (Danger Zone)</span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  點擊下方按鈕將徹底抹除儲存於目前瀏覽器（IndexedDB）中的飲食紀錄、體態歷史、個人檔案與所有目標偏好，還原為初始安裝狀態。
+                </p>
+                <p className="text-[11px] text-muted-foreground/90 leading-relaxed">
+                  若您已啟用雲端同步，清空本機後將自動暫停本裝置的同步，避免舊資料再次回填；您的雲端伺服器備份將不受影響。
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-3">
+                <span className="text-[11px] text-muted-foreground">此操作無法復原，建議先匯出備份</span>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmClearOpen(true)}
+                  className="shrink-0 inline-flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2 rounded-full text-xs font-semibold transition active:scale-95 shadow-xs"
+                >
+                  <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
+                  <span>清空本機資料</span>
+                </button>
+              </div>
+            </div>
+          </Accordion>
         </div>
 
         {/* 底部完成按鈕：固定 shrink-0 貼底 */}
@@ -729,6 +826,68 @@ export function SettingsModal(props: SettingsModalProps) {
         isOpen={isWaistGuideOpen}
         onClose={() => setIsWaistGuideOpen(false)}
       />
+
+      {/* 頂部懸浮膠囊動態 Toast (Modal 開啟中亦可浮現) */}
+      {toastNode}
+
+      {/* 清除本機資料二次確認防呆彈窗 */}
+      {isConfirmClearOpen && (
+        <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-card border border-border rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
+              </div>
+              <div className="flex flex-col gap-1 min-w-0">
+                <h3 className="text-sm font-bold text-foreground">確定要清空本機資料嗎？</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  此動作將立即抹除儲存於此瀏覽器（IndexedDB）中的所有飲食記錄、自訂目標與體態數據。
+                  <strong className="text-foreground block mt-1">此操作無法復原。</strong>
+                </p>
+                {session?.user && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 mt-1 leading-relaxed">
+                    💡 您目前已登入雲端同步。清空本機後將自動為本裝置暫停同步，以確保本機清空狀態不會立刻被雲端資料覆蓋。
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1 border-t border-border">
+              <button
+                type="button"
+                onClick={async () => {
+                  handleExportClick();
+                  await handleExecuteClear();
+                }}
+                disabled={isClearing}
+                className="w-full bg-white hover:bg-black/5 dark:bg-card dark:hover:bg-white/5 text-foreground border border-border py-2 px-3 rounded-full text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5 stroke-[2]" />
+                <span>先下載備份 (.json) 再清空</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExecuteClear}
+                disabled={isClearing}
+                className="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 px-3 rounded-full text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
+                <span>{isClearing ? "正在清空..." : "不備份，直接清空本機"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsConfirmClearOpen(false)}
+                disabled={isClearing}
+                className="w-full py-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition text-center"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
