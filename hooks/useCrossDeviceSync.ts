@@ -255,7 +255,7 @@ export function useCrossDeviceSync() {
         mergedData = mergeResult.merged;
 
         if (mergeResult.hasLocalChanges) {
-          const writePromises: Promise<any>[] = [
+          const writePromises: Promise<void>[] = [
             set(ALL_ENTRIES_KEY, mergedData.entries),
             set(TARGET_STORAGE_KEY, mergedData.targetCalories),
             set(USER_PROFILE_KEY, mergedData.userProfile),
