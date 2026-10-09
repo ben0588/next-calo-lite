@@ -2,14 +2,13 @@
 
 <p align="center">
   <video 
-    src="public/CaloLiteProductsVideo.mp4" 
-    poster="public/og-image.png" 
-    controls autoplay loop muted playsinline width="100%" 
+    src="https://github.com/user-attachments/assets/eca06e8e-ee34-4fb8-92f3-504483653f54" 
+    controls="controls" 
+    muted="muted" 
+    playsinline="playsinline" 
+    width="100%" 
     style="max-height: 440px; max-width: 100%; border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);"
   >
-    <a href="https://next-calo-lite.vercel.app" target="_blank" rel="noopener noreferrer">
-      <img src="public/og-image.png" alt="CaloLite 介面預覽" style="max-height: 380px; max-width: 100%; border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);" />
-    </a>
   </video>
 </p>
 
