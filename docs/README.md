@@ -16,6 +16,7 @@
 | **[`docs/plans/`](plans/)** | **功能與架構規劃專區 (Architecture Plans)**<br>按生命週期劃分為三個子目錄：<br>• `completed/`：已完成交付（多維度趨勢、身體數據、跨裝置同步、[智慧餐別時段聯動與即時補全](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md)）<br>• `future/`：待開發規劃（[雲端同步註冊名額限制與配額防禦](plans/future/REGISTRATION_QUOTA_PLAN.md)）<br>• `history/`：歷史備選方案封存（Passkey 配對、初版同步評估） | 評估新功能架構、檢閱技術實作方案或回溯歷史備選方案時。 |
 | **[`docs/execution-records/`](execution-records/)** | **歷史執行軌跡存檔與架構決策 (ADR)**<br>存放各階段執行脈絡與重大架構決策記錄（`decisions/`，如儲存策略、拒絕飲水決策、[標籤刪除機制評估](execution-records/decisions/2026-09-27_evaluation-of-tag-deletion-feature.md)）。 | 回溯過往重大決策推導脈絡、查閱技術定案理由時。 |
 | **[`docs/spec/`](spec/)** | **功能規格與流程圖庫 (Specifications)**<br>記載全站各模組之詳細規格、時序圖、狀態機與 API 邊界合約（含第三方登入與同步）。 | 查閱特定功能詳細行為、交互邏輯與驗收基準時。 |
+| **[`docs/JITTER_PRODUCT_VIDEO_SCRIPTS.md`](JITTER_PRODUCT_VIDEO_SCRIPTS.md)** | **Jitter 產品動態展示片腳本與動效指南**<br>提供 16:9 橫向宣傳影片 5 套不同分鏡腳本、Apple 視覺色彩規範與 Jitter 動效參數。 | 製作宣傳短片、展示動態 Demo、設計社交媒體推廣素材時。 |
 | **[`docs/notes/`](notes/)** | **技術整合與個人開發筆記 (Developer Guides & Notes)**<br>記載關鍵套件（NextAuth v5、Upstash Redis、限流演算法等）之底層原理、生命週期、踩坑避雷與個人學習心得。 | 學習技術細節、回溯套件整合觀念或作為個人筆記查閱時。 |
 
 
