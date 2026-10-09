@@ -62,7 +62,7 @@ export default function TermsPage() {
         <p className="text-xs text-muted-foreground leading-relaxed">
           歡迎使用 CaloLite (輕卡日記)。使用本服務即代表您同意以下條款。請在使用前詳閱本文件。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-03</p>
+        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-09</p>
       </section>
 
       <div className="flex-1 flex flex-col gap-2.5 min-h-0">
@@ -106,7 +106,7 @@ export default function TermsPage() {
             <ul className="list-disc pl-4 space-y-1">
               <li>系統將取得您的<strong className="text-foreground">顯示名稱、電子郵件地址與帳號唯一識別碼 (UID / sub)</strong>，用於識別您的同步資料所有權（本服務絕不索取或儲存個人照片頭像）。</li>
               <li>您的飲食紀錄與身體指標（體重、腰圍）將以<strong className="text-foreground">加密壓縮格式</strong>傳輸至安全的雲端伺服器（位於日本東京節點）進行備份儲存。</li>
-              <li>您可隨時在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」，雲端備份將被徹底銷毀，但本機資料完整保留；若在偏好設定執行「清空本機資料」，則僅清空此裝置上的 IndexedDB 快取並暫停同步，不影響雲端資料庫。</li>
+              <li>您可隨時在帳號選單中點擊「<strong className="text-foreground">註銷並刪除雲端帳號</strong>」，雲端備份快照將被徹底銷毀、同步配額名額自動釋放並為您安全登出清除登入工作階段，本機資料完整保留；若在偏好設定執行「清空本機資料」，則僅清空此裝置上的 IndexedDB 快取並暫停同步，不影響雲端資料庫。</li>
             </ul>
           </div>
         </div>

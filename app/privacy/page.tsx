@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         <p className="text-xs text-muted-foreground leading-relaxed">
           CaloLite 是一套秉持極簡與隱私自主的個人飲食速記工具。我們深信生活數據應完全由您個人掌控。本文件說明本服務涉及的所有資料收集與處理方式。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-03</p>
+        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-09</p>
       </section>
 
       {/* 核心條款卡片列表 */}
@@ -196,7 +196,7 @@ export default function PrivacyPage() {
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
             <p>您的數據永遠屬於您。您可以隨時在主頁點擊設定按鈕執行「匯出備份」保存標準 JSON 歷史檔案，或於設定中點擊「<strong className="text-foreground">清空本機資料</strong>」一鍵抹除本地 IndexedDB 紀錄（亦可透過清除瀏覽器快取完成）。</p>
-            <p>若您已啟用雲端同步，可在帳號選單中點擊「<strong className="text-foreground">永久刪除雲端資料</strong>」。系統將即刻發送指令自生產資料庫中實體抹除 (Immediate Hard Delete)，不留存任何個人雲端備份，本機資料仍完整保留。</p>
+            <p>若您已啟用雲端同步，可在帳號選單中隨時點擊「<strong className="text-foreground">註銷並刪除雲端帳號</strong>」。系統將即刻發送指令自生產資料庫中實體抹除所有備份快照 (Immediate Hard Delete)、釋放伺服器連線名額並為您安全登出清除工作階段 Cookie，不留存任何個人雲端紀錄，本機資料仍 100% 完整保留為單機模式。</p>
           </div>
         </div>
 
