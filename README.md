@@ -36,12 +36,12 @@
 
 專案嚴格依循規格驅動開發，所有決策與設計原則均記錄於下列文件：
 
-- [docs/PRIORITY.md](docs/PRIORITY.md)：**功能優先級與範疇防線**（P0 生命線、P1 體驗核心、P2 功能擴充、P3 嚴禁實作規範）。
+- [docs/ROADMAP.md](docs/ROADMAP.md)：**產品路線圖與演進藍圖**（四階段開發里程碑、已完成功能矩陣、架構防線）。
 - [docs/DESIGN.md](docs/DESIGN.md)：**Cal.com 設計系統規格**（色盤、字體排印、圓角階梯、按鈕型態、陰影哲學）。
 - [docs/AI_RULES.md](docs/AI_RULES.md)：**AI 開發紅線與架構約束**（禁止 Redux/Zustand、禁止硬編碼顏色、全 `function` 宣告原則）。
-- [CHANGELOG.md](CHANGELOG.md)：**功能演進與目前就緒功能清單**（方便未來規劃新需求時作為邊界對照）。
-- [.kiro/steering/terminal-validation.md](.kiro/steering/terminal-validation.md)：**終端機驗證規範**（嚴禁 AI 主動代跑測試與建置指令，一律交由使用者手動執行）。
-- [AGENTS.md](AGENTS.md)：**AI 協作規範與決策工作流**（改碼前詢問授權、提供 2~3 方案評估）。
+- [docs/CHANGELOG.md](docs/CHANGELOG.md)：**功能演進與歷史版本交付日誌**（完整記錄已交付特性與架構細節）。
+- [docs/plans/](docs/plans/)：**架構規劃專區**（`completed/` 已完成、`future/` 待開發、`history/` 歷史封存）。
+- [AGENTS.md](AGENTS.md)：**AI 協作規範與決策工作流指南**（改碼前詢問授權、提供 2~3 方案評估）。
 
 ---
 
@@ -51,31 +51,50 @@
 next-calo-lite/
 ├── .kiro/
 │   └── steering/
-│       └── terminal-validation.md    # 終端機執行限制規範
+│       ├── terminal-validation.md    # 終端機執行限制規範
+│       └── ui-ux.md                  # UI/UX 與 Cal.com SaaS 視覺設計規範 (8px防沾黏、一體化膠囊)
 ├── app/
 │   ├── favicon.ico
 │   ├── globals.css                   # Tailwind 4 樣式入口、Cal.com 語意 Tokens 與游標設定
 │   ├── layout.tsx                    # 全站根佈局（App-Shell 視窗鎖定、Header/Footer 常駐）
 │   ├── page.tsx                      # 主頁面（日期導航、熱量進度條、表單、內部獨立滾動清單）
+│   ├── trend/
+│   │   └── page.tsx                  # 多維度趨勢頁面（週/月/年動態切換、體態走勢圖、飲食明細）
 │   └── privacy/
 │       └── page.tsx                  # 隱私權政策說明靜態頁（宣告 Local-First 與零伺服器傳輸）
 ├── components/
 │   ├── calorie-progress.tsx          # P1 目標熱量可視化進度條（支援行內修改目標熱量）
 │   ├── date-navigator.tsx            # P2 日期導航器（快捷箭頭、重置今日、Flatpickr 輸入框）
-│   ├── settings-modal.tsx            # 設定與資料備份彈窗（一鍵 JSON 匯出與還原檢疫）
+│   ├── settings-modal.tsx            # 設定與資料備份彈窗（一鍵 JSON 匯出與還原檢疫、體態開關）
+│   ├── body-metrics/
+│   │   ├── metric-quick-input.tsx    # 每日限記 1 次體態速記框（未填淺色膠囊引導、Enter 快捷送出）
+│   │   └── metric-trend-chart.tsx    # 純原生 SVG 體態折線走勢圖（週/月/年維度零高度抖動）
 │   ├── layout/
 │   │   ├── Header.tsx                # 全站頂部標頭（品牌標題、副標題、36px 正圓齒輪設定按鈕）
 │   │   └── Footer.tsx                # 全站底部頁尾（極簡版權宣告、另開分頁隱私權政策連結）
+│   ├── trend/
+│   │   ├── trend-nav-pills.tsx       # 一體化導航翻頁膠囊（週/月/年維度、風格 A 數字格式、週期翻頁）
+│   │   ├── monthly-bar-chart.tsx     # 月度連續條形圖與 30 日體態折線走勢
+│   │   └── yearly-bar-chart.tsx      # 年度 12 個月月均熱量柱狀圖與年度減重總成果
 │   └── providers/
-│       └── calo-provider.tsx         # 全域原生 React Context（IndexedDB 讀寫、Mount Guard 守衛）
+│       └── calo-provider.tsx         # 全域原生 React Context（IndexedDB 讀寫、Mount Guard 守衛、體態狀態）
 ├── docs/
 │   ├── AI_RULES.md                   # 程式碼風格與架構防線
 │   ├── DESIGN.md                     # Cal.com 設計系統色彩與尺寸規範
-│   └── PRIORITY.md                   # 產品優先級邊界矩陣
+│   ├── ROADMAP.md                    # 產品演進藍圖與里程碑防線
+│   ├── CHANGELOG.md                  # 功能演進與歷史版本交付日誌
+│   ├── README.md                     # 專案文件導航手冊
+│   └── plans/
+│       ├── completed/                # 已驗收完成之規劃書 (多維度趨勢分析、身體數據追蹤)
+│       ├── future/                   # 待開發功能規劃書 (第三方雲端同步)
+│       └── history/                  # 歷史備選方案封存 (Passkey 金鑰配對、初版評估)
 ├── hooks/
-│   └── useFlatpickr.ts               # Flatpickr 自訂 Hook（封裝 range 模式、繁中語系、底部提示）
+│   ├── useFlatpickr.ts               # Flatpickr 自訂 Hook（封裝 range 模式、繁中語系）
+│   └── useTrendTimeframe.ts          # 趨勢時間跨度與前後週期翻頁狀態管理 Hook
+├── lib/
+│   ├── body-metrics.ts               # 身體指標純 TS 資料模型與變化率運算
+│   └── trend-aggregator.ts           # 週/月/年數據聚合運算函式庫
 ├── AGENTS.md                         # AI 協作規範與決策工作流指南
-├── CHANGELOG.md                      # 現有就緒功能盤點日誌
 ├── package.json                      # 專案依賴與腳本設定
 └── README.md                         # 專案完整技術與架構手冊
 ```

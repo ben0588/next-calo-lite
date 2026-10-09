@@ -1,55 +1,61 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @layer base {
-  /* 預設：淺色模式 (依據 Cal.com 設計規範：純白畫布 + 淺灰卡片 + 曜石黑主字 + 高對比黑按鈕) */
+  /* 預設：淺色模式 (正統 Apple Glassmorphism & HIG：淡雅羊皮畫布 + 水潤毛玻璃卡片 + Apple Ink 墨黑按鈕 + 翡翠健康綠) */
   :root {
-    --color-background: #ffffff;        /* Canvas 純白畫布 */
-    --color-foreground: #111111;        /* Ink 曜石黑主字 */
+    color-scheme: light;
+    --color-background: #f5f5f7;        /* Apple Canvas 羊皮淺灰底色 */
+    --color-foreground: #1d1d1f;        /* Apple Ink 曜石墨黑主字 */
 
-    --color-card: #f5f5f5;              /* Surface Card 淺灰卡片 */
-    --color-card-foreground: #111111;   /* Ink 卡片主字 */
+    --color-card: rgba(255, 255, 255, 0.85); /* Apple 毛玻璃微透純白卡片 (配合 backdrop-blur) */
+    --color-card-foreground: #1d1d1f;   /* 卡片墨黑文字 */
 
-    --color-muted: #f8f9fa;             /* Surface Soft 輸入框、次要按鈕底色 */
-    --color-muted-foreground: #6b7280;  /* Muted 次要標題、單位、時間說明 */
+    --color-muted: #f2f2f7;             /* Apple System Gray 6 極淡乾淨灰 (膠囊槽底色) */
+    --color-muted-foreground: #86868b;  /* Apple 次要灰階 (副標題、單位、輔助文字) */
 
-    --color-primary: #111111;           /* Primary 純黑主色 (Cal.com 標誌性高對比 CTA) */
-    --color-primary-foreground: #ffffff;/* On Primary 純白文字 */
+    --color-primary: #1d1d1f;           /* Apple 頂級墨黑主色 (按鈕一律為高雅深墨黑膠囊，杜絕廉價塑膠藍) */
+    --color-primary-foreground: #ffffff;/* 純白按鈕文字 */
 
-    --color-border: #e5e7eb;            /* Hairline 細框線 */
-    --color-danger: #ef4444;            /* Error / 警告紅 (超標狀態) */
-    --color-success: #10b981;           /* Success 健康綠 (專供熱量進度條) */
+    --color-accent: #0071e3;            /* Apple Action Blue (僅用於精緻文字連結與焦點光暈) */
+    --color-accent-foreground: #ffffff;
+
+    --color-border: rgba(0, 0, 0, 0.08);/* Apple 精密微描邊 (透明細邊，不濁不厚) */
+    --color-danger: #ff3b30;            /* Apple 珊瑚紅 (警告/超標) */
+    --color-success: #34c759;           /* Apple Health 翡翠健康綠 (圓環進度、達標) */
   }
 
-  /* 深色模式：依據 Cal.com Surface Dark 規範配置 */
+  /* 深色模式：依據 Apple Dark Mode (OLED Pure Black + Frosted Dark Glass) */
   [data-theme="dark"] {
-    --color-background: #101010;        /* Surface Dark */
-    --color-foreground: #ffffff;        /* On Dark */
+    --color-background: #000000;        /* OLED 純黑底 */
+    --color-foreground: #f5f5f7;        /* 潔淨白字 */
 
-    --color-card: #1a1a1a;              /* Surface Dark Elevated */
-    --color-card-foreground: #ffffff;
+    --color-card: rgba(28, 28, 30, 0.75); /* 深色毛玻璃懸浮卡片 */
+    --color-card-foreground: #f5f5f7;
 
-    --color-muted: #242424;             /* 深色輸入框底色 */
-    --color-muted-foreground: #a1a1aa;  /* On Dark Soft */
+    --color-muted: rgba(255, 255, 255, 0.06); /* 深色極淡微透底 */
+    --color-muted-foreground: #8e8e93;
 
-    --color-primary: #ffffff;           /* 深色模式下主按鈕反轉為亮白 */
-    --color-primary-foreground: #111111;/* 按鈕黑字 */
+    --color-primary: #ffffff;           /* 深色模式下主按鈕反轉為極致白膠囊 */
+    --color-primary-foreground: #000000;/* 深色按鈕黑字 */
 
-    --color-border: #262626;            /* 深色細邊框 */
-    --color-danger: #f87171;            /* 柔和警告紅 */
-    --color-success: #34d399;           /* 柔和健康綠 */
+    --color-accent: #2997ff;
+    --color-accent-foreground: #ffffff;
+
+    --color-border: rgba(255, 255, 255, 0.1); /* 深色精密邊框 */
+    --color-danger: #ff453a;
+    --color-success: #30d158;
   }
 
   body {
-    /* 讓整個網站預設套用設定的背景與文字色 */
     background-color: var(--color-background);
     color: var(--color-foreground);
-    /* 讓字體渲染更平滑 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  /* 全域按鈕、角色按鈕與連結游標反饋 */
   button,
   [role="button"],
   a {
@@ -81,12 +87,22 @@
   --color-muted-foreground: var(--color-muted-foreground);
   --color-primary: var(--color-primary);
   --color-primary-foreground: var(--color-primary-foreground);
+  --color-accent: var(--color-accent);
+  --color-accent-foreground: var(--color-accent-foreground);
   --color-border: var(--color-border);
   --color-danger: var(--color-danger);
   --color-success: var(--color-success);
 }
 
-/* 常用原子工具類 (Tailwind 4 Utility) */
+/* Apple 毛玻璃卡片與無捲軸工具類 */
+@utility glass-card {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -94,3 +110,4 @@
     display: none;
   }
 }
+

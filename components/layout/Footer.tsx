@@ -10,7 +10,14 @@ export function Footer() {
           href="/privacy"
           className="underline underline-offset-2 hover:text-foreground transition"
         >
-          隱私權承諾
+          隱私權政策
+        </Link>
+        <span>•</span>
+        <Link
+          href="/terms"
+          className="underline underline-offset-2 hover:text-foreground transition"
+        >
+          服務條款
         </Link>
         <span>•</span>
         <a

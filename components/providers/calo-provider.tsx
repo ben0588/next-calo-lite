@@ -1,8 +1,26 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { get, set } from "idb-keyval";
-import { UserProfile } from "@/lib/tdee";
+import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from "react";
+import { get, set, clear } from "idb-keyval";
+import { UserProfile, calculateTdee } from "@/lib/tdee";
+import {
+  BodyMetricEntry,
+  BodyMetricsSettings,
+  DEFAULT_BODY_METRICS_SETTINGS,
+  generateMetricId,
+} from "@/lib/body-metrics";
+
+import { MealType } from "@/lib/utils/meal-time";
+
+import {
+  RefeedSettings,
+  DEFAULT_REFEED_SETTINGS,
+  checkIsRefeedDate,
+  calculateEffectiveTarget,
+  getLocalDateString,
+} from "@/lib/refeed";
+
+export type { BodyMetricEntry, BodyMetricsSettings, MealType, RefeedSettings };
 
 export interface CaloEntry {
   id: string;
@@ -10,6 +28,9 @@ export interface CaloEntry {
   calories: number;
   protein?: number;
   createdAt: number;
+  updatedAt?: number;
+  deletedAt?: number;
+  mealType?: MealType;
 }
 
 interface BackupPayload {
@@ -18,55 +39,130 @@ interface BackupPayload {
   targetCalories: number;
   entries: CaloEntry[];
   userProfile?: UserProfile;
+  metrics?: BodyMetricEntry[];
+  metricSettings?: BodyMetricsSettings;
+  refeedSettings?: RefeedSettings;
 }
 
 interface CaloContextValue {
   entries: CaloEntry[];
   targetCalories: number;
   userProfile: UserProfile | null;
+  metrics: BodyMetricEntry[];
+  metricSettings: BodyMetricsSettings;
+  refeedSettings: RefeedSettings;
   hasMounted: boolean;
   addEntry: (
     name: string,
     calories: number,
     protein?: number,
-    recordTimestamp?: number
+    recordTimestamp?: number,
+    mealType?: MealType
   ) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
   saveUserProfile: (profile: UserProfile) => Promise<void>;
+  updateMetricSettings: (settings: Partial<BodyMetricsSettings>) => Promise<void>;
+  updateRefeedSettings: (settings: Partial<RefeedSettings>) => Promise<void>;
+  checkIsRefeed: (dateStr: string) => boolean;
+  getTargetForDate: (dateStr: string) => {
+    target: number;
+    isRefeed: boolean;
+    tdeeAnchored: boolean;
+  };
+  saveDailyMetric: (metric: {
+    date: string;
+    weightKg?: number;
+    waistCm?: number;
+    note?: string;
+  }) => Promise<void>;
+  deleteDailyMetric: (date: string) => Promise<void>;
   exportBackup: () => void;
   restoreBackup: (
     importedEntries: CaloEntry[],
     importedTarget: number,
-    importedProfile?: UserProfile | null
+    importedProfile?: UserProfile | null,
+    importedMetrics?: BodyMetricEntry[],
+    importedMetricSettings?: BodyMetricsSettings | null,
+    importedRefeedSettings?: RefeedSettings | null
   ) => Promise<void>;
+  clearLocalData: () => Promise<void>;
 }
 
 const ALL_ENTRIES_KEY = "calo_lite_all_entries";
 const LEGACY_TODAY_KEY = "calo_lite_today_entries";
 const TARGET_STORAGE_KEY = "calo_lite_target_calories";
 const USER_PROFILE_KEY = "calo_lite_user_profile";
+const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
+const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
+const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
 const DEFAULT_TARGET_CALORIES = 2000;
+
+export const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
+export const SYNC_PAUSED_KEY = "calo_lite_sync_paused";
+export const LOCAL_MUTATION_EVENT = "calo_local_mutated";
+
+function dispatchLocalMutation() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(LOCAL_MUTATION_EVENT));
+  }
+}
+
+// ==========================================
+// [資安防護] 使用者輸入消毒與長度限制
+// ==========================================
+// 所有使用者輸入的食物名稱在寫入 IndexedDB / 雲端同步前進行消毒，
+// 移除 HTML 特殊字元並限制長度，作為 React 自動 escape 之外的縱深防禦層，
+// 防止 Stored XSS 攻擊透過雲端同步傳播至其他裝置
+const MAX_FOOD_NAME_LENGTH = 50;
+
+function sanitizeFoodName(rawName: string): string {
+  return rawName
+    .trim()
+    .slice(0, MAX_FOOD_NAME_LENGTH)
+    .replace(/[<>"'&]/g, "");  // 過濾 HTML 特殊字元
+}
 
 const CaloContext = createContext<CaloContextValue | null>(null);
 
 export function CaloProvider({ children }: { children: ReactNode }) {
-  const [entries, setEntries] = useState<CaloEntry[]>([]);
+  const [rawEntries, setRawEntries] = useState<CaloEntry[]>([]);
+  const entries = useMemo(() => {
+    return rawEntries
+      .filter((entry) => !entry.deletedAt)
+      .sort(function compareCreatedAt(a, b) {
+        return (b.createdAt || 0) - (a.createdAt || 0) || b.id.localeCompare(a.id);
+      });
+  }, [rawEntries]);
   const [targetCalories, setTargetCalories] = useState<number>(DEFAULT_TARGET_CALORIES);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
+  const [metricSettings, setMetricSettings] = useState<BodyMetricsSettings>(DEFAULT_BODY_METRICS_SETTINGS);
+  const [refeedSettings, setRefeedSettings] = useState<RefeedSettings>(DEFAULT_REFEED_SETTINGS);
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
 
-    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定與個人身體參數
+    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定、個人參數與身體指標
     async function loadData() {
       try {
-        const [savedAll, savedLegacy, savedTarget, savedProfile] = await Promise.all([
+        const [
+          savedAll,
+          savedLegacy,
+          savedTarget,
+          savedProfile,
+          savedMetrics,
+          savedSettings,
+          savedRefeed,
+        ] = await Promise.all([
           get<CaloEntry[]>(ALL_ENTRIES_KEY),
           get<CaloEntry[]>(LEGACY_TODAY_KEY),
           get<number>(TARGET_STORAGE_KEY),
           get<UserProfile>(USER_PROFILE_KEY),
+          get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
+          get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
+          get<RefeedSettings>(REFEED_SETTINGS_STORAGE_KEY),
         ]);
 
         if (isCurrent) {
@@ -80,7 +176,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
             await set(ALL_ENTRIES_KEY, savedLegacy);
           }
 
-          setEntries(loadedEntries);
+          setRawEntries(loadedEntries);
 
           if (typeof savedTarget === "number" && savedTarget >= 500 && savedTarget <= 10000) {
             setTargetCalories(savedTarget);
@@ -96,6 +192,24 @@ export function CaloProvider({ children }: { children: ReactNode }) {
             typeof savedProfile.activityLevel === "number"
           ) {
             setUserProfile(savedProfile);
+          }
+
+          if (savedMetrics && Array.isArray(savedMetrics)) {
+            setMetrics(savedMetrics);
+          }
+
+          if (savedSettings && typeof savedSettings === "object") {
+            setMetricSettings({
+              ...DEFAULT_BODY_METRICS_SETTINGS,
+              ...savedSettings,
+            });
+          }
+
+          if (savedRefeed && typeof savedRefeed === "object") {
+            setRefeedSettings({
+              ...DEFAULT_REFEED_SETTINGS,
+              ...savedRefeed,
+            });
           }
         }
         // 請求瀏覽器將儲存模式設為永久保留 (Persistent Storage)
@@ -127,53 +241,35 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
     loadData();
 
+    // 監聽跨裝置雲端同步回寫事件，自動刷新全域狀態
+    function handleSynced() {
+      if (isCurrent) {
+        loadData();
+      }
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("calo_data_synced", handleSynced);
+    }
+
     return function cleanup() {
       isCurrent = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("calo_data_synced", handleSynced);
+      }
     };
   }, []);
 
-  // 解決 iOS Safari / Chrome 鍵盤收合 (縮小鍵盤) 時殘留 window 滾動偏移之 WebKit 破版 Bug
+  // 解決 iOS Safari / Chrome 虛擬鍵盤收合時之 WebKit 殘留狀態（維持自然捲動，不強制歸零 scrollTo）
   useEffect(() => {
-    // 硬歸零視窗與根容器滾動位移，避免 smooth 動畫在 WKWebView 中被瀏覽器排版中斷
-    function forceResetScroll() {
-      if (
-        window.scrollY !== 0 ||
-        document.documentElement.scrollTop !== 0 ||
-        document.body.scrollTop !== 0
-      ) {
-        window.scrollTo(0, 0);
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
-      }
-    }
-
-    // 階梯式排程重置：涵蓋 Safari 快速收合 (50ms) 與 Chrome 工具列長動畫 (150ms, 300ms, 500ms)
-    function scheduleReset() {
-      setTimeout(forceResetScroll, 50);
-      setTimeout(forceResetScroll, 150);
-      setTimeout(forceResetScroll, 300);
-      setTimeout(forceResetScroll, 500);
-    }
-
-    function handleFocusOut(e: Event) {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-      ) {
-        scheduleReset();
-      }
-    }
-
     const viewport = window.visualViewport;
     let lastViewportHeight = viewport ? viewport.height : window.innerHeight;
 
     function handleViewportResize() {
       if (!viewport) return;
       const currentHeight = viewport.height;
-      // 關鍵突破：當可視高度顯著增加超過 100px（代表虛擬鍵盤已退下）
+      // 當可視高度顯著增加超過 100px（代表虛擬鍵盤已退下）
       if (currentHeight > lastViewportHeight + 100) {
-        // iOS Chrome 152 縮小鍵盤時不會主動觸發 blur，此處主動 blur 強制解除輸入狀態
+        // iOS Chrome 縮小鍵盤時主動解除焦點，避免殘留輸入游標
         const active = document.activeElement;
         if (
           active instanceof HTMLInputElement ||
@@ -182,65 +278,70 @@ export function CaloProvider({ children }: { children: ReactNode }) {
         ) {
           active.blur();
         }
-        scheduleReset();
       }
       lastViewportHeight = currentHeight;
     }
 
-    // 同時監聽 focusout 與 Capture 階段的 blur，確保在 Chrome WKWebView 中第一時間捕獲
-    window.addEventListener("focusout", handleFocusOut);
-    window.addEventListener("blur", handleFocusOut, true);
-
     if (viewport) {
       viewport.addEventListener("resize", handleViewportResize);
-      viewport.addEventListener("scroll", forceResetScroll);
     }
 
     return function cleanup() {
-      window.removeEventListener("focusout", handleFocusOut);
-      window.removeEventListener("blur", handleFocusOut, true);
       if (viewport) {
         viewport.removeEventListener("resize", handleViewportResize);
-        viewport.removeEventListener("scroll", forceResetScroll);
       }
     };
   }, []);
 
-  // 新增飲食紀錄（支援選填蛋白質）
+  // 新增飲食紀錄（支援選填蛋白質、更新時間戳與餐別）
   async function addEntry(
     name: string,
     calories: number,
     protein?: number,
-    recordTimestamp?: number
+    recordTimestamp?: number,
+    mealType?: MealType
   ) {
+    const now = Date.now();
     const newEntry: CaloEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      name,
+      id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+      name: sanitizeFoodName(name),  // [資安] 消毒後寫入
       calories,
       ...(typeof protein === "number" && !isNaN(protein) && protein > 0 ? { protein } : {}),
-      createdAt: recordTimestamp || Date.now(),
+      ...(mealType ? { mealType } : {}),
+      createdAt: recordTimestamp || now,
+      updatedAt: now,
     };
 
-    const nextEntries = [newEntry, ...entries];
-    setEntries(nextEntries);
+    const nextRawEntries = [newEntry, ...rawEntries];
+    setRawEntries(nextRawEntries);
 
     try {
-      await set(ALL_ENTRIES_KEY, nextEntries);
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("寫入 IndexedDB 失敗", error);
     }
   }
 
-  // 刪除單筆飲食紀錄
+  // 軟刪除單筆飲食紀錄（標記墓碑防止跨裝置復活）
   async function deleteEntry(id: string) {
-    const nextEntries = entries.filter(function matchNot(entry) {
-      return entry.id !== id;
+    const now = Date.now();
+    const nextRawEntries = rawEntries.map(function markDeleted(entry) {
+      if (entry.id === id) {
+        return {
+          ...entry,
+          deletedAt: now,
+          updatedAt: now,
+        };
+      }
+      return entry;
     });
 
-    setEntries(nextEntries);
+    setRawEntries(nextRawEntries);
 
     try {
-      await set(ALL_ENTRIES_KEY, nextEntries);
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
     } catch (error) {
       console.error("刪除自 IndexedDB 失敗", error);
     }
@@ -251,6 +352,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setTargetCalories(newTarget);
     try {
       await set(TARGET_STORAGE_KEY, newTarget);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("更新目標熱量失敗", error);
     }
@@ -261,19 +366,153 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setUserProfile(profile);
     try {
       await set(USER_PROFILE_KEY, profile);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("儲存個人身體參數失敗", error);
     }
   }
 
-  // 一鍵匯出備份 JSON 檔案
+  // 更新身體指標開關與目標設定
+  async function updateMetricSettings(partial: Partial<BodyMetricsSettings>) {
+    const nextSettings: BodyMetricsSettings = {
+      ...metricSettings,
+      ...partial,
+    };
+    setMetricSettings(nextSettings);
+    try {
+      await set(BODY_METRICS_SETTINGS_KEY, nextSettings);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("儲存身體指標設定失敗", error);
+    }
+  }
+
+  // 儲存或更新當日身體指標（每日至多 1 筆，以 date 為 key，支援 LWW）
+  async function saveDailyMetric(params: {
+    date: string;
+    weightKg?: number;
+    waistCm?: number;
+    note?: string;
+  }) {
+    const metricId = generateMetricId(params.date);
+    const existingIndex = metrics.findIndex(function match(m) {
+      return m.id === metricId || m.date === params.date;
+    });
+
+    const now = Date.now();
+    let nextMetrics: BodyMetricEntry[];
+
+    if (existingIndex >= 0) {
+      const existing = metrics[existingIndex];
+      const updated: BodyMetricEntry = {
+        ...existing,
+        weightKg: params.weightKg !== undefined ? params.weightKg : existing.weightKg,
+        waistCm: params.waistCm !== undefined ? params.waistCm : existing.waistCm,
+        note: params.note !== undefined ? params.note : existing.note,
+        updatedAt: now,
+        deletedAt: undefined, // 重新編輯時取消軟刪除
+      };
+      nextMetrics = [...metrics];
+      nextMetrics[existingIndex] = updated;
+    } else {
+      const newEntry: BodyMetricEntry = {
+        id: metricId,
+        date: params.date,
+        weightKg: params.weightKg,
+        waistCm: params.waistCm,
+        note: params.note,
+        updatedAt: now,
+      };
+      nextMetrics = [newEntry, ...metrics];
+    }
+
+    // 依日期遞減排序
+    nextMetrics.sort(function sortDate(a, b) {
+      return b.date.localeCompare(a.date);
+    });
+
+    setMetrics(nextMetrics);
+
+    try {
+      await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("寫入身體指標至 IndexedDB 失敗", error);
+    }
+  }
+
+  // 軟刪除指定日期的身體指標
+  async function deleteDailyMetric(date: string) {
+    const metricId = generateMetricId(date);
+    const nextMetrics = metrics.map(function markDeleted(m) {
+      if (m.id === metricId || m.date === date) {
+        return { ...m, deletedAt: Date.now(), updatedAt: Date.now() };
+      }
+      return m;
+    });
+
+    setMetrics(nextMetrics);
+
+    try {
+      await set(BODY_METRICS_STORAGE_KEY, nextMetrics);
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("刪除身體指標失敗", error);
+    }
+  }
+
+  // 更新代謝重置日 (Refeed Day) 設定
+  async function updateRefeedSettings(partial: Partial<RefeedSettings>) {
+    const nextSettings: RefeedSettings = {
+      ...refeedSettings,
+      ...partial,
+      startDate: partial.startDate !== undefined ? partial.startDate : (refeedSettings.startDate || getLocalDateString()),
+    };
+    setRefeedSettings(nextSettings);
+    try {
+      await set(REFEED_SETTINGS_STORAGE_KEY, nextSettings);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("儲存代謝重置日設定失敗", error);
+    }
+  }
+
+  // 判斷指定日期是否為代謝重置日
+  function checkIsRefeed(dateStr: string): boolean {
+    return checkIsRefeedDate(dateStr, refeedSettings);
+  }
+
+  // 取得指定日期的目標熱量（若為重置日自動套用 TDEE 智慧安全錨定）
+  function getTargetForDate(dateStr: string) {
+    const computedTdee = userProfile ? calculateTdee(userProfile)?.tdee : undefined;
+    return calculateEffectiveTarget(
+      dateStr,
+      targetCalories,
+      computedTdee,
+      refeedSettings
+    );
+  }
+
+  // 一鍵匯出備份 JSON 檔案（擴充支援代謝重置日設定）
   function exportBackup() {
     const payload: BackupPayload = {
-      version: 1,
+      version: 2,
       exportedAt: Date.now(),
       targetCalories,
       entries,
       userProfile: userProfile || undefined,
+      metrics,
+      metricSettings,
+      refeedSettings,
     };
 
     const dataString = JSON.stringify(payload, null, 2);
@@ -291,16 +530,28 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(url);
   }
 
-  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile 之情況）
+  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile、metrics 或 refeed 之情況）
   async function restoreBackup(
     importedEntries: CaloEntry[],
     importedTarget: number,
-    importedProfile?: UserProfile | null
+    importedProfile?: UserProfile | null,
+    importedMetrics?: BodyMetricEntry[],
+    importedMetricSettings?: BodyMetricsSettings | null,
+    importedRefeedSettings?: RefeedSettings | null
   ) {
-    setEntries(importedEntries);
+    setRawEntries(importedEntries);
     setTargetCalories(importedTarget);
     if (importedProfile) {
       setUserProfile(importedProfile);
+    }
+    if (importedMetrics && Array.isArray(importedMetrics)) {
+      setMetrics(importedMetrics);
+    }
+    if (importedMetricSettings) {
+      setMetricSettings(importedMetricSettings);
+    }
+    if (importedRefeedSettings) {
+      setRefeedSettings(importedRefeedSettings);
     }
 
     try {
@@ -311,9 +562,45 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       if (importedProfile) {
         promises.push(set(USER_PROFILE_KEY, importedProfile));
       }
+      if (importedMetrics && Array.isArray(importedMetrics)) {
+        promises.push(set(BODY_METRICS_STORAGE_KEY, importedMetrics));
+      }
+      if (importedMetricSettings) {
+        promises.push(set(BODY_METRICS_SETTINGS_KEY, importedMetricSettings));
+      }
+      if (importedRefeedSettings) {
+        promises.push(set(REFEED_SETTINGS_STORAGE_KEY, importedRefeedSettings));
+      }
       await Promise.all(promises);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
     } catch (error) {
       console.error("還原寫入 IndexedDB 失敗", error);
+    }
+  }
+
+  async function clearLocalData(): Promise<void> {
+    setRawEntries([]);
+    setTargetCalories(DEFAULT_TARGET_CALORIES);
+    setUserProfile(null);
+    setMetrics([]);
+    setMetricSettings(DEFAULT_BODY_METRICS_SETTINGS);
+    setRefeedSettings(DEFAULT_REFEED_SETTINGS);
+
+    try {
+      await clear();
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(CONFIG_UPDATED_AT_KEY);
+        // 設定暫停保護態，防止已登入用戶的背景同步自動將雲端快照重新拉回本機
+        localStorage.setItem(SYNC_PAUSED_KEY, "true");
+        window.dispatchEvent(new Event("storage"));
+      }
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("清空 IndexedDB 失敗", error);
+      throw error;
     }
   }
 
@@ -321,13 +608,23 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     entries,
     targetCalories,
     userProfile,
+    metrics,
+    metricSettings,
+    refeedSettings,
     hasMounted,
     addEntry,
     deleteEntry,
     updateTargetCalories,
     saveUserProfile,
+    updateMetricSettings,
+    updateRefeedSettings,
+    checkIsRefeed,
+    getTargetForDate,
+    saveDailyMetric,
+    deleteDailyMetric,
     exportBackup,
     restoreBackup,
+    clearLocalData,
   };
 
   return <CaloContext.Provider value={value}>{children}</CaloContext.Provider>;
