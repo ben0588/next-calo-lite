@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 // 預設站點網址（支援環境變數覆寫）
-const DEFAULT_SITE_URL = "https://calolite.vercel.app";
+const DEFAULT_SITE_URL = "https://next-calo-lite.vercel.app";
 
 /**
  * 取得當前應用程式的標準基礎網址 (Base URL)
