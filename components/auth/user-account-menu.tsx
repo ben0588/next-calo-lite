@@ -57,6 +57,7 @@ export function UserAccountMenu() {
     title: string;
     message: string;
     variant: "success" | "danger";
+    shouldSignOut?: boolean;
   } | null>(null);
 
   // 透過 useSyncExternalStore 安全讀取歷史登入標記，杜絕 Hydration Mismatch 與 Cascading Render
@@ -119,7 +120,7 @@ export function UserAccountMenu() {
     return `${month}/${date} ${hours}:${minutes}`;
   }
 
-  // 執行清空雲端快照
+  // 執行註銷並刪除雲端帳號
   async function handleConfirmDelete() {
     try {
       setIsDeleting(true);
@@ -128,20 +129,35 @@ export function UserAccountMenu() {
       setIsMenuOpen(false);
       setFeedback({
         isOpen: true,
-        title: "雲端資料已清空",
-        message: "雲端備份快照已徹底銷毀。已為您暫停背景自動上傳，保持雲端清空；若未來想重新備份，只要點擊選單中的 🔄 即可隨時重啟同步。",
+        title: "雲端帳號已註銷",
+        message:
+          "雲端所有快照備份已徹底銷毀、同步配額名額已釋放。您這台裝置上的飲食紀錄與身體指標已 100% 完整保留，點擊確認後將為您安全登出並切換回純本機模式。",
         variant: "success",
+        shouldSignOut: true,
       });
     } catch {
       setIsConfirmOpen(false);
       setFeedback({
         isOpen: true,
-        title: "清空失敗",
-        message: "目前無法連線至雲端伺服器，請檢查網路連線或稍後再試。本機資料不受影響。",
+        title: "註銷失敗",
+        message:
+          "目前無法連線至雲端伺服器，請檢查網路連線或稍後再試。本機資料不受影響。",
         variant: "danger",
+        shouldSignOut: false,
       });
     } finally {
       setIsDeleting(false);
+    }
+  }
+
+  async function handleFeedbackClose() {
+    const shouldSignOut = feedback?.shouldSignOut;
+    setFeedback(null);
+    if (shouldSignOut) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("calo_auth_hint");
+      }
+      await signOut();
     }
   }
 
@@ -415,7 +431,7 @@ export function UserAccountMenu() {
 
           {/* 動作按鈕群組 */}
           <div className="flex flex-col gap-1 text-xs">
-            {/* 清空雲端快照 */}
+            {/* 註銷並刪除雲端帳號 */}
             <button
               type="button"
               disabled={isDeleting}
@@ -423,10 +439,10 @@ export function UserAccountMenu() {
                 setIsConfirmOpen(true);
                 setIsMenuOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-50 transition text-left"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition text-left"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>清空雲端備份（保留本機）</span>
+              <span>註銷並刪除雲端帳號</span>
             </button>
 
             {/* 登出 */}
@@ -447,9 +463,9 @@ export function UserAccountMenu() {
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="確定清空雲端備份？"
-        description="此操作將永久抹除存放在雲端伺服器上的備份快照。您這台裝置上的飲食紀錄與身體指標將完整保留，日常記帳不受任何影響。"
-        confirmText="確定永久清空"
+        title="確定註銷並刪除雲端帳號？"
+        description="此操作將永久銷毀存放在伺服器上的所有備份快照、釋放您的連線配額名額，並為您登出帳號。您這台裝置上的飲食紀錄與身體指標將 100% 完整保留，轉換為純本機單機模式。"
+        confirmText={isDeleting ? "正在註銷抹除..." : "確定註銷刪除"}
         cancelText="取消"
         variant="danger"
         isLoading={isDeleting}
@@ -459,8 +475,8 @@ export function UserAccountMenu() {
       {feedback && (
         <ConfirmDialog
           isOpen={feedback.isOpen}
-          onClose={() => setFeedback(null)}
-          onConfirm={() => setFeedback(null)}
+          onClose={handleFeedbackClose}
+          onConfirm={handleFeedbackClose}
           title={feedback.title}
           description={feedback.message}
           confirmText="我知道了"
