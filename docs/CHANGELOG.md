@@ -655,6 +655,19 @@ graph TD
 - [x] **開源技術手冊同步更新 (`README.md`)**：
   - 於雲端同步核心特色章節補充說明支援一鍵「註銷並刪除雲端帳號」，完全保障個人隱私自主。
 
+---
+
+### 51. 技術手冊架構決策與系統思維 (ADR & Flowchart) 專章升級 — ✅ 已完成交付
+- [x] **系統資料流 Mermaid 拓撲圖 (`README.md`)**：
+  - 繪製 Local-First 客戶端（UI $\rightarrow$ CaloProvider $\leftrightarrow$ IndexedDB）與雲端漫遊管線（防抖 800ms $\rightarrow$ API Route $\leftrightarrow$ Upstash Redis）的雙軌拓撲 Flowchart。
+  - 嚴格遵守 `.kiro/steering/mermaid-style.md` 規範，中文標註為主、技術名詞保留英文，視覺化展現毫秒級本機讀寫與原子級雲端漫遊架構。
+- [x] **四大核心技術決策 (ADR) 與工程 Trade-offs 彙整 (`README.md`)**：
+  - **決策一 (Local-First 儲存引擎)**：對比傳統雲端 DB，論述 `idb-keyval (IndexedDB)` 達成零延遲、極致隱私、零伺服器開銷與非同步大配額的優勢。
+  - **決策二 (純原生 SVG 圖表)**：對比 Recharts / Chart.js 等第三方圖表，論述手刻原生 SVG 幾何運算達成 0 外部依賴、極致輕量與 Next.js 水合零高度抖動（Layout Shift）。
+  - **決策三 (無感雲端漫遊與 GDPR 防線)**：論述 800ms 防抖合併快照減少請求頻率，並整合一鍵註銷徹底原子抹除 Redis 快照的 GDPR 被遺忘權實踐。
+  - **決策四 (規格驅動開發與狀態邊界)**：論述以 `docs/` 規格驅動 AI 輔助實作，並以 `CaloProvider` 與 Mount Guard 防禦水合不一致的系統思維。
+
+
 
 
 

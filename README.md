@@ -96,7 +96,76 @@ npm run dev
 
 ---
 
-## 4. 文件索引 (Documentation Index)
+## 4. 架構決策與系統思維 (Architecture Decisions & Trade-offs)
+
+CaloLite 在開發初期即恪守「規格驅動開發（Spec-Driven Development）」與「Apple HIG 美學標準」。面對現代飲食記錄產品的繁瑣手續與隱私隱患，專案採取了以下核心架構決策與工程權衡：
+
+### 4.1 系統資料流架構 (System Architecture)
+
+專案採用 **Local-First 優先，雲端無感漫遊為選配** 的雙軌拓撲設計：
+
+```mermaid
+flowchart TD
+    subgraph 客戶端本機資料流
+        UI["使用者介面 (Apple HIG 雙軸圓環 / 3秒速記)"]
+        State["全域資料流 (CaloProvider + Mount Guard)"]
+        IDB[("IndexedDB (idb-keyval)<br/>本機零延遲讀寫 / 50MB+ 配額")]
+
+        UI -->|同步即時渲染| State
+        State -->|非同步持久化| IDB
+        IDB -->|初始載入狀態| State
+    end
+
+    subgraph 雲端漫遊管線
+        Debounce["客戶端防抖排程器 (800ms)"]
+        API[["Next.js Serverless API Route<br/>(Upstash Ratelimit 限流防護)"]]
+        Redis[("Upstash Serverless Redis<br/>快照儲存 / TTL / 原子銷毀")]
+
+        State -.->|資料變更觸發| Debounce
+        Debounce -.->|發送快照| API
+        API -.->|原子更新寫入| Redis
+        Redis -.->|跨裝置拉取漫遊| State
+    end
+```
+
+---
+
+### 4.2 四大核心技術抉擇 (The "Why" Behind The Tech Stack)
+
+#### ⚖️ 決策一：為什麼堅持 Local-First (IndexedDB) 而非傳統雲端資料庫？
+* **傳統痛點**：主流飲食 App 一律要求強制註冊登入與遠端 DB（PostgreSQL/MongoDB），每次記錄需等待 API Round-trip，在電梯、地下室或網路不穩時體驗直接中斷，且需負擔高額雲端主機開銷。
+* **我們的選擇**：**`IndexedDB (idb-keyval)`**。
+* **權衡效益**：
+  1. **零延遲 (0ms Latency)**：食物輸入即寫入，達成「3 秒內記錄」承諾。
+  2. **絕對隱私**：飲食與體態為私密數據，資料預設 100% 留存在使用者端。
+  3. **零營運成本**：即使面對高頻造訪，本機儲存對伺服器無任何資料庫運算與頻寬開銷。
+  4. **技術細節**：捨棄易阻塞主執行緒且僅 5MB 上限的 `localStorage`，選用支援非同步、結構化物件與超大配額的 IndexedDB。
+
+#### ⚖️ 決策二：為什麼手刻純原生 SVG 圖表，而非引入 Recharts / Chart.js？
+* **傳統痛點**：通用圖表套件體積龐大（動輒 100KB+ Bundle Size），且在 Next.js SSR / 水合（Hydration）階段極易因容器高度計算落差導致畫面劇烈抖動（Layout Shift）。
+* **我們的選擇**：**純原生 SVG 動態幾何運算（`metric-trend-chart.tsx`）**。
+* **權衡效益**：
+  1. **極致輕量**：0 第三方圖表套件依賴，顯著節省客戶端 JS 解析與記憶體佔用。
+  2. **零高度抖動**：精確控制 SVG `viewBox` 與固定比例，杜絕版面重排。
+  3. **Apple Activity Ring 雙軸圓環**：透過原生數學弧度公式計算周長偏移（`strokeDashoffset`），達成極致平滑的能量閉環反饋。
+
+#### ⚖️ 決策三：跨裝置漫遊的無感同步與 GDPR 被遺忘權防線
+* **傳統痛點**：傳統同步機制常使用肥大的 WebSocket 常駐連線，耗電且連線維護成本高昂；許多 SaaS 忽視資料徹底抹除機制。
+* **我們的選擇**：**`Upstash Serverless Redis` + 防抖管線 + GDPR 完整銷毀機制**。
+* **權衡效益**：
+  1. **防抖合併請求**：本機頻繁操作時，前端透過 800ms 防抖合併快照，大幅縮減 API 請求頻率，防止浪費雲端配額。
+  2. **被遺忘權 (Right to be Forgotten)**：提供一鍵「註銷並刪除雲端帳號」，原子化清除 Redis 上的使用者所有快照與金鑰，徹底實踐 GDPR 規範。
+
+#### ⚖️ 決策四：規格驅動開發 (Spec-Driven Development) 與狀態邊界
+* **傳統痛點**：AI 輔助編程容易產生單檔過大、缺乏邊界與狀態混亂的義大利麵代碼。
+* **我們的實踐**：**建立完善的 `docs/` 規格體系（Design Tokens、Roadmap、Security Audit）**。
+* **權衡效益**：
+  - 由人主導架構決策與邊界防守，以 `CaloProvider` 封裝單一真實資料來源（SSOT）。
+  - 加入水合防衛機制（Mount Guard），徹底根除 SSR 與 Local-First 客戶端資料不一致的閃爍難題。
+
+---
+
+## 5. 文件索引 (Documentation Index)
 
 專案嚴格依循規格驅動開發，所有架構設計與演進原則均記錄於下列文件：
 
@@ -108,7 +177,7 @@ npm run dev
 
 ---
 
-## 5. 資料夾結構 (Directory Structure)
+## 6. 資料夾結構 (Directory Structure)
 
 ```text
 next-calo-lite/
@@ -157,7 +226,7 @@ next-calo-lite/
 
 ---
 
-## 6. 授權協議 (License & Non-Commercial Notice)
+## 7. 授權協議 (License & Non-Commercial Notice)
 
 本專案採用 **[PolyForm Noncommercial License 1.0.0](LICENSE)** 授權協議發布。
 

@@ -106,7 +106,7 @@
    - [x] 前往 `app/robots.ts` 切換為 `allow: "/"`，並將 `app/layout.tsx` 的 `robots` 設為 `index: true, follow: true`。
    - [x] 解除 `app/privacy/page.tsx` 第 7 條之 GSC 診斷條款註解。
    - [x] 透過靜態 HTML 檔 (`public/google8faa3f590ebe28ae.html`) 完成 GSC 網域權限驗證。
-   - [ ] 在 Google Cloud Console OAuth 同意畫面填入 `/terms` (`https://你的網域/terms`) 與 `/privacy` (`https://你的網域/privacy`) 的完整公開 URL（Google 稽核必填）。
+   - [x] 在 Google Cloud Console OAuth 同意畫面填入 `/terms` (`https://你的網域/terms`) 與 `/privacy` (`https://你的網域/privacy`) 的完整公開 URL（Google 稽核必填）。
    - [x] 建立 openGraph 社群分享展示圖架構（`summary_large_image`，待放入 `public/og-image.png`）。
    - [x] 擴充全域 `WebApplication` 結構化資料 (JSON-LD) 與各子頁 (`/trend`, `/privacy`, `/terms`) `BreadcrumbList` 麵包屑導航。
    - [x] 配置 OAuth 第三方跳轉連線 `dns-prefetch` (`accounts.google.com`, `access.line.me`)。
