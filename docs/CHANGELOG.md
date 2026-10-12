@@ -667,6 +667,19 @@ graph TD
   - **決策三 (無感雲端漫遊與 GDPR 防線)**：論述 800ms 防抖合併快照減少請求頻率，並整合一鍵註銷徹底原子抹除 Redis 快照的 GDPR 被遺忘權實踐。
   - **決策四 (規格驅動開發與狀態邊界)**：論述以 `docs/` 規格驅動 AI 輔助實作，並以 `CaloProvider` 與 Mount Guard 防禦水合不一致的系統思維。
 
+---
+
+### 52. 身體指標 (體重與腰圍) 週趨勢時間錨點修復與歷史週期連動 — ✅ 已完成交付
+- [x] **時間錨點演算法擴充 (`lib/body-metrics.ts`)**：
+  - 擴充 `calculateMetricTrendPoints` 支援可選 `anchorDate?: Date | number` 參數，解除原本寫死 `now = new Date()` 的限制。
+  - 7 日連續計算改以 `anchorDate` 為基準往前動態推算視窗，並將「今」標籤改為比對真實當日日期（`formatMetricDate(new Date())`），杜絕翻閱歷史週時產生的虛假「今」標籤。
+  - 將統計數據中的 `latestValue` 調整為依據該 7 日週期的截止日進行上限截斷篩選，精準反映歷史週時點的最新體態數值。
+- [x] **週微型趨勢雙指標翻頁連動 (`components/micro-trend.tsx`)**：
+  - 在 `MicroTrend` 中將父層傳入之 `anchorDate` 基準日同步注入 `weightTrend`（體重走勢）與 `waistTrend`（腰圍變化）之 `useMemo` 計算，並納入相依陣列。
+  - 徹底修復使用者在趨勢頁面點選 `<` / `>` 箭頭翻閱歷史週時，熱量柱狀圖能翻頁但體重與腰圍折線圖定格在當週、導致歷史紀錄看似「全部消失」的非對稱漏洞。
+- [x] **圖表空狀態提示語優化 (`components/body-metrics/metric-trend-chart.tsx`)**：
+  - 將 `MetricTrendChart` 無數據時的提示文字從「近 7 日尚無紀錄」優化為「該週期尚無紀錄，請於主畫面速記框填寫」，消除翻至無數據歷史週期時的語意矛盾。
+
 
 
 

@@ -81,13 +81,20 @@ export interface MetricStats {
   totalRecords: number;
 }
 
-// 計算指定指標在近 7 日的連續數據點與趨勢統計
+// 計算指定指標在 7 日（或指定天數）的連續數據點與趨勢統計，支援基準錨點日期 (anchorDate)
 export function calculateMetricTrendPoints(
   entries: BodyMetricEntry[],
   metricKey: "weightKg" | "waistCm",
-  daysCount = 7
+  daysCount = 7,
+  anchorDate?: Date | number
 ): { points: MetricTrendPoint[]; stats: MetricStats } {
-  const now = new Date();
+  const base = anchorDate
+    ? typeof anchorDate === "number"
+      ? new Date(anchorDate)
+      : anchorDate
+    : new Date();
+  const todayDateStr = formatMetricDate(new Date());
+
   const activeEntries = entries.filter(function isNotDeleted(e) {
     return !e.deletedAt && typeof e[metricKey] === "number";
   });
@@ -104,10 +111,10 @@ export function calculateMetricTrendPoints(
   const WEEKDAY_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
 
   for (let i = daysCount - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
+    const d = new Date(base);
+    d.setDate(base.getDate() - i);
     const dateStr = formatMetricDate(d);
-    const isToday = i === 0;
+    const isToday = dateStr === todayDateStr;
     const dayLabel = isToday ? "今" : WEEKDAY_NAMES[d.getDay()];
     const monthDay = `${d.getMonth() + 1}/${d.getDate()}`;
     const value = valueMap.get(dateStr);
@@ -132,10 +139,15 @@ export function calculateMetricTrendPoints(
   let latestValue: number | undefined;
   let latestDate: string | undefined;
 
-  // 依日期排序尋找最近一筆有效紀錄
-  const sortedActive = [...activeEntries].sort(function compare(a, b) {
-    return b.date.localeCompare(a.date);
-  });
+  // 依日期排序尋找在此 7 日週期截止日前最近一筆有效紀錄
+  const windowEndDate = points.length > 0 ? points[points.length - 1].date : "";
+  const sortedActive = [...activeEntries]
+    .filter(function isBeforeOrAtEnd(e) {
+      return !windowEndDate || e.date <= windowEndDate;
+    })
+    .sort(function compare(a, b) {
+      return b.date.localeCompare(a.date);
+    });
 
   if (sortedActive.length > 0) {
     latestValue = sortedActive[0][metricKey];
