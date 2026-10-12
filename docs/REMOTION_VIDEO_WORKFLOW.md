@@ -93,7 +93,7 @@ flowchart TD
 - **MP4 (H.264)**：`cd video && npm run build`（檔案約 5.5 MB，高相容性，適合分享與社群推廣）。
 - **WebM (VP9)**：`cd video && npm run render-webm`（檔案約 4.0 MB，無損高壓縮，適合網站直接嵌入）。
 
-### 2. Git 最佳實踐
+### 2. Git 與 TypeScript 隔離最佳實踐
 在根目錄 `.gitignore` 排除所有本地生成物，保持代碼庫純淨：
 ```gitignore
 # 暫存與快取
@@ -102,6 +102,11 @@ flowchart TD
 # Remotion 影片專案產物
 /video/node_modules/
 /video/.remotion/
+```
+
+並於根目錄 `tsconfig.json` 的 `exclude` 中排除 `video`，避免 Vercel / CI 在建置 Next.js 時掃描並引發型別檢查缺少模組錯誤：
+```json
+"exclude": ["node_modules", "video"]
 ```
 
 ---
