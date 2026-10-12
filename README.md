@@ -179,6 +179,7 @@ flowchart TD
 - [docs/DESIGN.md](docs/DESIGN.md)：**Apple 設計系統規格**（色盤、字體排印、毛玻璃材質、圓角階梯、按鈕型態）。
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md)：**全端安全審查報告**（OAuth 流程防禦、CSRF/XSS 防護、Redis 限流安全）。
 - [docs/CHANGELOG.md](docs/CHANGELOG.md)：**功能演進與歷史版本交付日誌**（完整記錄已交付特性與架構細節）。
+- [docs/REMOTION_VIDEO_WORKFLOW.md](docs/REMOTION_VIDEO_WORKFLOW.md)：**Remotion 宣傳片管線指南**（程式化 3D 宣傳片、文案提取、防切邊截圖與影音匯出 SOP）。
 - [docs/plans/](docs/plans/)：**架構規劃專區**（`completed/` 已完成、`future/` 待開發、`history/` 歷史封存）。
 
 ---
@@ -218,6 +219,7 @@ next-calo-lite/
 │   ├── ROADMAP.md                    # 產品演進藍圖與里程碑防線
 │   ├── CHANGELOG.md                  # 功能演進與歷史版本交付日誌
 │   ├── SECURITY_AUDIT.md             # 全端安全架構審查報告
+│   ├── REMOTION_VIDEO_WORKFLOW.md    # Remotion 宣傳片自研管線與代碼調研指南
 │   └── plans/                        # 各功能規格書 (OAuth 同步、多維度趨勢分析等)
 ├── hooks/
 │   ├── useFlatpickr.ts               # Flatpickr 自訂 Hook（封裝 range 模式、繁中語系）
@@ -225,6 +227,10 @@ next-calo-lite/
 ├── lib/
 │   ├── body-metrics.ts               # 身體指標純 TS 資料模型與變化率運算
 │   └── trend-aggregator.ts           # 週/月/年數據聚合運算函式庫
+├── video/                            # 獨立 Remotion 16:9 官方宣傳片專案 (依賴隔離、3D運鏡、MP4匯出)
+│   ├── src/                          # Composition 結構與 MainVideo 動畫邏輯
+│   ├── public/                       # 宣傳片高解析螢幕截圖與向量資產
+│   └── out/                          # 影片渲染輸出 (video.mp4 / video.webm)
 ├── LICENSE                           # PolyForm Noncommercial 1.0.0 授權協議
 ├── package.json                      # 專案依賴與腳本設定
 └── README.md                         # 專案完整技術手冊

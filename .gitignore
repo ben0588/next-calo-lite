@@ -48,3 +48,9 @@ AGENTS*.md
 CLAUDE*.md
 Skills*.md
 *SCAFFOLD*.md
+
+# Video Pipeline Artifacts
+/scratch/
+/pack/
+/video/node_modules/
+/video/.remotion/
