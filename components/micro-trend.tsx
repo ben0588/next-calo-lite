@@ -55,19 +55,19 @@ export function MicroTrend(props: MicroTrendProps) {
   const BAR_WIDTH = 24;      // 柱體寬度 (符合 Apple 幾何節奏)
   const CORNER_RADIUS = 4;   // DESIGN.md 規範之微半徑 rx=4
 
-  // 計算體重與腰圍 7 日走勢統計資訊
+  // 計算體重與腰圍 7 日走勢統計資訊（支援 anchorDate 基準日翻頁連動）
   const weightTrend = useMemo(
     function getWeightTrend() {
-      return calculateMetricTrendPoints(metrics, "weightKg", 7);
+      return calculateMetricTrendPoints(metrics, "weightKg", 7, anchorDate);
     },
-    [metrics]
+    [metrics, anchorDate]
   );
 
   const waistTrend = useMemo(
     function getWaistTrend() {
-      return calculateMetricTrendPoints(metrics, "waistCm", 7);
+      return calculateMetricTrendPoints(metrics, "waistCm", 7, anchorDate);
     },
-    [metrics]
+    [metrics, anchorDate]
   );
 
   // 動態計算近 7 日每日熱量累計與精確 SVG 幾何座標

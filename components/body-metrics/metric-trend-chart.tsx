@@ -129,7 +129,7 @@ export function MetricTrendChart(props: MetricTrendChartProps) {
             className="text-xs fill-muted-foreground/80 select-none"
             fontSize="11"
           >
-            近 7 日尚無紀錄，請於主畫面速記框填寫
+            該週期尚無紀錄，請於主畫面速記框填寫
           </text>
         ) : (
           <>
