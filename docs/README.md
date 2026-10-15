@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **[`docs/ROADMAP.md`](ROADMAP.md)** | **產品路線圖與演進藍圖 (Roadmap & DoD)**<br>定義四階段開發里程碑、驗收標準 (DoD)、已完成功能矩陣與架構防線。 | 準備開發新功能、確認規格細節、評估功能範疇與優先級時。 |
 | **[`docs/CHANGELOG.md`](CHANGELOG.md)** | **歷史交付成果與版本履歷 (Changelog & Features)**<br>記載所有已通過驗收並正式落地的功能清單與架構細節。 | 盤點既有功能、確認系統現有能力、追蹤演進歷史時。 |
-| **[`docs/DESIGN.md`](DESIGN.md)** | **Cal.com 現代 SaaS 介面設計規範**<br>定義全站排印 (Typography)、設計 Token、色彩階層、圓角節奏與微互動觸感。 | 調整 UI 元件、新增視覺元素、檢查樣式一致性時。 |
+| **[`docs/DESIGN.md`](DESIGN.md)** | **Apple-design-analysis 現代介面設計規範**<br>定義全站排印 (Typography)、設計 Token、色彩階層、圓角節奏與微互動觸感。 | 調整 UI 元件、新增視覺元素、檢查樣式一致性時。 |
 | **[`docs/AI_RULES.md`](AI_RULES.md)** | **AI 協作原則與高風險技術禁令**<br>明定單頁優先、零過度抽象、嚴禁引入 Redux/Zustand、嚴禁引入外部雲端資料庫等核心鐵律。 | AI 啟動開發、評估技術棧選型與客戶端邊界時。 |
 | **[`docs/MOBILE_BROWSER_QUIRKS.md`](MOBILE_BROWSER_QUIRKS.md)** | **行動端踩坑與排版防禦經驗庫**<br>記錄 iOS Safari / Chrome 虛擬鍵盤彈出收合破版、滾動位移、Safe Area 與持久儲存修復方案。 | 處理行動端鍵盤排版異常、排查 Safari 偶發破版時。 |
 | **[`docs/plans/`](plans/)** | **功能與架構規劃專區 (Architecture Plans)**<br>按生命週期劃分為三個子目錄：<br>• `completed/`：已完成交付（多維度趨勢、身體數據、跨裝置同步、[智慧餐別時段聯動與即時補全](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md)）<br>• `future/`：待開發規劃（[雲端同步註冊名額限制與配額防禦](plans/future/REGISTRATION_QUOTA_PLAN.md)）<br>• `history/`：歷史備選方案封存（Passkey 配對、初版同步評估） | 評估新功能架構、檢閱技術實作方案或回溯歷史備選方案時。 |

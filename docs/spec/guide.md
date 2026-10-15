@@ -115,7 +115,7 @@ CaloLite 嚴格遵守「原生 TypeScript + 原生 HTML5 約束」規範，**禁
 | **功能規格** | 功能規劃：需求、欄位、操作流程 | `docs/spec/{module}/` |
 | **交付歷史** | 已完成功能的完整架構細節與驗收記錄 | [`docs/CHANGELOG.md`](../CHANGELOG.md) |
 | **產品藍圖** | 開發階段規劃與驗收標準 (DoD) | [`docs/ROADMAP.md`](../ROADMAP.md) |
-| **設計規範** | Cal.com SaaS 美學、設計 Token、元件規格 | [`docs/DESIGN.md`](../DESIGN.md) |
+| **設計規範** | Apple-design-analysis 美學、設計 Token、元件規格 | [`docs/DESIGN.md`](../DESIGN.md) |
 | **架構規劃書** | 技術實作方案（如同步架構、資料模型設計） | [`docs/plans/`](../plans/) |
 | **架構決策記錄** | ADR、執行結果、技術定案理由 | [`docs/execution-records/`](../execution-records/) |
 | **專案全局** | 技術棧、架構圖、部署、運維 | 根目錄 [`README.md`](../../README.md) |

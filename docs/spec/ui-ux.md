@@ -49,4 +49,4 @@
 ## 6. 觸控目標與互動模型 (Touch Target & Interaction)
 
 - **44px 有效觸控面積**：行動裝置上所有可點擊元件（按鈕、柱體 Slot）有效觸發範圍均 ≥ 44px。
-- **雙態極簡模型**：按鈕僅定義 Default 與 Active 兩態，去除多餘的 Hover 放大漸變，保持 Cal.com 沉穩設計風格。
+- **雙態極簡模型**：按鈕僅定義 Default 與 Active 兩態，去除多餘的 Hover 放大漸變，保持 Apple-design-analysis 沉穩設計風格。
