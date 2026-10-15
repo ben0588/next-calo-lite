@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Ruler, X, CheckCircle2 } from "lucide-react";
 
 interface WaistGuideModalProps {
@@ -10,6 +11,11 @@ interface WaistGuideModalProps {
 
 export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
   const [imgError, setImgError] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // 監聽 ESC 鍵關閉
   useEffect(() => {
@@ -25,13 +31,13 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) {
+  if (!isOpen || !mounted) {
     return null;
   }
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -41,7 +47,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
       aria-modal="true"
       aria-labelledby="waist-guide-title"
     >
-      <div className="w-full max-w-md max-h-[92dvh] bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col gap-3">
+      <div className="w-full max-w-md max-h-[90dvh] bg-white dark:bg-[#1c1c1e] border border-border rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3">
         {/* 頂部標題列 */}
         <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
           <div className="flex items-center gap-2">
@@ -70,7 +76,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
         {/* 滾動內容區 */}
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2.5 text-foreground">
           {/* 圖片展示區：優先載入 /images/waist-guide.svg，未提供時使用向量圖解 */}
-          <div className="relative w-full rounded-xl overflow-hidden border border-border bg-muted/30">
+          <div className="relative w-full rounded-xl overflow-hidden border border-border bg-white dark:bg-zinc-800">
             {!imgError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -285,4 +291,6 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }

@@ -116,7 +116,7 @@ interface QuickChipsProps {
 
 ---
 
-## 5. UI 與排版規格 (Cal.com SaaS 風格)
+## 5. UI 與排版規格 (Apple-design-analysis 風格)
 
 * **容器佈局**：
   * 水平流動排版：`flex items-center gap-1.5 overflow-x-auto no-scrollbar`。

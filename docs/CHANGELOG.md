@@ -680,6 +680,31 @@ graph TD
 - [x] **圖表空狀態提示語優化 (`components/body-metrics/metric-trend-chart.tsx`)**：
   - 將 `MetricTrendChart` 無數據時的提示文字從「近 7 日尚無紀錄」優化為「該週期尚無紀錄，請於主畫面速記框填寫」，消除翻至無數據歷史週期時的語意矛盾。
 
+---
+
+### 53. 標準腰圍測量指引彈窗 (WaistGuideModal) 層級隔離與純白背景修復 — ✅ 已完成交付
+- [x] **React Portal 全域圖層提升與 DOM 脫逸 (`components/body-metrics/waist-guide-modal.tsx`)**：
+  - 導入 `createPortal(modalContent, document.body)` 與 `mounted` 水合保護，將腰圍指引彈窗徹底自父容器 `MetricQuickInput` 的 `backdrop-blur-xl` 包含塊（Containing Block）與局部堆疊上下文脫逸。
+  - 將層級明確提升至 `z-[100]`，徹底修復在主畫面點選腰圍 `Info` 提示時，彈窗下半部被後方飲食輸入表單（`section.backdrop-blur-2xl`）遮蔽覆蓋、導致測量步驟 2~4 與「我知道了」按鈕無法完整看見的非對稱覆蓋缺陷。
+- [x] **彈窗卡片純白底色與不透明度修正 (`components/body-metrics/waist-guide-modal.tsx`)**：
+  - 將彈窗主卡片底色自帶 15% 半透明的 `bg-card`（`rgba(255, 255, 255, 0.85)`）改為 100% 不透明之純白 `bg-white dark:bg-[#1c1c1e]`，杜絕後方進度條圓環、代謝重置日文字與蛋白質刻度模糊透出的凌亂視覺。
+  - 將遮罩調整為沉浸式高對比深色背景（`bg-black/60 backdrop-blur-xs`），聚焦前景測量教學。
+- [x] **醫學測量向量圖底色全白對齊 (`public/images/waist-guide.svg`)**：
+  - 將向量示意圖最底層滿版矩形填色由淺灰 `#B8B9BD` 修正為純白 `#FFFFFF`，外層容器同步切換為 `bg-white dark:bg-zinc-800`，使示意圖與彈窗整體達到無縫純白的一體化醫學質感。
+
+---
+
+### 54. 產品演進藍圖第七階段規格規劃（運動標記日與標籤手動刪除）— 📋 規格規劃完成
+- [x] **運動標記日擴充規劃書 (`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`)**：
+  - 定版 Local-First 每日 1 次極簡運動打卡資料結構（`WorkoutRecord`），嚴格守住拒絕重型課表與心率等過度工程防線。
+  - 規劃首頁活力橘打卡微膠囊、日期導航列橙色點標記與週/月趨勢圖表聯動機制。
+- [x] **標籤手動管理與自訂刪除規劃書 (`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`)**：
+  - 針對使用者曾輸入錯字食物或短期飲食偏好長期佔據首頁 Top 9 推薦的痛點，建立分層黑名單管理機制（`hiddenTags`）。
+  - 規劃常用標籤抽屜右上角「管理」模式與首頁食物膠囊長按（Long Press）快捷隱藏，兼顧歷史飲食統計真實性與主動推薦池純淨度。
+- [x] **演進藍圖同步更新 (`docs/ROADMAP.md`)**：
+  - 於里程碑總覽矩陣新增「第七階段：運動標記日與標籤手動管理」，明確歸檔規格與生命週期。
+
+
 
 
 

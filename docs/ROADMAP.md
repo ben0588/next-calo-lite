@@ -23,13 +23,14 @@
 
 | 階段 | 模組 / 功能 | 狀態 | 技術規劃與交付文件 |
 | :--- | :--- | :--- | :--- |
-| **第一階段** | **P0 生命線**：速記、今日清單、單筆刪除、IndexedDB<br>**P1 體驗核心**：每日總攝取、目標進度條<br>**P2 功能擴充**：歷史日期切換、一鍵 JSON 備份還原<br>**基礎建設**：100dvh App-Shell、Cal.com SaaS 美學、PWA 離線安裝、快捷標籤 (Quick Chips) | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
+| **第一階段** | **P0 生命線**：速記、今日清單、單筆刪除、IndexedDB<br>**P1 體驗核心**：每日總攝取、目標進度條<br>**P2 功能擴充**：歷史日期切換、一鍵 JSON 備份還原<br>**基礎建設**：100dvh App-Shell、Apple-design-analysis 美學、PWA 離線安裝、快捷標籤 (Quick Chips) | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
 | **第二階段** | **P1**：TDEE / BMR 科學試算小助手 (個人體態快取)<br>**P2**：蛋白質 (g) 可選填速記與雙指標聯動<br>**P3**：近 7 日熱量赤字與體脂代謝心理激勵 | ✅ **已驗收完成** | 詳見 [`docs/CHANGELOG.md`](CHANGELOG.md) |
-| **第三階段** | **多維度熱量趨勢 (週 / 月 / 年)**：<br>• Cal.com `nav-pill-group` 膠囊分頁與 36x36 圓形翻頁<br>• 月度 28~31 天連續條形圖 (週末淡槽、自適應排版)<br>• 年度 12 個月月均柱狀圖 (點擊下鑽月視圖)<br>• 四大指標卡隨選取時段動態聚合聯動 | ✅ **已驗收完成** | [`docs/plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md`](plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md) |
+| **第三階段** | **多維度熱量趨勢 (週 / 月 / 年)**：<br>• Apple-design-analysis `nav-pill-group` 膠囊分頁與 36x36 圓形翻頁<br>• 月度 28~31 天連續條形圖 (週末淡槽、自適應排版)<br>• 年度 12 個月月均柱狀圖 (點擊下鑽月視圖)<br>• 四大指標卡隨選取時段動態聚合聯動 | ✅ **已驗收完成** | [`docs/plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md`](plans/completed/TREND_MULTI_TIMEFRAME_PLAN.md) |
 | **第三階段 (擴充)** | **身體數據 (每日體重 / 腰圍) 追蹤計畫**：<br>• 每日限記 1 次體態指標 (體重/腰圍)<br>• SettingsModal 手風琴高對比開關 (預設關閉零干擾)<br>• 7 日 / 30 日 / 年度月均體態平滑折線圖 (零高度抖動)<br>• 備份 Payload 升級 v2 (雙向 LWW 合併) | ✅ **已驗收完成** | [`docs/plans/completed/BODY_METRICS_TRACKING_PLAN.md`](plans/completed/BODY_METRICS_TRACKING_PLAN.md) |
 | **第四階段** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/terms` 服務條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• [x] 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• [x] 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• [x] 多裝置並存不互踢 (Stateless Cookie)<br>• [x] 2 秒操作防抖合併與離場強制 Flush<br>• [x] Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | ✅ **已驗收完成** | [`docs/plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
 | **第五階段** | **智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete)**：<br>• [x] 早/午/晚/點心 四餐別時間自動推導與切換膠囊 (容量擴增 4 倍，畫面維持 10 顆)<br>• [x] 食物名稱 1 字即時聯想下拉浮層 (Autocomplete)<br>• [x] 標籤列末端次級「＋更多」微型膠囊，喚起分類標籤抽屜 (Drawer)<br>• [x] `CaloEntry` 選填 `mealType` 向下完全相容，零額外設定開關<br>• [x] 今日明細清單微型餐別徽章標記 | ✅ **已驗收完成** | [`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md) |
 | **第六階段** | **雲端同步註冊名額限制與 Discord Webhook 智能運營**：<br>• [x] Zero-UI 架構：捨棄 `/admin` 頁面與個資負擔，直接以 Upstash Console 結合 Discord Webhook 運營<br>• [x] Redis Lua Script 原子性防競態名額卡控 (O(1) 佔位)<br>• [x] Discord Webhook 三級通知：新用戶加入進度條、額滿被拒警戒、Redis 系統連線異常告警 (帶 5 分鐘冷卻)<br>• [x] 登入 Modal 前置 UX 預警與 `<AuthErrorToast />` 友善提示 | ✅ **已驗收完成** | [`docs/plans/completed/REGISTRATION_QUOTA_PLAN.md`](plans/completed/REGISTRATION_QUOTA_PLAN.md) |
+| **第七階段** | **運動標記日與標籤手動管理 (Workout Day Marking & Tag Management)**：<br>• [ ] **運動標記日功能**：每日 1 次極簡運動打卡，日期導航微橘點與趨勢走勢聯動<br>• [ ] **標籤手動管理與自訂刪除**：常用標籤抽屜管理模式，支援標籤隱藏排除與歷史抹除 | 📋 **規劃建檔中** | [`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`](plans/future/WORKOUT_DAY_MARKING_PLAN.md)<br>[`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/future/TAG_MANAGEMENT_DELETION_PLAN.md) |
 | **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
 
 ---
@@ -78,12 +79,29 @@
 
 * **規劃書**：[`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md)
 * **核心防線與交付成果**：
-  - [x] **時段自動預設切換**：`MealSegmentControl` 依當前鐘點自動預選早/午/晚/點心，44px 觸控面積與 Cal.com 等寬佈局。
+  - [x] **時段自動預設切換**：`MealSegmentControl` 依當前鐘點自動預選早/午/晚/點心，44px 觸控面積與 Apple-design-analysis 等寬佈局。
   - [x] **餐別獨立標籤池**：`QuickChips` 依餐別過濾 Top 8~10 高頻食物，早餐再也不會被昨晚宵夜洗掉。
   - [x] **食物名稱 1 鍵聯想 (Autocomplete)**：輸入 $\ge 1$ 個字元浮現歷史候選，點擊自動帶入數值並將焦點移至熱量框。
   - [x] **50 項歷史分類抽屜 (FoodLibraryDrawer)**：底部滑出抽屜，支援即時搜尋與全日/早/午/晚/點心 5 大分頁。
   - [x] **明細單一流水帳與餐別徽章**：維持 100dvh 單頁時間倒序，每筆紀錄前綴極簡 `[早餐]`、`[午餐]` 徽章。
   - [x] **向下完全相容**：`CaloEntry.mealType` 為可選欄位，歷史舊資料動態透過時間戳推導，備份還原與同步零破壞。
+
+---
+
+### 5. 運動標記日與標籤手動管理 (Workout Day Marking & Tag Deletion) — 📋 規格規劃中
+
+* **規劃書**：
+  - 運動標記日：[`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`](plans/future/WORKOUT_DAY_MARKING_PLAN.md)
+  - 標籤手動刪除：[`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/future/TAG_MANAGEMENT_DELETION_PLAN.md)
+* **核心防線與規劃重點**：
+  - [ ] **運動標記日 (Workout Day Marking)**：
+    - 每日至多記錄 1 次運動打卡（`workout_YYYY-MM-DD`），拒絕複雜組數心率等過度工程。
+    - 首頁極簡活力橘膠囊快速切換，日期導航列橙色微標記。
+    - 月度圖表與週走勢 X 軸日期並列呈現運動小圓點，歷史明細整合運動徽章。
+  - [ ] **標籤手動刪除與黑名單管理 (Tag Deletion & Blacklist)**：
+    - 解決錯字食物殘留與過期飲食佔位的痛點，支援使用者自訂排除推薦食物。
+    - 分層管理：常用標籤純隱藏（保留歷史飲食統計） vs 徹底批次抹除歷史。
+    - 抽屜管理模式與長按快捷隱藏，向下相容備份與雲端同步。
 
 ---
 
