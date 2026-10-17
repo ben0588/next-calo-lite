@@ -1,6 +1,7 @@
 import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 import { RefeedSettings } from "@/lib/refeed";
+import { HiddenTagRecord } from "@/lib/tags";
 
 /**
  * 跨裝置同步用之單筆飲食項目模型
@@ -42,6 +43,8 @@ export interface CloudSyncPayload {
   metricSettings?: BodyMetricsSettings | null;
   /** 代謝重置日策略排程偏好設定 */
   refeedSettings?: RefeedSettings | null;
+  /** 食物標籤黑名單（排除推薦項目） */
+  hiddenTags?: HiddenTagRecord[] | null;
 }
 
 /**
@@ -189,7 +192,7 @@ export function mergeSnapshots(
     mergedMetrics.push(metric);
   }
 
-  // 3. 合併偏好設定 (targetCalories, userProfile, metricSettings, refeedSettings)
+  // 3. 合併偏好設定 (targetCalories, userProfile, metricSettings, refeedSettings, hiddenTags)
   // 依據整包快照的 exportedAt 時間戳決定新舊
   const isCloudNewerForConfig = (cloud.exportedAt || 0) > (local.exportedAt || 0);
 
@@ -209,12 +212,17 @@ export function mergeSnapshots(
     ? cloud.refeedSettings ?? local.refeedSettings
     : local.refeedSettings ?? cloud.refeedSettings;
 
+  const mergedHiddenTags = isCloudNewerForConfig
+    ? cloud.hiddenTags ?? local.hiddenTags ?? []
+    : local.hiddenTags ?? cloud.hiddenTags ?? [];
+
   if (isCloudNewerForConfig) {
     if (
       cloud.targetCalories !== local.targetCalories ||
       JSON.stringify(cloud.userProfile) !== JSON.stringify(local.userProfile) ||
       JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings) ||
-      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings)
+      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings) ||
+      JSON.stringify(cloud.hiddenTags || []) !== JSON.stringify(local.hiddenTags || [])
     ) {
       hasLocalChanges = true;
     }
@@ -223,7 +231,8 @@ export function mergeSnapshots(
       cloud.targetCalories !== local.targetCalories ||
       JSON.stringify(cloud.userProfile) !== JSON.stringify(local.userProfile) ||
       JSON.stringify(cloud.metricSettings) !== JSON.stringify(local.metricSettings) ||
-      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings)
+      JSON.stringify(cloud.refeedSettings) !== JSON.stringify(local.refeedSettings) ||
+      JSON.stringify(cloud.hiddenTags || []) !== JSON.stringify(local.hiddenTags || [])
     ) {
       hasCloudChanges = true;
     }
@@ -238,6 +247,7 @@ export function mergeSnapshots(
     metrics: mergedMetrics,
     metricSettings: mergedMetricSettings,
     refeedSettings: mergedRefeedSettings,
+    hiddenTags: mergedHiddenTags,
   };
 
   return {

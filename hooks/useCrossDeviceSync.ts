@@ -12,6 +12,7 @@ import {
 import { UserProfile } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 import { RefeedSettings } from "@/lib/refeed";
+import { HiddenTagRecord } from "@/lib/tags";
 
 /**
  * 跨裝置同步狀態機型別
@@ -30,6 +31,7 @@ const USER_PROFILE_KEY = "calo_lite_user_profile";
 const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
+const HIDDEN_TAGS_STORAGE_KEY = "calo_lite_hidden_tags";
 /** LocalStorage 記錄最後同步時間戳之鍵名 */
 const LAST_SYNC_KEY = "calo_lite_last_synced_at";
 /** LocalStorage 記錄使用者主動清空雲端快照後暫停背景自動同步之鍵名 */
@@ -107,6 +109,16 @@ function validateSyncPayload(data: CloudSyncPayload): boolean {
     return false;
   }
 
+  // 驗證標籤黑名單（可選陣列）
+  if (data.hiddenTags !== undefined && data.hiddenTags !== null) {
+    if (!Array.isArray(data.hiddenTags)) return false;
+    for (const tag of data.hiddenTags) {
+      if (!tag || typeof tag !== "object") return false;
+      if (typeof tag.normalizedName !== "string" || typeof tag.originalName !== "string") return false;
+      if (typeof tag.hiddenAt !== "number" || !Number.isFinite(tag.hiddenAt)) return false;
+    }
+  }
+
   return true;
 }
 
@@ -148,13 +160,14 @@ export function useCrossDeviceSync() {
    * @returns 封裝好的 CloudSyncPayload 實體
    */
   const getLocalSnapshot = useCallback(async (): Promise<CloudSyncPayload> => {
-    const [entries, target, profile, metrics, metricSettings, refeedSettings] = await Promise.all([
+    const [entries, target, profile, metrics, metricSettings, refeedSettings, hiddenTags] = await Promise.all([
       get<SyncDietEntry[]>(ALL_ENTRIES_KEY),
       get<number>(TARGET_STORAGE_KEY),
       get<UserProfile>(USER_PROFILE_KEY),
       get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
       get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
       get<RefeedSettings>(REFEED_SETTINGS_STORAGE_KEY),
+      get<HiddenTagRecord[]>(HIDDEN_TAGS_STORAGE_KEY),
     ]);
 
     const configTimestampStr =
@@ -170,6 +183,7 @@ export function useCrossDeviceSync() {
       metrics: metrics || [],
       metricSettings: metricSettings || null,
       refeedSettings: refeedSettings || null,
+      hiddenTags: hiddenTags || [],
     };
   }, []);
 
@@ -264,6 +278,9 @@ export function useCrossDeviceSync() {
           ];
           if (mergedData.refeedSettings !== undefined) {
             writePromises.push(set(REFEED_SETTINGS_STORAGE_KEY, mergedData.refeedSettings));
+          }
+          if (mergedData.hiddenTags !== undefined) {
+            writePromises.push(set(HIDDEN_TAGS_STORAGE_KEY, mergedData.hiddenTags ?? []));
           }
           await Promise.all(writePromises);
           // 同步雲端時間戳回寫至本機 LocalStorage，杜絕時序倒置

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef } from "react";
-import { CaloEntry } from "@/components/providers/calo-provider";
+import { CaloEntry, useCalo } from "@/components/providers/calo-provider";
+import { normalizeTagName } from "@/lib/tags";
 
 interface AutocompleteItem {
   name: string;
@@ -37,6 +38,7 @@ export function FoodAutocomplete({
   onClose,
   inputRef,
 }: FoodAutocompleteProps) {
+  const { hiddenTagSet } = useCalo();
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -57,7 +59,10 @@ export function FoodAutocomplete({
         const name = entry.name.trim();
         if (!name) continue;
 
-        const normalizedKey = name.toLowerCase();
+        const normalizedKey = normalizeTagName(name);
+        // 排除使用者已隱藏之標籤黑名單
+        if (hiddenTagSet.has(normalizedKey)) continue;
+
         const existing = foodMap.get(normalizedKey);
 
         if (existing) {
@@ -110,7 +115,7 @@ export function FoodAutocomplete({
 
       return [...prefixMatches, ...includeMatches].slice(0, 5);
     },
-    [trimmedQuery, entries]
+    [trimmedQuery, entries, hiddenTagSet]
   );
 
   // 記錄前一次 suggestions 參照，若發生變動則在 render 期間重設焦點索引（遵循 React 19 純函式與無 cascading renders 原則）

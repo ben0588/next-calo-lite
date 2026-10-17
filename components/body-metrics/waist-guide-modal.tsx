@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Ruler, X, CheckCircle2 } from "lucide-react";
 
@@ -9,13 +9,12 @@ interface WaistGuideModalProps {
   onClose: () => void;
 }
 
+const emptySubscribe = () => () => {};
+
 export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
   const [imgError, setImgError] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // React 19 標準：以 useSyncExternalStore 判定 Client-side 掛載狀態，杜絕 Cascading Render
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   // 監聽 ESC 鍵關閉
   useEffect(() => {

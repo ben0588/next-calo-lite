@@ -694,15 +694,31 @@ graph TD
 
 ---
 
-### 54. 產品演進藍圖第七階段規格規劃（運動標記日與標籤手動刪除）— 📋 規格規劃完成
-- [x] **運動標記日擴充規劃書 (`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`)**：
-  - 定版 Local-First 每日 1 次極簡運動打卡資料結構（`WorkoutRecord`），嚴格守住拒絕重型課表與心率等過度工程防線。
-  - 規劃首頁活力橘打卡微膠囊、日期導航列橙色點標記與週/月趨勢圖表聯動機制。
-- [x] **標籤手動管理與自訂刪除規劃書 (`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`)**：
-  - 針對使用者曾輸入錯字食物或短期飲食偏好長期佔據首頁 Top 9 推薦的痛點，建立分層黑名單管理機制（`hiddenTags`）。
-  - 規劃常用標籤抽屜右上角「管理」模式與首頁食物膠囊長按（Long Press）快捷隱藏，兼顧歷史飲食統計真實性與主動推薦池純淨度。
-- [x] **演進藍圖同步更新 (`docs/ROADMAP.md`)**：
-  - 於里程碑總覽矩陣新增「第七階段：運動標記日與標籤手動管理」，明確歸檔規格與生命週期。
+### 55. 食物標籤黑名單與推薦排除管理（純隱藏方案 A）— ✅ 已完成交付
+- [x] **標籤正規化常數與模型封裝 (`lib/tags.ts`)**：
+  - 定義 `HiddenTagRecord` 資料結構與 `normalizeTagName` 函式，去除全形/半形空白並轉小寫，確保中英數字混合食物名稱之跨輸入法比對精確度。
+- [x] **雲端漫遊協議強制遵循 (Cloud Sync Protocol 4 大必改檔案)**：
+  - `lib/utils/sync-merge.ts`：擴充 `CloudSyncPayload` 之 `hiddenTags` 欄位，實作以快照時間戳為準之 LWW 衝突仲裁與變更偵測矩陣。
+  - `hooks/useCrossDeviceSync.ts`：定義 `HIDDEN_TAGS_STORAGE_KEY`，補齊 `validateSyncPayload` 陣列驗證守衛、`getLocalSnapshot` 本機打包與 `syncNow` 回寫 IndexedDB。
+  - `components/providers/calo-provider.tsx`：提供全域 `hiddenTags`、Memoized `hiddenTagSet`、`hideTag`、`unhideTag`，並在異動時更新 `CONFIG_UPDATED_AT_KEY` 觸發 2 秒防抖自動推播。
+  - `components/settings-modal.tsx`：手動 JSON 匯出備份封裝 `hiddenTags`，匯入還原時進行完整防禦性驗證。
+- [x] **首頁膠囊長按/右鍵快捷隱藏與 Apple 級 Toast 復原 (`components/quick-chips.tsx`)**：
+  - 常用膠囊推薦池自動過濾黑名單食物；支援行動端長按 500ms（帶微震動反饋）與桌面端右鍵喚起「隱藏此標籤」微型懸浮選單。
+  - 隱藏後膠囊以彈簧曲線收合淡出、下一順位平滑補位，畫面底部升起 Apple 風格 Toast 通知並提供 5 秒快速「復原」撤回機制。
+- [x] **歷史常用標籤庫管理模式與「已隱藏」專屬分頁 (`components/food-library-drawer.tsx`)**：
+  - 標籤庫對話框右上角提供「管理」模式開關，進入後食物卡片浮現微型減號徽章，點擊直接排除。
+  - 分頁列新增「已隱藏」分頁，清楚列出已排除項目與隱藏日期，支援即時關鍵字搜尋與隨時「恢復推薦」。
+- [x] **食物即時輸入自動補全過濾 (`components/food-autocomplete.tsx`)**：
+  - 輸入關鍵字時，聯想下拉清單即時過濾已隱藏之黑名單標籤，維持輸入體驗精確潔淨。
+- [x] **歷史標籤庫對話框緊湊化與橫向單排修復 (`components/food-library-drawer.tsx`)**：
+  - 修復 Tailwind CSS v4 下分頁列垂直跑版為 5 行的缺陷，改採 `flex` + `flex-1` 強制 5 個餐別膠囊橫向單行等寬緊湊並排，高度由 160px 壓縮至 30px。
+  - 將標題與計數副標題改為單行內聯排列（`flex items-baseline gap-2`），並將全域邊距收緊至 `gap-2 p-3.5`，上方 Header 佔據面積減少 70%，大幅擴展下方食物清單的瀏覽視野。
+- [x] **首頁速選標籤切換餐別超出畫面修復 (`components/quick-chips.tsx`)**：
+  - 移除餐別切換時導致舊標籤 DOM 重疊滯留的 `AnimatePresence popLayout`，恢復零延遲瞬切體驗。
+  - 最外層與滾動容器補齊 `w-full min-w-0 max-w-full overflow-hidden` 防溢出約束，徹底解決長食物名稱或標籤切換時穿透右側卡片圓角邊界的問題。
+
+
+
 
 
 
