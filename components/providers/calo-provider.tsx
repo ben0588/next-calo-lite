@@ -20,7 +20,9 @@ import {
   getLocalDateString,
 } from "@/lib/refeed";
 
-export type { BodyMetricEntry, BodyMetricsSettings, MealType, RefeedSettings };
+import { HiddenTagRecord, normalizeTagName } from "@/lib/tags";
+
+export type { BodyMetricEntry, BodyMetricsSettings, MealType, RefeedSettings, HiddenTagRecord };
 
 export interface CaloEntry {
   id: string;
@@ -42,6 +44,7 @@ interface BackupPayload {
   metrics?: BodyMetricEntry[];
   metricSettings?: BodyMetricsSettings;
   refeedSettings?: RefeedSettings;
+  hiddenTags?: HiddenTagRecord[];
 }
 
 interface CaloContextValue {
@@ -51,6 +54,8 @@ interface CaloContextValue {
   metrics: BodyMetricEntry[];
   metricSettings: BodyMetricsSettings;
   refeedSettings: RefeedSettings;
+  hiddenTags: HiddenTagRecord[];
+  hiddenTagSet: Set<string>;
   hasMounted: boolean;
   addEntry: (
     name: string,
@@ -64,6 +69,8 @@ interface CaloContextValue {
   saveUserProfile: (profile: UserProfile) => Promise<void>;
   updateMetricSettings: (settings: Partial<BodyMetricsSettings>) => Promise<void>;
   updateRefeedSettings: (settings: Partial<RefeedSettings>) => Promise<void>;
+  hideTag: (name: string) => Promise<void>;
+  unhideTag: (normalizedName: string) => Promise<void>;
   checkIsRefeed: (dateStr: string) => boolean;
   getTargetForDate: (dateStr: string) => {
     target: number;
@@ -84,7 +91,8 @@ interface CaloContextValue {
     importedProfile?: UserProfile | null,
     importedMetrics?: BodyMetricEntry[],
     importedMetricSettings?: BodyMetricsSettings | null,
-    importedRefeedSettings?: RefeedSettings | null
+    importedRefeedSettings?: RefeedSettings | null,
+    importedHiddenTags?: HiddenTagRecord[] | null
   ) => Promise<void>;
   clearLocalData: () => Promise<void>;
 }
@@ -96,6 +104,7 @@ const USER_PROFILE_KEY = "calo_lite_user_profile";
 const BODY_METRICS_STORAGE_KEY = "calo_lite_body_metrics";
 const BODY_METRICS_SETTINGS_KEY = "calo_lite_body_metrics_settings";
 const REFEED_SETTINGS_STORAGE_KEY = "calo_lite_refeed_settings";
+export const HIDDEN_TAGS_STORAGE_KEY = "calo_lite_hidden_tags";
 const DEFAULT_TARGET_CALORIES = 2000;
 
 export const CONFIG_UPDATED_AT_KEY = "calo_lite_config_updated_at";
@@ -139,12 +148,16 @@ export function CaloProvider({ children }: { children: ReactNode }) {
   const [metrics, setMetrics] = useState<BodyMetricEntry[]>([]);
   const [metricSettings, setMetricSettings] = useState<BodyMetricsSettings>(DEFAULT_BODY_METRICS_SETTINGS);
   const [refeedSettings, setRefeedSettings] = useState<RefeedSettings>(DEFAULT_REFEED_SETTINGS);
+  const [hiddenTags, setHiddenTags] = useState<HiddenTagRecord[]>([]);
+  const hiddenTagSet = useMemo(() => {
+    return new Set(hiddenTags.map((t) => t.normalizedName));
+  }, [hiddenTags]);
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
 
-    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定、個人參數與身體指標
+    // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定、個人參數、身體指標與標籤黑名單
     async function loadData() {
       try {
         const [
@@ -155,6 +168,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
           savedMetrics,
           savedSettings,
           savedRefeed,
+          savedHiddenTags,
         ] = await Promise.all([
           get<CaloEntry[]>(ALL_ENTRIES_KEY),
           get<CaloEntry[]>(LEGACY_TODAY_KEY),
@@ -163,6 +177,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
           get<BodyMetricEntry[]>(BODY_METRICS_STORAGE_KEY),
           get<BodyMetricsSettings>(BODY_METRICS_SETTINGS_KEY),
           get<RefeedSettings>(REFEED_SETTINGS_STORAGE_KEY),
+          get<HiddenTagRecord[]>(HIDDEN_TAGS_STORAGE_KEY),
         ]);
 
         if (isCurrent) {
@@ -210,6 +225,10 @@ export function CaloProvider({ children }: { children: ReactNode }) {
               ...DEFAULT_REFEED_SETTINGS,
               ...savedRefeed,
             });
+          }
+
+          if (savedHiddenTags && Array.isArray(savedHiddenTags)) {
+            setHiddenTags(savedHiddenTags);
           }
         }
         // 請求瀏覽器將儲存模式設為永久保留 (Persistent Storage)
@@ -502,7 +521,56 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  // 一鍵匯出備份 JSON 檔案（擴充支援代謝重置日設定）
+  // 隱藏特定標籤（加入黑名單排除推薦，不影響歷史流水帳與熱量統計）
+  async function hideTag(name: string): Promise<void> {
+    const normalized = normalizeTagName(name);
+    if (!normalized) return;
+
+    const newRecord: HiddenTagRecord = {
+      normalizedName: normalized,
+      originalName: name.trim(),
+      hiddenAt: Date.now(),
+    };
+
+    setHiddenTags((prev) => {
+      const filtered = prev.filter((t) => t.normalizedName !== normalized);
+      return [newRecord, ...filtered];
+    });
+
+    try {
+      const prevList = (await get<HiddenTagRecord[]>(HIDDEN_TAGS_STORAGE_KEY)) || [];
+      const updatedList = [newRecord, ...prevList.filter((t) => t.normalizedName !== normalized)];
+      await set(HIDDEN_TAGS_STORAGE_KEY, updatedList);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
+    } catch (err) {
+      console.error("隱藏標籤寫入 IndexedDB 失敗:", err);
+    }
+  }
+
+  // 取消隱藏標籤（自黑名單移除，恢復常用推薦資格）
+  async function unhideTag(normalizedName: string): Promise<void> {
+    const targetKey = normalizeTagName(normalizedName);
+    if (!targetKey) return;
+
+    setHiddenTags((prev) => prev.filter((t) => t.normalizedName !== targetKey));
+
+    try {
+      const prevList = (await get<HiddenTagRecord[]>(HIDDEN_TAGS_STORAGE_KEY)) || [];
+      const updatedList = prevList.filter((t) => t.normalizedName !== targetKey);
+      await set(HIDDEN_TAGS_STORAGE_KEY, updatedList);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
+      }
+      dispatchLocalMutation();
+    } catch (err) {
+      console.error("取消隱藏標籤寫入 IndexedDB 失敗:", err);
+    }
+  }
+
+  // 一鍵匯出備份 JSON 檔案（擴充支援代謝重置日設定與標籤黑名單）
   function exportBackup() {
     const payload: BackupPayload = {
       version: 2,
@@ -513,6 +581,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       metrics,
       metricSettings,
       refeedSettings,
+      hiddenTags,
     };
 
     const dataString = JSON.stringify(payload, null, 2);
@@ -530,14 +599,15 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(url);
   }
 
-  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile、metrics 或 refeed 之情況）
+  // 一鍵還原備份資料（支援向後相容舊版備份無 userProfile、metrics、refeed 或 hiddenTags 之情況）
   async function restoreBackup(
     importedEntries: CaloEntry[],
     importedTarget: number,
     importedProfile?: UserProfile | null,
     importedMetrics?: BodyMetricEntry[],
     importedMetricSettings?: BodyMetricsSettings | null,
-    importedRefeedSettings?: RefeedSettings | null
+    importedRefeedSettings?: RefeedSettings | null,
+    importedHiddenTags?: HiddenTagRecord[] | null
   ) {
     setRawEntries(importedEntries);
     setTargetCalories(importedTarget);
@@ -552,6 +622,9 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
     if (importedRefeedSettings) {
       setRefeedSettings(importedRefeedSettings);
+    }
+    if (importedHiddenTags && Array.isArray(importedHiddenTags)) {
+      setHiddenTags(importedHiddenTags);
     }
 
     try {
@@ -571,6 +644,9 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       if (importedRefeedSettings) {
         promises.push(set(REFEED_SETTINGS_STORAGE_KEY, importedRefeedSettings));
       }
+      if (importedHiddenTags && Array.isArray(importedHiddenTags)) {
+        promises.push(set(HIDDEN_TAGS_STORAGE_KEY, importedHiddenTags));
+      }
       await Promise.all(promises);
       if (typeof window !== "undefined") {
         localStorage.setItem(CONFIG_UPDATED_AT_KEY, Date.now().toString());
@@ -588,6 +664,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     setMetrics([]);
     setMetricSettings(DEFAULT_BODY_METRICS_SETTINGS);
     setRefeedSettings(DEFAULT_REFEED_SETTINGS);
+    setHiddenTags([]);
 
     try {
       await clear();
@@ -611,6 +688,8 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     metrics,
     metricSettings,
     refeedSettings,
+    hiddenTags,
+    hiddenTagSet,
     hasMounted,
     addEntry,
     deleteEntry,
@@ -618,6 +697,8 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     saveUserProfile,
     updateMetricSettings,
     updateRefeedSettings,
+    hideTag,
+    unhideTag,
     checkIsRefeed,
     getTargetForDate,
     saveDailyMetric,

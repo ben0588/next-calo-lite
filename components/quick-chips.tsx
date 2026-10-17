@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
-import { Plus } from "lucide-react";
-import { CaloEntry } from "@/components/providers/calo-provider";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
+import { Plus, EyeOff, RotateCcw } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { CaloEntry, useCalo } from "@/components/providers/calo-provider";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { MealType, MEAL_LABELS, getMealTypeForEntry } from "@/lib/utils/meal-time";
+import { normalizeTagName } from "@/lib/tags";
 
 /**
  * 常用速選標籤組件屬性介面
@@ -62,8 +64,7 @@ interface FrequentFood {
  * 智慧常用速選標籤 (Quick Chips) 組件
  *
  * @remarks
- * 依據當前選取餐別（早/午/晚/點心）動態過濾歷史紀錄，結合近 14 天近期加權，
- * 計算出該餐別推薦度最高的前 9 項食物，末端附帶「＋更多」按鈕調出完整標籤庫。
+ * 支援黑名單過濾、長按/右鍵懸浮「隱藏標籤」與 5 秒 Apple 風格 Toast 復原。
  */
 export function QuickChips({
   entries,
@@ -71,7 +72,20 @@ export function QuickChips({
   onSelect,
   onOpenLibrary,
 }: QuickChipsProps) {
-  // 純前端計算當前餐別推薦度最高前 9 項食物
+  const { hiddenTagSet, hideTag, unhideTag } = useCalo();
+
+  // 懸浮選單狀態：記錄當前長按/右鍵呼出之食物項目
+  const [menuTarget, setMenuTarget] = useState<FrequentFood | null>(null);
+
+  // 輕量 Toast 復原通知狀態
+  const [toastItem, setToastItem] = useState<{ name: string } | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 行動裝置長按計時器
+  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isLongPressTriggeredRef = useRef(false);
+
+  // 純前端計算當前餐別推薦度最高前 9 項食物（自動排除黑名單）
   const frequentFoods = useMemo(
     function calculateFrequentFoods() {
       if (!entries || entries.length === 0) {
@@ -100,7 +114,10 @@ export function QuickChips({
         const entryMeal = getMealTypeForEntry(entry);
         if (entryMeal !== selectedMeal) continue;
 
-        const normalizedKey = trimmedName.toLowerCase();
+        const normalizedKey = normalizeTagName(trimmedName);
+        // 排除黑名單標籤
+        if (hiddenTagSet.has(normalizedKey)) continue;
+
         const isRecent = referenceTime - entry.createdAt <= RECENT_WINDOW_MS;
         const entryWeight = isRecent ? RECENT_WEIGHT : BASE_WEIGHT;
         const existing = foodMap.get(normalizedKey);
@@ -138,11 +155,58 @@ export function QuickChips({
 
       return sorted.slice(0, MAX_CHIPS);
     },
-    [entries, selectedMeal]
+    [entries, selectedMeal, hiddenTagSet]
   );
 
   // 支援桌面端滑鼠左鍵按壓拖曳與滾輪滑動
   const { ref: scrollRef, isDragging } = useDragScroll<HTMLDivElement>();
+
+  // 點擊空白處關閉懸浮選單
+  useEffect(() => {
+    if (!menuTarget) return;
+    function handleClickOutside() {
+      setMenuTarget(null);
+    }
+    window.addEventListener("click", handleClickOutside);
+    window.addEventListener("contextmenu", handleClickOutside);
+    return () => {
+      window.removeEventListener("click", handleClickOutside);
+      window.removeEventListener("contextmenu", handleClickOutside);
+    };
+  }, [menuTarget]);
+
+  // 執行隱藏操作
+  const handleExecuteHide = useCallback(
+    (food: FrequentFood) => {
+      hideTag(food.name);
+      setMenuTarget(null);
+
+      // 設定 Toast 提示
+      setToastItem({ name: food.name });
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => {
+        setToastItem(null);
+      }, 5000);
+    },
+    [hideTag]
+  );
+
+  // 執行復原操作
+  const handleExecuteUndo = useCallback(() => {
+    if (toastItem) {
+      unhideTag(toastItem.name);
+      setToastItem(null);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    }
+  }, [toastItem, unhideTag]);
+
+  // 清除長按計時器
+  const clearLongPress = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
 
   // 當無任何紀錄時不渲染標籤區塊
   if (!entries || entries.length === 0) {
@@ -152,7 +216,7 @@ export function QuickChips({
   const mealLabel = MEAL_LABELS[selectedMeal];
 
   return (
-    <div className="flex flex-col gap-1 pt-0.5 min-h-13">
+    <div className="relative flex flex-col gap-1 pt-0.5 min-h-13 w-full min-w-0 max-w-full overflow-hidden">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           常用速選 · {mealLabel}
@@ -170,25 +234,75 @@ export function QuickChips({
 
       <div
         ref={scrollRef}
-        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 transition-colors ${
+        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 transition-colors w-full min-w-0 max-w-full ${
           isDragging ? "cursor-grabbing select-none" : "cursor-grab"
         }`}
       >
         {frequentFoods.map(function renderChip(food) {
+          const isMenuOpen = menuTarget?.name === food.name;
+
           return (
-            <button
-              key={food.name}
-              type="button"
-              onClick={function handleClick() {
-                onSelect(food.name, food.calories, food.protein);
-              }}
-              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border border-black/8 hover:bg-black/3 active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
-            >
-              <span className="font-medium">{food.name}</span>
-              <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
-                {food.calories}
-              </span>
-            </button>
+            <div key={food.name} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={function handleClick() {
+                  // 若剛結束長按則不觸發選取
+                  if (isLongPressTriggeredRef.current) {
+                    isLongPressTriggeredRef.current = false;
+                    return;
+                  }
+                  onSelect(food.name, food.calories, food.protein);
+                }}
+                onContextMenu={function handleContextMenu(e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMenuTarget(food);
+                }}
+                onTouchStart={function handleTouchStart() {
+                  isLongPressTriggeredRef.current = false;
+                  clearLongPress();
+                  longPressTimerRef.current = setTimeout(() => {
+                    isLongPressTriggeredRef.current = true;
+                    if (typeof navigator !== "undefined" && navigator.vibrate) {
+                      navigator.vibrate(30);
+                    }
+                    setMenuTarget(food);
+                  }, 500);
+                }}
+                onTouchEnd={clearLongPress}
+                onTouchMove={clearLongPress}
+                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border transition-all whitespace-nowrap shadow-xs cursor-pointer select-none active:scale-95 ${
+                  isMenuOpen
+                    ? "ring-2 ring-primary/40 border-primary/50 bg-black/5"
+                    : "border-black/8 hover:bg-black/3"
+                }`}
+                title="長按或右鍵可隱藏此標籤"
+              >
+                <span className="font-medium">{food.name}</span>
+                <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
+                  {food.calories}
+                </span>
+              </button>
+
+              {/* 懸浮快捷操作選單 */}
+              {isMenuOpen && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute left-1/2 -translate-x-1/2 -top-10 z-30 flex items-center shadow-lg rounded-full bg-stone-900 text-white text-[11px] font-medium py-1 px-2.5 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150 border border-white/10"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleExecuteHide(food)}
+                    className="flex items-center gap-1.5 text-rose-300 hover:text-rose-200 transition-colors cursor-pointer"
+                  >
+                    <EyeOff className="w-3 h-3 stroke-[2]" />
+                    <span>隱藏此標籤</span>
+                  </button>
+                  {/* 微型倒三角指示器 */}
+                  <div className="absolute left-1/2 -translate-x-1/2 -bottom-1 border-solid border-t-stone-900 border-t-4 border-x-transparent border-x-4 border-b-0 w-0 h-0" />
+                </div>
+              )}
+            </div>
           );
         })}
 
@@ -211,6 +325,30 @@ export function QuickChips({
           </button>
         )}
       </div>
+
+      {/* Apple 風格 Toast 復原通知 */}
+      <AnimatePresence>
+        {toastItem && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-stone-900/95 text-stone-100 backdrop-blur-md px-4 py-2.5 rounded-full shadow-xl border border-white/10 text-xs select-none"
+          >
+            <span className="truncate max-w-44">已隱藏「{toastItem.name}」</span>
+            <div className="w-px h-3.5 bg-white/20" />
+            <button
+              type="button"
+              onClick={handleExecuteUndo}
+              className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold cursor-pointer active:scale-95 transition-all"
+            >
+              <RotateCcw className="w-3 h-3 stroke-[2.2]" />
+              <span>復原</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

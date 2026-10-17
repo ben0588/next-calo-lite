@@ -29,6 +29,7 @@ import { Accordion } from "@/components/ui/accordion";
 import { UserProfile, calculateTdee } from "@/lib/tdee";
 import { BodyMetricEntry, BodyMetricsSettings } from "@/lib/body-metrics";
 import { RefeedSettings, getLocalDateString } from "@/lib/refeed";
+import { HiddenTagRecord } from "@/lib/tags";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 
 interface SettingsModalProps {
@@ -309,7 +310,35 @@ export function SettingsModal(props: SettingsModalProps) {
           };
         }
 
-        await restoreBackup(validEntries, validTarget, validProfile, validMetrics, validMetricSettings, validRefeedSettings);
+        let validHiddenTags: HiddenTagRecord[] | null = null;
+        if (Array.isArray(parsed.hiddenTags)) {
+          validHiddenTags = [];
+          for (const item of parsed.hiddenTags) {
+            if (
+              item &&
+              typeof item === "object" &&
+              typeof item.normalizedName === "string" &&
+              typeof item.originalName === "string" &&
+              typeof item.hiddenAt === "number"
+            ) {
+              validHiddenTags.push({
+                normalizedName: item.normalizedName,
+                originalName: item.originalName,
+                hiddenAt: item.hiddenAt,
+              });
+            }
+          }
+        }
+
+        await restoreBackup(
+          validEntries,
+          validTarget,
+          validProfile,
+          validMetrics,
+          validMetricSettings,
+          validRefeedSettings,
+          validHiddenTags
+        );
         onClose(); // 關閉設定視窗，帶使用者回首頁親見還原成果
         showToast(`還原成功！已恢復 ${validEntries.length} 筆飲食紀錄與設定。`, "success");
       } catch (err) {

@@ -90,11 +90,6 @@ export const MainVideo: React.FC = () => {
   let seqTapIndex = -1;
   let touchRippleScale = 0;
   let touchRippleOpacity = 0;
-  let ringProgress = 0;
-  let burstHaloScale = 0;
-  let burstHaloOpacity = 0;
-  let celebrationBadgeOpacity = 0;
-  let celebrationBadgeScale = 0;
   let sheenTx = -150;
 
   // Scene 1: 0 - 126 frames (0.0s - 4.2s) - 3D Isometric Float
@@ -165,38 +160,9 @@ export const MainVideo: React.FC = () => {
     phoneScale = 1.38;
     phoneTy = -115;
     activeScreen = 'ring';
-
-    // Ring draw between 282 and 336 frames (9.4s - 11.2s)
-    if (frame < 282) {
-      ringProgress = 0;
-    } else if (frame < 336) {
-      ringProgress = interpolate(frame, [282, 336], [0, 1], {
-        easing: Easing.bezier(0.16, 1, 0.3, 1)
-      });
-    } else {
-      ringProgress = 1;
-    }
-
     // 100% Closure Burst at 336 - 378 frames (11.2s - 12.6s)
-    if (frame >= 336 && frame < 378) {
-      const burstP = (frame - 336) / 42;
-      burstHaloScale = 0.6 + burstP * 1.8;
-      burstHaloOpacity = (1 - Math.pow(burstP, 1.8)) * 0.95;
-
-      const badgeSpring = spring({
-        frame: frame - 336,
-        fps,
-        config: { damping: 12, stiffness: 140 }
-      });
-      celebrationBadgeScale = badgeSpring;
-      celebrationBadgeOpacity = Math.min(1, (frame - 336) / 9);
-
-      if (frame < 345) {
-        phoneTy = -115 + Math.sin((frame - 336) * 1.5) * 3;
-      }
-    } else if (frame >= 378) {
-      const fadeP = (frame - 378) / 12;
-      celebrationBadgeOpacity = Math.max(0, 1 - fadeP);
+    if (frame >= 336 && frame < 345) {
+      phoneTy = -115 + Math.sin((frame - 336) * 1.5) * 3;
     }
   }
   // Transition 3 -> 4: 390 - 414 frames (13.0s - 13.8s) - Pull Back
@@ -227,10 +193,7 @@ export const MainVideo: React.FC = () => {
     }
   }
 
-  // Ring numbers & stroke
-  const currentKcal = Math.round(ringProgress * 1650);
-  const ringCircumference = 534;
-  const strokeDashoffset = (ringCircumference * (1 - ringProgress)).toFixed(1);
+
 
   // Background Ambient Orbs
   const orbRedOpacity = frame < 126 ? 0.18 : 0;
