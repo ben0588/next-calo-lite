@@ -88,17 +88,18 @@ export function DateNavigator(props: DateNavigatorProps) {
   }
 
   return (
-    <section className="backdrop-blur-xl bg-card border border-border rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col gap-2">
+    <section className="backdrop-blur-xl bg-card border border-border rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] flex flex-col gap-2">
       {/* Apple 一體化日期導航膠囊列 */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex-1 flex items-center bg-white border border-border rounded-full px-1 py-1 shadow-xs">
+        <div className="flex-1 flex items-center bg-surface border border-border rounded-full px-1 py-0.5 shadow-xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25 transition-[border-color,box-shadow] duration-150">
           <button
             type="button"
             onClick={handlePrevDay}
             title="前一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/5 text-foreground transition active:scale-90 shrink-0"
+            aria-label="前一天"
+            className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-surface-subtle text-foreground transition-[transform,background-color] duration-150 active:scale-90 shrink-0"
           >
-            <ChevronLeft className="w-4 h-4 stroke-2" />
+            <ChevronLeft className="w-4 h-4 stroke-2" aria-hidden="true" />
           </button>
 
           {/* Flatpickr 綁定輸入框 */}
@@ -107,12 +108,13 @@ export function DateNavigator(props: DateNavigatorProps) {
               ref={inputRef}
               type="text"
               readOnly
+              aria-label="選擇檢視日期或區間"
               value={
                 isSingleDay
                   ? `${selectedRange.startDate}${isToday ? " (今天)" : ""}`
                   : `${selectedRange.startDate} ~ ${selectedRange.endDate}`
               }
-              className="w-full text-center bg-transparent border-0 text-foreground font-semibold text-xs sm:text-sm focus:outline-none font-mono select-none"
+              className="w-full h-8 text-center bg-transparent border-0 text-foreground font-semibold text-xs sm:text-sm focus-visible:outline-none font-mono tabular-nums select-none cursor-pointer"
             />
           </div>
 
@@ -121,21 +123,22 @@ export function DateNavigator(props: DateNavigatorProps) {
             onClick={handleNextDay}
             disabled={!canGoNext}
             title="後一天"
-            className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-black/5 text-foreground transition active:scale-90 disabled:opacity-30 shrink-0"
+            aria-label="後一天"
+            className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-surface-subtle text-foreground transition-[transform,background-color,opacity] duration-150 active:scale-90 disabled:opacity-30 shrink-0"
           >
-            <ChevronRight className="w-4 h-4 stroke-2" />
+            <ChevronRight className="w-4 h-4 stroke-2" aria-hidden="true" />
           </button>
         </div>
 
-        {/* 回到今日膠囊按鈕 */}
+        {/* 回到今日膠囊按鈕 (固定寬度 min-w-13，今日/重置切換不晃動) */}
         <button
           type="button"
           onClick={handleResetToday}
           title="清除選取並回到今日"
-          className={`h-9 px-3 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 shadow-xs cursor-pointer ${
+          className={`h-9 min-w-13 px-3 rounded-full text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0 shadow-xs cursor-pointer ${
             isToday
-              ? "bg-black/4 text-muted-foreground hover:bg-black/6"
-              : "bg-foreground text-background hover:bg-foreground/90"
+              ? "bg-surface-subtle text-muted-foreground hover:bg-surface-subtle-hover hover:text-foreground"
+              : "bg-primary text-primary-foreground hover:opacity-90"
           }`}
         >
           {isToday ? "今日" : "重置"}

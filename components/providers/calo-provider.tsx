@@ -64,7 +64,17 @@ interface CaloContextValue {
     recordTimestamp?: number,
     mealType?: MealType
   ) => Promise<void>;
+  updateEntry: (
+    id: string,
+    updates: {
+      name: string;
+      calories: number;
+      protein?: number;
+      mealType?: MealType;
+    }
+  ) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
+  restoreEntry: (id: string) => Promise<void>;
   updateTargetCalories: (newTarget: number) => Promise<void>;
   saveUserProfile: (profile: UserProfile) => Promise<void>;
   updateMetricSettings: (settings: Partial<BodyMetricsSettings>) => Promise<void>;
@@ -156,6 +166,12 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let isCurrent = true;
+    // 防護超時：避免特定行動瀏覽器 IndexedDB 鎖定或回應緩慢時永遠卡在載入骨架
+    const mountFallbackTimer = setTimeout(() => {
+      if (isCurrent) {
+        setHasMounted(true);
+      }
+    }, 2500);
 
     // 瀏覽器端非同步載入 IndexedDB 全量資料、目標設定、個人參數、身體指標與標籤黑名單
     async function loadData() {
@@ -252,6 +268,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
         console.error("載入 IndexedDB 失敗", error);
       } finally {
         // 解除 Mount Guard，杜絕 SSR 水合衝突
+        clearTimeout(mountFallbackTimer);
         if (isCurrent) {
           setHasMounted(true);
         }
@@ -272,6 +289,7 @@ export function CaloProvider({ children }: { children: ReactNode }) {
 
     return function cleanup() {
       isCurrent = false;
+      clearTimeout(mountFallbackTimer);
       if (typeof window !== "undefined") {
         window.removeEventListener("calo_data_synced", handleSynced);
       }
@@ -342,6 +360,49 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // 更新單筆飲食紀錄（支援行內編輯名稱、熱量、蛋白質與餐別）
+  async function updateEntry(
+    id: string,
+    updates: {
+      name: string;
+      calories: number;
+      protein?: number;
+      mealType?: MealType;
+    }
+  ) {
+    const now = Date.now();
+    const sanitizedName = sanitizeFoodName(updates.name);
+    if (!sanitizedName) return;
+
+    const nextRawEntries = rawEntries.map(function patchEntry(entry) {
+      if (entry.id === id) {
+        const next: CaloEntry = {
+          ...entry,
+          name: sanitizedName,
+          calories: updates.calories,
+          mealType: updates.mealType ?? entry.mealType,
+          updatedAt: now,
+        };
+        if (typeof updates.protein === "number" && !isNaN(updates.protein) && updates.protein > 0) {
+          next.protein = updates.protein;
+        } else {
+          delete next.protein;
+        }
+        return next;
+      }
+      return entry;
+    });
+
+    setRawEntries(nextRawEntries);
+
+    try {
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("更新 IndexedDB 紀錄失敗", error);
+    }
+  }
+
   // 軟刪除單筆飲食紀錄（標記墓碑防止跨裝置復活）
   async function deleteEntry(id: string) {
     const now = Date.now();
@@ -363,6 +424,28 @@ export function CaloProvider({ children }: { children: ReactNode }) {
       dispatchLocalMutation();
     } catch (error) {
       console.error("刪除自 IndexedDB 失敗", error);
+    }
+  }
+
+  // 復原剛軟刪除之單筆飲食紀錄（支援 5 秒 Undo Toast）
+  async function restoreEntry(id: string) {
+    const now = Date.now();
+    const nextRawEntries = rawEntries.map(function clearDeleted(entry) {
+      if (entry.id === id) {
+        const restored: CaloEntry = { ...entry, updatedAt: now };
+        delete restored.deletedAt;
+        return restored;
+      }
+      return entry;
+    });
+
+    setRawEntries(nextRawEntries);
+
+    try {
+      await set(ALL_ENTRIES_KEY, nextRawEntries);
+      dispatchLocalMutation();
+    } catch (error) {
+      console.error("復原 IndexedDB 紀錄失敗", error);
     }
   }
 
@@ -692,7 +775,9 @@ export function CaloProvider({ children }: { children: ReactNode }) {
     hiddenTagSet,
     hasMounted,
     addEntry,
+    updateEntry,
     deleteEntry,
+    restoreEntry,
     updateTargetCalories,
     saveUserProfile,
     updateMetricSettings,

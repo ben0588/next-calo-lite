@@ -186,9 +186,9 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
             <button
               type="button"
               onClick={() => setActiveTab("calories")}
-              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+              className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                 activeTab === "calories"
-                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  ? "bg-surface text-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -199,9 +199,9 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
               <button
                 type="button"
                 onClick={() => setActiveTab("weight")}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "weight"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -213,9 +213,9 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
               <button
                 type="button"
                 onClick={() => setActiveTab("waist")}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "waist"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -262,7 +262,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                     選取 {mLabel}/{dLabel}
                   </span>
                   {selectedBarInfo.isRefeed && (
-                    <span className="text-[10px] font-sans font-semibold text-amber-600 bg-amber-500/10 px-1 rounded border border-amber-500/20">
+                    <span className="text-[10px] font-sans font-semibold text-warning bg-warning-fill/12 px-1 rounded border border-warning-fill/25">
                       ⭐ 重置日
                     </span>
                   )}
@@ -414,7 +414,16 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
               return (
                 <g
                   key={bar.dateStr}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${bar.dateStr}，攝取 ${bar.calories} 大卡`}
                   onClick={() => onSelectDate(bar.dateStr)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectDate(bar.dateStr);
+                    }
+                  }}
                   className="cursor-pointer group"
                 >
                   {/* 週末淡灰色槽 */}
@@ -456,7 +465,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                       x={bar.x + bar.width / 2}
                       y={TOP_PADDING - 4}
                       textAnchor="middle"
-                      className="text-[8px] fill-amber-500 font-bold select-none"
+                      className="text-[8px] fill-warning-fill font-bold select-none"
                     >
                       ★
                     </text>
@@ -470,13 +479,13 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                       width={bar.width}
                       height={bar.height}
                       rx={CORNER_RADIUS}
-                      className={`transition-all duration-200 ${
+                      className={`transition-[fill,opacity] duration-150 ${
                         bar.isSelected
                           ? "fill-foreground"
                           : bar.isOver
-                          ? "fill-danger/90 hover:fill-danger"
+                          ? "fill-danger-fill/90 hover:fill-danger-fill"
                           : bar.isRefeed
-                          ? "fill-amber-500/85 hover:fill-amber-500"
+                          ? "fill-warning-fill/85 hover:fill-warning-fill"
                           : "fill-primary/80 hover:fill-primary"
                       }`}
                     />
@@ -571,7 +580,16 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                   return (
                     <g
                       key={point.dateStr}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${point.dateStr}${typeof point.value === "number" ? `，${point.value} ${unit}` : "，無紀錄"}`}
                       onClick={() => onSelectDate(point.dateStr)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectDate(point.dateStr);
+                        }
+                      }}
                       className="cursor-pointer group"
                     >
                       {/* 週末淡灰色槽 */}
@@ -619,7 +637,7 @@ export function MonthlyBarChart(props: MonthlyBarChartProps) {
                             fill="var(--color-background)"
                             stroke="var(--color-foreground)"
                             strokeWidth={point.isSelected ? "2.2" : "1.6"}
-                            className="transition-all"
+                            className="transition-[r,stroke-width]"
                           />
 
                           {/* 選中時於點上方標註數值 */}

@@ -204,7 +204,7 @@ export function MetricTrendChart(props: MetricTrendChartProps) {
                         fill="var(--color-background)"
                         stroke="var(--color-foreground)"
                         strokeWidth={point.isSelected ? "2.5" : "1.8"}
-                        className="transition-all"
+                        className="transition-[r,stroke-width]"
                       />
                     </>
                   )}

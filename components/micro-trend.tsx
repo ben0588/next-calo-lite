@@ -167,9 +167,9 @@ export function MicroTrend(props: MicroTrendProps) {
               onClick={function selectCaloriesTab() {
                 setActiveTab("calories");
               }}
-              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+              className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                 activeTab === "calories"
-                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  ? "bg-surface text-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -182,9 +182,9 @@ export function MicroTrend(props: MicroTrendProps) {
                 onClick={function selectWeightTab() {
                   setActiveTab("weight");
                 }}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "weight"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -198,9 +198,9 @@ export function MicroTrend(props: MicroTrendProps) {
                 onClick={function selectWaistTab() {
                   setActiveTab("waist");
                 }}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "waist"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -228,9 +228,9 @@ export function MicroTrend(props: MicroTrendProps) {
               7 日每日攝取
             </span>
             {selectedDay ? (
-              <div className="flex items-center gap-1 font-mono">
+              <div className="flex items-center gap-1 font-mono tabular-nums">
                 {selectedDay.isRefeed && (
-                  <span className="text-[10px] font-sans font-semibold text-amber-600 bg-amber-500/10 px-1 rounded border border-amber-500/20 mr-0.5">
+                  <span className="text-[10px] font-sans font-semibold text-warning bg-warning-fill/12 px-1 rounded border border-warning-fill/25 mr-0.5">
                     ⭐ 重置日
                   </span>
                 )}
@@ -376,7 +376,7 @@ export function MicroTrend(props: MicroTrendProps) {
                       x={centerX}
                       y="4"
                       textAnchor="middle"
-                      className="text-[9px] fill-amber-500 select-none font-bold"
+                      className="text-[9px] fill-warning-fill select-none font-bold"
                     >
                       ★
                     </text>
@@ -387,14 +387,14 @@ export function MicroTrend(props: MicroTrendProps) {
                     x={centerX}
                     y="14"
                     textAnchor="middle"
-                    className={`text-[10px] font-mono font-medium transition-colors ${
+                    className={`text-[10px] font-mono tabular-nums font-medium transition-colors ${
                       day.isOver
                         ? "fill-danger font-bold"
                         : day.isRefeed
-                        ? "fill-amber-600 font-semibold"
+                        ? "fill-warning font-semibold"
                         : day.calories > 0
                         ? "fill-foreground"
-                        : "fill-muted-foreground/35"
+                        : "fill-muted-foreground/45"
                     }`}
                   >
                     {day.calories > 0 ? day.calories : "-"}
@@ -420,13 +420,13 @@ export function MicroTrend(props: MicroTrendProps) {
                       height={day.height}
                       rx={CORNER_RADIUS}
                       ry={CORNER_RADIUS}
-                      className={`transition-all duration-300 ${
+                      className={`transition-[fill,opacity] duration-200 ${
                         day.isSelected
                           ? "fill-foreground shadow-xs"
                           : day.isOver
-                          ? "fill-danger/90 hover:fill-danger"
+                          ? "fill-danger-fill/90 hover:fill-danger-fill"
                           : day.isRefeed
-                          ? "fill-amber-500/85 hover:fill-amber-500"
+                          ? "fill-warning-fill/85 hover:fill-warning-fill"
                           : "fill-primary/80 hover:fill-primary"
                       }`}
                     />
@@ -478,22 +478,23 @@ export function MicroTrend(props: MicroTrendProps) {
               onClick={function handleClick() {
                 onSelectDate(day.date);
               }}
-              className="flex flex-col items-center justify-center cursor-pointer focus:outline-none focus:ring-0 focus-visible:outline-none select-none"
+              aria-pressed={day.isSelected}
+              className="flex flex-col items-center justify-center cursor-pointer rounded-md select-none"
             >
               <div
                 className={`w-full max-w-9 flex flex-col items-center py-0.5 px-0.5 rounded-md border transition-colors duration-150 ${
                   day.isSelected
-                    ? "bg-card text-foreground font-semibold border-border shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    ? "bg-surface text-foreground font-semibold border-border shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                     : day.isToday
                     ? "border-transparent text-primary font-bold bg-primary/10"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 }`}
               >
                 <span className="text-[11px] leading-tight flex items-center justify-center gap-0.5">
                   <span>{day.dayLabel}</span>
-                  {day.isRefeed && <span className="text-[8px] text-amber-500 font-bold leading-none">★</span>}
+                  {day.isRefeed && <span className="text-[8px] text-warning-fill font-bold leading-none">★</span>}
                 </span>
-                <span className="text-[9px] font-mono leading-tight text-muted-foreground/80">
+                <span className="text-[10px] font-mono tabular-nums leading-tight text-muted-foreground">
                   {day.monthDay}
                 </span>
               </div>

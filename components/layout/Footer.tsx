@@ -7,15 +7,25 @@ export function Footer() {
         <span>© 2026 CaloLite</span>
         <span>•</span>
         <Link
+          href="/tdee"
+          transitionTypes={["nav-forward"]}
+          className="underline underline-offset-2 hover:text-foreground transition-colors"
+        >
+          TDEE 計算
+        </Link>
+        <span>•</span>
+        <Link
           href="/privacy"
-          className="underline underline-offset-2 hover:text-foreground transition"
+          transitionTypes={["nav-forward"]}
+          className="underline underline-offset-2 hover:text-foreground transition-colors"
         >
           隱私權政策
         </Link>
         <span>•</span>
         <Link
           href="/terms"
-          className="underline underline-offset-2 hover:text-foreground transition"
+          transitionTypes={["nav-forward"]}
+          className="underline underline-offset-2 hover:text-foreground transition-colors"
         >
           服務條款
         </Link>

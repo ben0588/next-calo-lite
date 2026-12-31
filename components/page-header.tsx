@@ -21,6 +21,7 @@ export function PageHeader(props: PageHeaderProps) {
     <header className="shrink-0 flex items-center justify-between py-1 mb-1">
       <Link
         href={backHref}
+        transitionTypes={["nav-back"]}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors py-1 px-2 -ml-2 rounded-lg hover:bg-muted active:scale-95"
       >
         <ArrowLeft className="w-3.5 h-3.5 stroke-[1.8]" />

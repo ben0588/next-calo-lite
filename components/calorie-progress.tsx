@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TrendingUp, Star, CheckCircle2 } from "lucide-react";
-import { motion, useSpring, AnimatePresence } from "motion/react";
+import { motion, useSpring, AnimatePresence, useReducedMotion } from "motion/react";
 
 interface CalorieProgressProps {
   currentCalories: number;
@@ -11,6 +11,8 @@ interface CalorieProgressProps {
   currentProtein?: number;
   targetProteinRange?: { min: number; max: number } | null;
   onUpdateTarget: (newTarget: number) => void;
+  onOpenTdee?: () => void;
+  hasProfile?: boolean;
   isRefeedDay?: boolean;
   tdeeAnchored?: boolean;
 }
@@ -61,12 +63,15 @@ export function CalorieProgress(props: CalorieProgressProps) {
     currentProtein = 0,
     targetProteinRange,
     onUpdateTarget,
+    onOpenTdee,
+    hasProfile = false,
     isRefeedDay = false,
     tdeeAnchored = false,
   } = props;
 
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(targetCalories.toString());
+  const prefersReducedMotion = useReducedMotion();
 
   function calculatePercentage(current: number, target: number): number {
     if (target <= 0) return 0;
@@ -129,15 +134,15 @@ export function CalorieProgress(props: CalorieProgressProps) {
   const isProteinReached = proteinMin > 0 && currentProtein >= proteinMin;
 
   return (
-    <section className="relative overflow-hidden backdrop-blur-2xl bg-card border border-border rounded-3xl p-4.5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col gap-3.5 transition-all">
+    <section className="relative overflow-hidden backdrop-blur-2xl bg-card border border-border rounded-3xl p-4.5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)] flex flex-col gap-3.5 transition-colors duration-150">
       {/* 代謝重置日專屬香檳金柔光膠囊 */}
       {isRefeedDay && (
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-linear-to-r from-amber-500/10 via-amber-400/15 to-amber-500/10 border border-amber-500/20 text-amber-800 text-xs">
+        <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-warning-fill/12 border border-warning-fill/25 text-warning text-xs">
           <div className="flex items-center gap-1.5">
-            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
+            <Star className="w-3.5 h-3.5 fill-warning-fill text-warning-fill shrink-0" aria-hidden="true" />
             <span className="font-semibold tracking-tight">代謝重置日 (Refeed Day)</span>
           </div>
-          <span className="text-[11px] text-amber-700/90 font-medium">
+          <span className="text-[11px] text-warning font-medium">
             {tdeeAnchored ? "對齊 TDEE 維持熱量" : "策略補充肝醣"}
           </span>
         </div>
@@ -147,24 +152,36 @@ export function CalorieProgress(props: CalorieProgressProps) {
       <div className="flex items-center gap-4 sm:gap-6">
         {/* 左側：Apple 環形流體彈簧儀表 (Motion 14 驅動物理流體) */}
         <div className="relative shrink-0 flex items-center justify-center w-28.5 h-28.5">
-          {/* 背景水潤微光：達標微波紋 / 超標溫和呼吸光 (克制高級，零干擾) */}
+          {/* 背景水潤微光：遵循 prefers-reduced-motion，減少動態時改為靜態微光 */}
           {isOver ? (
-            <motion.div
-              animate={{ opacity: [0.15, 0.28, 0.15], scale: [0.98, 1.03, 0.98] }}
-              transition={{ repeat: Infinity, duration: 3.5, ease: "easeInOut" }}
-              className="absolute inset-1.5 rounded-full bg-rose-500/20 blur-md pointer-events-none"
-            />
+            prefersReducedMotion ? (
+              <div className="absolute inset-1.5 rounded-full bg-danger-fill/15 blur-md pointer-events-none" />
+            ) : (
+              <motion.div
+                animate={{ opacity: [0.15, 0.28, 0.15], scale: [0.98, 1.03, 0.98] }}
+                transition={{ repeat: Infinity, duration: 3.5, ease: "easeInOut" }}
+                className="absolute inset-1.5 rounded-full bg-danger-fill/20 blur-md pointer-events-none"
+              />
+            )
           ) : percentage >= 90 ? (
-            <motion.div
-              animate={{ opacity: [0.2, 0.45, 0.2], scale: [0.97, 1.04, 0.97] }}
-              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-              className={`absolute inset-1.5 rounded-full blur-md pointer-events-none ${
-                isRefeedDay ? "bg-amber-400/25 dark:bg-amber-400/20" : "bg-emerald-500/20"
-              }`}
-            />
+            prefersReducedMotion ? (
+              <div
+                className={`absolute inset-1.5 rounded-full blur-md pointer-events-none ${
+                  isRefeedDay ? "bg-warning-fill/20" : "bg-success-fill/18"
+                }`}
+              />
+            ) : (
+              <motion.div
+                animate={{ opacity: [0.2, 0.45, 0.2], scale: [0.97, 1.04, 0.97] }}
+                transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                className={`absolute inset-1.5 rounded-full blur-md pointer-events-none ${
+                  isRefeedDay ? "bg-warning-fill/25" : "bg-success-fill/20"
+                }`}
+              />
+            )
           ) : null}
 
-          <svg className="w-full h-full -rotate-90 transform drop-shadow-[0_2px_4px_rgba(0,0,0,0.02)]" viewBox="0 0 114 114">
+          <svg className="w-full h-full -rotate-90 transform drop-shadow-[0_2px_4px_rgba(0,0,0,0.02)]" viewBox="0 0 114 114" aria-hidden="true">
             <defs>
               {/* 健康翡翠綠微漸層 */}
               <linearGradient id="appleHealthGreen" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -192,7 +209,7 @@ export function CalorieProgress(props: CalorieProgressProps) {
               r={RADIUS}
               strokeWidth="7.5"
               fill="transparent"
-              className="text-black/5 dark:text-white/10 stroke-current"
+              className="text-surface-subtle stroke-current"
             />
 
             {/* Motion 流體彈簧進度圓環 */}
@@ -229,8 +246,8 @@ export function CalorieProgress(props: CalorieProgressProps) {
                   transition={{ duration: 0.22, ease: "easeOut" }}
                   className={`text-[10px] uppercase font-semibold tracking-wider leading-none px-2 py-0.5 rounded-full ${
                     isOver
-                      ? "bg-rose-500/12 text-rose-600 dark:text-rose-400 font-bold"
-                      : "text-muted-foreground/85"
+                      ? "bg-danger/12 text-danger font-bold"
+                      : "text-muted-foreground"
                   }`}
                 >
                   {isOver ? "超標" : "剩餘"}
@@ -263,9 +280,10 @@ export function CalorieProgress(props: CalorieProgressProps) {
             </span>
             <Link
               href="/trend"
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-black/6 bg-black/3 hover:bg-black/6 text-muted-foreground hover:text-foreground transition active:scale-95 shrink-0"
+              transitionTypes={["nav-forward"]}
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-border bg-surface-subtle hover:bg-surface-subtle-hover text-muted-foreground hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-95 shrink-0"
             >
-              <TrendingUp className="w-3 h-3 stroke-2" />
+              <TrendingUp className="w-3 h-3 stroke-2" aria-hidden="true" />
               <span>趨勢</span>
             </Link>
           </div>
@@ -279,51 +297,53 @@ export function CalorieProgress(props: CalorieProgressProps) {
               />
               <span className="text-xs text-muted-foreground">kcal</span>
             </div>
-            <span className="text-xs font-mono font-medium text-muted-foreground/80 tabular-nums">
+            <span className="text-xs font-mono font-medium text-muted-foreground tabular-nums">
               ({percentage}%)
             </span>
           </div>
 
-          {/* 第三行：蛋白質微儀表膠囊 */}
-          <div className="flex flex-col gap-1.5 pt-1 border-t border-border/50">
-            <div className="flex items-center justify-between text-xs">
+          {/* 第三行：蛋白質微儀表膠囊 (固定標題列高度 h-5，達標圖示出現不造成抖動) */}
+          <div className="flex flex-col gap-1.5 pt-1 border-t border-border/70">
+            <div className="flex items-center justify-between text-xs h-5">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <span>蛋白質</span>
                 <span className="font-semibold text-foreground font-mono tabular-nums">
                   <SpringNumber value={currentProtein} decimals={1} />g
                 </span>
                 {isProteinReached && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
                 )}
               </div>
               {targetProteinRange && targetProteinRange.min > 0 && (
-                <span className="text-[10px] text-muted-foreground/80 font-mono">
+                <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                   目標 {targetProteinRange.min}g
                 </span>
               )}
             </div>
 
-            {/* 蛋白質細緻微膠囊進度條 (Motion 彈性展開) */}
+            {/* 蛋白質細緻微膠囊進度條 (GPU scaleX 彈性展開，不觸發 Layout Reflow) */}
             {targetProteinRange && targetProteinRange.min > 0 && (
-              <div className="h-1.5 w-full bg-black/4 dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                 <motion.div
                   initial={false}
-                  animate={{ width: `${proteinPercentage}%` }}
+                  animate={{ transform: `scaleX(${proteinPercentage / 100})` }}
                   transition={{ type: "spring", stiffness: 70, damping: 20 }}
-                  className={`h-full rounded-full ${
-                    isProteinReached ? "bg-success" : "bg-foreground/70"
+                  className={`h-full w-full origin-left rounded-full ${
+                    isProteinReached ? "bg-success-fill" : "bg-foreground/75"
                   }`}
                 />
               </div>
             )}
           </div>
 
-          {/* 第四行：目標熱量快捷編輯 (支援行內即時切換) */}
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">
+          {/* 第四行：目標熱量快捷編輯 (高度嚴格鎖定 h-8，切換編輯態 0px 垂直抖動) */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground h-8">
             {isEditing ? (
-              <form onSubmit={handleSaveTarget} className="flex items-center gap-1.5 w-full">
+              <form onSubmit={handleSaveTarget} className="flex items-center gap-1.5 w-full h-full">
                 <input
                   type="number"
+                  inputMode="numeric"
+                  aria-label="每日目標熱量 (kcal)"
                   value={editValue}
                   onChange={handleEditChange}
                   min="500"
@@ -331,35 +351,48 @@ export function CalorieProgress(props: CalorieProgressProps) {
                   step="50"
                   required
                   autoFocus
-                  className="w-20 bg-white border border-border text-foreground rounded-full px-2.5 py-0.5 text-xs text-right font-mono focus:outline-none focus:ring-2 focus:ring-primary/10"
+                  className="h-7 w-20 bg-surface border border-input-border text-foreground rounded-full px-2.5 py-0 text-xs leading-none text-right font-mono tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
                 />
-                <span className="text-xs font-mono">kcal</span>
+                <span className="text-xs font-mono shrink-0">kcal</span>
                 <button
                   type="submit"
-                  className="text-foreground hover:underline text-xs font-semibold px-1"
+                  className="h-7 inline-flex items-center text-foreground hover:underline text-xs font-semibold px-1 shrink-0"
                 >
                   儲存
                 </button>
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="text-muted-foreground hover:underline text-xs px-1"
+                  className="h-7 inline-flex items-center text-muted-foreground hover:underline text-xs px-1 shrink-0"
                 >
                   取消
                 </button>
               </form>
             ) : (
-              <button
-                type="button"
-                onClick={handleStartEdit}
-                title="點擊修改每日目標熱量"
-                className="hover:text-foreground transition inline-flex items-center gap-1 text-[11px] group"
-              >
-                <span>{isRefeedDay ? `⭐ 重置目標: ${targetCalories} kcal` : `每日目標: ${targetCalories} kcal`}</span>
-                <span className="text-[10px] text-muted-foreground underline underline-offset-2 group-hover:text-foreground">
-                  修改
-                </span>
-              </button>
+              <div className="flex items-center justify-between gap-2 w-full h-full">
+                <button
+                  type="button"
+                  onClick={handleStartEdit}
+                  title="點擊修改每日目標熱量"
+                  className="h-full hover:text-foreground transition-colors inline-flex items-center gap-1 text-xs group min-w-0"
+                >
+                  <span className="font-mono tabular-nums truncate">
+                    {isRefeedDay ? `⭐ 重置目標: ${targetCalories} kcal` : `每日目標: ${targetCalories} kcal`}
+                  </span>
+                  <span className="text-[11px] text-accent underline underline-offset-2 group-hover:opacity-80 shrink-0">
+                    修改
+                  </span>
+                </button>
+                {!hasProfile && onOpenTdee && (
+                  <button
+                    type="button"
+                    onClick={onOpenTdee}
+                    className="h-full inline-flex items-center text-[11px] font-medium text-accent hover:underline underline-offset-2 shrink-0"
+                  >
+                    試算 TDEE
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

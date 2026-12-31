@@ -36,7 +36,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-overlay-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -46,7 +46,7 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
       aria-modal="true"
       aria-labelledby="waist-guide-title"
     >
-      <div className="w-full max-w-md max-h-[90dvh] bg-white dark:bg-[#1c1c1e] border border-border rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3">
+      <div className="w-full max-w-md max-h-[90dvh] bg-card-solid border border-border rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3 animate-dialog-enter">
         {/* 頂部標題列 */}
         <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
           <div className="flex items-center gap-2">
@@ -73,9 +73,9 @@ export function WaistGuideModal({ isOpen, onClose }: WaistGuideModalProps) {
         </div>
 
         {/* 滾動內容區 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2.5 text-foreground">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 flex flex-col gap-2.5 text-foreground">
           {/* 圖片展示區：優先載入 /images/waist-guide.svg，未提供時使用向量圖解 */}
-          <div className="relative w-full rounded-xl overflow-hidden border border-border bg-white dark:bg-zinc-800">
+          <div className="relative w-full rounded-xl overflow-hidden border border-border bg-surface">
             {!imgError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

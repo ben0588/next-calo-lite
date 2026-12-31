@@ -1,6 +1,6 @@
 # 第三方登入與身分驗證規格書 (OAuth 2.0 & NextAuth Spec)
 
-> **Last updated**：2026-09-20
+> **Last updated**：2026-12-31
 
 本文件定義 CaloLite 的第三方身分驗證（OAuth 2.0 / OIDC）規格與技術架構，涵蓋前後端檔案呼叫鏈、系統狀態流程、驗證時序圖以及安全性防線。
 
@@ -23,14 +23,15 @@
 ```text
 [使用者介面操作]
   │
-  ▼ 1. 點擊登入
+  ▼ 1. 點擊登入（支援取消等待與防卡死復原）
 components/auth/login-dialog.tsx
-  └── signIn("google") / signIn("line") (來自 next-auth/react)
+  └── signIn("google" | "line", { redirectTo: "/", redirect: false }) + attemptIdRef 防競態
+      └── 成功取得授權網址後呼叫 window.location.assign(result.url)
   │
   ▼ 2. 轉址請求與 OAuth 握手
 app/api/auth/[...nextauth]/route.ts
   └── handlers.POST (/api/auth/signin/:provider)
-      └── 產生 PKCE、CSRF State，重導向至 Google / LINE 授權頁
+      └── 產生 PKCE、CSRF State，回傳 Google / LINE 授權頁網址
   │
   ▼ 3. 使用者於第三方平台同意授權
 Google / LINE OAuth Server
@@ -43,10 +44,10 @@ app/api/auth/[...nextauth]/route.ts
           ├── 提取 account.provider + account.providerAccountId 鎖定 token.sub
           └── 產生加密 Session JWT，寫入 HTTP-Only Cookie
   │
-  ▼ 5. 全域狀態注入 (Server 預載防抖)
+  ▼ 5. 全域狀態同步（Client 端非阻塞水合，確保公開頁維持 Static 預渲染）
 app/layout.tsx
-  └── const session = await auth() (讀取並解密 Cookie)
-      └── <SessionProvider session={session}> (下傳至 Client 元件)
+  └── <SessionProvider>（不於 RootLayout 呼叫阻塞式 await auth()）
+      └── Client 端透過 GET /api/auth/session 與本機 calo_auth_hint 實現零閃爍狀態呈現
   │
   ▼ 6. 後端 API 權限檢驗
 app/api/sync/route.ts
@@ -169,3 +170,6 @@ AUTH_LINE_SECRET="xxxxxxxx"
    - 設定 `session.strategy = "jwt"`，Token 預設有效期限設定為 365 天。使用者日常開啟 App 時自動延長，免去頻繁重新登入的打擾。
 4. **雲端與本機解耦抹除**：
    - 使用者在前端點擊「永久刪除雲端資料並登出」時，僅發送 API 銷毀 Upstash Redis 中的紀錄並清除 Session Cookie；本機 IndexedDB 的所有歷史紀錄安然保留，自動退回純離線單機模式。
+5. **外部 App／另開分頁返回防卡死保護 (`LoginDialog`)**：
+   - 當 LINE 登入觸發外部 App 或另開分頁而原頁面未卸載，或使用者透過瀏覽器上一頁 (`bfcache`) 返回時，`LoginDialog` 會透過 `window.focus`、`document.visibilitychange`、`pageshow`、彈窗開關、取消勾選條款、`Esc`／遮罩關閉、行內「取消等待，改用其他登入方式」按鈕與 8 秒超時保底立即重設載入狀態，確保使用者隨時可切換其他登入方式。
+   - 搭配 `attemptIdRef` 請求序號保護，若使用者在 API 回應前取消等待，晚到的回應不會再強制跳轉覆蓋畫面。

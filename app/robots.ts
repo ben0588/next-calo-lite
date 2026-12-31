@@ -4,32 +4,20 @@ import { getSiteUrl } from "@/lib/alternatesMetadata";
 /**
  * Next.js 16 官方標準 Robots.txt 動態路由生成器
  * 存取路徑：/robots.txt
+ *
+ * 注意：切勿 disallow "/_next/" 或 "/_next/static/"，否則會阻礙 Googlebot 下載
+ * JS/CSS 進行頁面渲染與索引。
  */
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
 
-  // ==========================================
-  // 【當前模式】：完全禁止搜尋引擎爬蟲索引（內部/私有工具模式）
-  // ==========================================
-  // return {
-  //   rules: {
-  //     userAgent: "*",
-  //     disallow: "/", // 禁止爬取所有頁面路徑
-  //   },
-  //   sitemap: `${siteUrl}/sitemap.xml`,
-  // };
-
-  // ==========================================
-  // 【【正式上線公開模式】：開放搜尋引擎索引
-  // ==========================================
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
         disallow: [
-          "/api/",      // 避免外部爬蟲濫刷 API
-          "/_next/",    // 避免爬取 Next.js 內部 chunk 檔案
+          "/api/", // 避免外部爬蟲濫刷後端同步與驗證 API
         ],
       },
     ],

@@ -40,7 +40,7 @@
 
 - **🍎 Apple HIG 現代生活健康美學**：汲取正統 Apple 現代設計語彙，淡雅羊皮畫布 (`#f5f5f7`) 搭配水潤毛玻璃懸浮卡片 (`backdrop-blur`)、曜石墨黑全圓角膠囊按鈕與 OLED 純黑深色模式。
 - **⭕ Apple Activity Ring 雙軸能量圓環儀表**：左側直徑 114px 精密 SVG 漸層圓環，直覺聚焦當日熱量剩餘/超標額度；右側整合蛋白質攝取膠囊與目標行內編輯，激發關閉圓環的健康動力。
-- **⚡ 3 秒極限速記**：直覺雙欄輸入（食物名稱 + 熱量 kcal），原生 HTML5 表單驗證，Enter 鍵即時記錄。
+- **⚡ 3 秒極限速記與防誤刪體驗**：直覺雙欄輸入（食物名稱 + 熱量 kcal），支援常用標籤一鍵直記 (`+`)、記錄行內編輯、`+1` 再記一筆與刪除 5 秒 Undo 復原。
 - **🍗 代謝重置日 (Refeed Day)**：針對週期性減重者提供專屬重置日模式，獨立配置高碳水熱量上限與香檳琥珀金特殊儀表。
 - **📈 身體組成與多維度趨勢分析**：支援體重、體脂率、腰圍、骨骼肌率速記，搭配純原生 SVG 零高度抖動走勢圖，提供週、月、年維度的熱量與體態交叉復盤。
 - **🔒 本機優先 (Local-First)**：所有紀錄預設完全儲存於瀏覽器本機 IndexedDB，免註冊、零追蹤、離線可用且支援完整 JSON 匯出匯入。
@@ -94,7 +94,7 @@ npm run dev
 | **樣式引擎** | Tailwind CSS | `^4` (CSS-first) | Tailwind v4 原生 `@theme inline` 與 Apple 語意 Design Tokens |
 | **身分驗證** | Auth.js (NextAuth.js v5) | `^5.0.0-beta.32` | 輕量化 OAuth (Google / LINE)，無狀態安全 JWT Cookie 登入 |
 | **雲端儲存/限流** | @upstash/redis & ratelimit | `^1.38.4` / `^2.1.0` | Serverless Redis 跨裝置雙向同步與 API 請求限流 |
-| **動態動畫** | Motion (Framer Motion) | `^14.0.0` | 流暢的彈窗展開與微互動動畫 |
+| **動態動畫** | Motion (Framer Motion) | `^15.0.4` | GPU 合成動畫、`<MotionConfig reducedMotion="user">` 與 React 19 `<ViewTransition>` |
 | **狀態管理** | 原生 React Context | Built-in | 零第三方狀態套件，透過 `CaloProvider` 封裝全域資料流與 Mount Guard |
 | **持久化儲存** | idb-keyval (IndexedDB) | `^6.3.0` | 客戶端非同步 Key-Value 本機資料庫 |
 | **日期選擇器** | Flatpickr | `^4.6.13` | 封裝核心 Hook，支援繁中語系、單日連點兩下與範圍區間查詢 |
@@ -195,7 +195,9 @@ next-calo-lite/
 │   ├── page.tsx                      # 主頁面（雙軸圓環、日期導航、速記表單、獨立滾動清單）
 │   ├── api/                          # Next.js API Routes (NextAuth 認證、雲端雙向同步、限流)
 │   ├── trend/
-│   │   └── page.tsx                  # 多維度趨勢頁面（週/月/年動態切換、體態走勢圖、飲食明細）
+│   │   └── page.tsx                  # 多維度趨勢頁面（週/月/年動態切換、URL 狀態同步、體態走勢圖）
+│   ├── tdee/
+│   │   └── page.tsx                  # 獨立靜態 TDEE / BMR 科學計算機著陸頁（可一鍵套用目標至首頁）
 │   └── privacy/
 │       └── page.tsx                  # 隱私權政策說明靜態頁（宣告 Local-First 與零伺服器傳輸）
 ├── components/
@@ -213,7 +215,8 @@ next-calo-lite/
 │   │   ├── monthly-bar-chart.tsx     # 月度連續條形圖與 30 日體態折線走勢
 │   │   └── yearly-bar-chart.tsx      # 年度 12 個月月均熱量柱狀圖與年度減重總成果
 │   └── providers/
-│       └── calo-provider.tsx         # 全域原生 React Context（IndexedDB 讀寫、雲端同步監聽）
+│       ├── calo-provider.tsx         # 全域原生 React Context（IndexedDB 讀寫、雲端同步監聽）
+│       └── theme-provider.tsx        # 系統／淺色／OLED 深色模式切換與防閃爍狀態管理
 ├── docs/
 │   ├── DESIGN.md                     # Apple 設計系統色彩與毛玻璃尺寸規範
 │   ├── ROADMAP.md                    # 產品演進藍圖與里程碑防線

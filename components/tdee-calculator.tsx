@@ -79,16 +79,16 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
     }
   }
 
-  // 表單狀態
+  // 表單狀態（無歷史存檔時依 ui-ux.md 預填標準參考值 28歲/175cm/70kg，打開即呈現即時計算結果防斷層）
   const [gender, setGender] = useState<Gender>(initialProfile?.gender || "male");
   const [age, setAge] = useState<string>(
-    initialProfile?.age ? initialProfile.age.toString() : ""
+    initialProfile?.age ? initialProfile.age.toString() : "28"
   );
   const [height, setHeight] = useState<string>(
-    initialProfile?.height ? initialProfile.height.toString() : ""
+    initialProfile?.height ? initialProfile.height.toString() : "175"
   );
   const [weight, setWeight] = useState<string>(
-    initialProfile?.weight ? initialProfile.weight.toString() : ""
+    initialProfile?.weight ? initialProfile.weight.toString() : "70"
   );
   const [activityLevel, setActivityLevel] = useState<number>(
     initialProfile?.activityLevel || 1.2
@@ -164,8 +164,8 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         /* 首次使用內嵌免責與須知卡片（精簡文案與緊湊排版，確保手機版直接可見 CTA） */
         <div className="flex flex-col gap-2 p-2.5 sm:p-3 bg-muted/30 border border-border/80 rounded-xl text-foreground">
           <div className="flex items-center gap-1.5">
-            <div className="p-1 rounded-md bg-amber-500/10 text-amber-500 shrink-0">
-              <ShieldAlert className="w-3.5 h-3.5 stroke-2" />
+            <div className="p-1 rounded-md bg-warning-fill/12 text-warning shrink-0">
+              <ShieldAlert className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
             </div>
             <h4 className="text-xs font-semibold text-foreground">
               使用前須知與健康免責聲明
@@ -181,10 +181,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
                 href="/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline font-medium text-[11px]"
+                className="inline-flex items-center gap-1 text-accent hover:underline font-medium text-[11px]"
               >
                 閱讀完整條款與免責聲明
-                <ExternalLink className="w-3 h-3 stroke-[1.8]" />
+                <ExternalLink className="w-3 h-3 stroke-[1.8]" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -192,9 +192,9 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
           <button
             type="button"
             onClick={handleAcceptDisclaimer}
-            className="mt-0.5 w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2.5 px-3 rounded-lg text-xs transition-all active:scale-[0.98] shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
+            className="mt-0.5 w-full bg-primary hover:opacity-90 text-primary-foreground font-medium py-2.5 px-3 rounded-full text-xs transition-[transform,opacity] duration-150 active:scale-[0.98] shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <CheckCircle2 className="w-3.5 h-3.5 stroke-2" />
+            <CheckCircle2 className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
             我已充分了解並同意，開始試算
           </button>
         </div>
@@ -209,10 +209,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             <button
               type="button"
               onClick={() => handleGenderChange("male")}
-              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
+              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-[transform,background-color,color,border-color] duration-150 active:scale-95 shadow-xs ${
                 gender === "male"
-                  ? "bg-foreground text-background border-transparent"
-                  : "bg-white text-foreground border-border hover:bg-black/5"
+                  ? "bg-primary text-primary-foreground border-transparent"
+                  : "bg-surface text-foreground border-border hover:bg-surface-subtle"
               }`}
             >
               男 (Male)
@@ -220,10 +220,10 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
             <button
               type="button"
               onClick={() => handleGenderChange("female")}
-              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-all active:scale-95 shadow-xs ${
+              className={`py-1.5 px-3 rounded-full text-xs font-semibold border transition-[transform,background-color,color,border-color] duration-150 active:scale-95 shadow-xs ${
                 gender === "female"
-                  ? "bg-foreground text-background border-transparent"
-                  : "bg-white text-foreground border-border hover:bg-black/5"
+                  ? "bg-primary text-primary-foreground border-transparent"
+                  : "bg-surface text-foreground border-border hover:bg-surface-subtle"
               }`}
             >
               女 (Female)
@@ -231,69 +231,72 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
           </div>
         </div>
 
-        {/* 年齡 / 身高 / 體重 三欄純白微透浮動輸入框 */}
+        {/* 年齡 / 身高 / 體重 三欄語意輸入框 */}
         <div className="grid grid-cols-3 gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-age" className="text-[11px] font-semibold text-foreground/80 px-0.5">
+            <label htmlFor="tdee-age" className="text-[11px] font-semibold text-foreground/85 px-0.5">
               年齡 (歲)
             </label>
             <input
               id="tdee-age"
               type="number"
+              inputMode="numeric"
               value={age}
               onChange={handleAgeChange}
               placeholder="例如：28"
               min="10"
               max="120"
-              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
+              className="w-full bg-surface border border-input-border/75 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 font-mono tabular-nums transition-[border-color,box-shadow] duration-150"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-height" className="text-[11px] font-semibold text-foreground/80 px-0.5">
+            <label htmlFor="tdee-height" className="text-[11px] font-semibold text-foreground/85 px-0.5">
               身高 (cm)
             </label>
             <input
               id="tdee-height"
               type="number"
+              inputMode="decimal"
               value={height}
               onChange={handleHeightChange}
               placeholder="例如：175.5"
               min="50"
               max="250"
               step="0.1"
-              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
+              className="w-full bg-surface border border-input-border/75 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 font-mono tabular-nums transition-[border-color,box-shadow] duration-150"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="tdee-weight" className="text-[11px] font-semibold text-foreground/80 px-0.5">
+            <label htmlFor="tdee-weight" className="text-[11px] font-semibold text-foreground/85 px-0.5">
               體重 (kg)
             </label>
             <input
               id="tdee-weight"
               type="number"
+              inputMode="decimal"
               value={weight}
               onChange={handleWeightChange}
               placeholder="例如：68.5"
               min="20"
               max="300"
               step="0.1"
-              className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 font-mono transition"
+              className="w-full bg-surface border border-input-border/75 text-foreground rounded-xl px-2.5 py-1.5 text-xs shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 font-mono tabular-nums transition-[border-color,box-shadow] duration-150"
             />
           </div>
         </div>
 
         {/* 日常活動強度下拉選單 */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="tdee-activity" className="text-[11px] font-semibold text-foreground/80 px-0.5">
+          <label htmlFor="tdee-activity" className="text-[11px] font-semibold text-foreground/85 px-0.5">
             日常活動強度 (PAL)
           </label>
           <select
             id="tdee-activity"
             value={activityLevel}
             onChange={handleActivityChange}
-            className="w-full bg-white border border-border text-foreground rounded-xl px-2.5 py-2 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 transition"
+            className="w-full bg-surface border border-input-border/75 text-foreground rounded-xl px-2.5 py-2 text-xs shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 transition-[border-color,box-shadow] duration-150"
           >
             {ACTIVITY_OPTIONS.map(function renderOption(opt) {
               return (
@@ -309,7 +312,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
         {calcResult ? (
           <div className="flex flex-col gap-2.5 pt-1">
             {/* 基礎指標數值小列 */}
-            <div className="bg-white/80 border border-border rounded-xl p-2.5 flex items-center justify-between text-xs shadow-xs">
+            <div className="bg-surface border border-border rounded-xl p-2.5 flex items-center justify-between text-xs shadow-xs">
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground font-medium">基礎代謝 (BMR)</span>
                 <span className="font-bold text-foreground font-mono tabular-nums">
@@ -321,7 +324,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
 
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground">總消耗 (TDEE)</span>
-                <span className="font-semibold text-foreground">
+                <span className="font-semibold text-foreground font-mono tabular-nums">
                   {calcResult.tdee} <span className="text-[10px] font-normal text-muted-foreground">kcal</span>
                 </span>
               </div>
@@ -330,7 +333,7 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
 
               <div className="flex flex-col">
                 <span className="text-[10px] text-muted-foreground">建議蛋白質</span>
-                <span className="font-semibold text-foreground">
+                <span className="font-semibold text-foreground font-mono tabular-nums">
                   {calcResult.proteinRange.min}~{calcResult.proteinRange.max}{" "}
                   <span className="text-[10px] font-normal text-muted-foreground">g/日</span>
                 </span>
@@ -342,20 +345,20 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.fatLossCalories)}
-                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
+                className="bg-surface hover:bg-surface-subtle border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Flame className="w-3.5 h-3.5 text-danger stroke-2 shrink-0" />
+                  <Flame className="w-3.5 h-3.5 text-danger stroke-2 shrink-0" aria-hidden="true" />
                   <span className="whitespace-nowrap">高效減脂 (-20%)</span>
                 </div>
                 <div className="flex items-baseline justify-between w-full">
                   <div className="flex items-baseline gap-0.5">
-                    <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors font-mono">
+                    <span className="text-base font-bold text-foreground font-mono tabular-nums">
                       {calcResult.fatLossCalories}
                     </span>
                     <span className="text-[10px] text-muted-foreground">kcal</span>
                   </div>
-                  <span className="text-[10px] text-primary font-medium group-hover:underline">
+                  <span className="text-[10px] text-accent font-medium group-hover:underline">
                     套用 →
                   </span>
                 </div>
@@ -364,20 +367,20 @@ export function TdeeCalculator(props: TdeeCalculatorProps) {
               <button
                 type="button"
                 onClick={() => handleSelectTarget(calcResult.maintenanceCalories)}
-                className="bg-card hover:bg-muted/70 border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-all active:scale-[0.98] shadow-2xs group cursor-pointer"
+                className="bg-surface hover:bg-surface-subtle border border-border hover:border-foreground/30 rounded-xl p-2.5 text-left flex flex-col justify-between gap-1.5 transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] shadow-2xs group cursor-pointer"
               >
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
-                  <Scale className="w-3.5 h-3.5 text-success stroke-2 shrink-0" />
+                  <Scale className="w-3.5 h-3.5 text-success stroke-2 shrink-0" aria-hidden="true" />
                   <span className="whitespace-nowrap">維持體重</span>
                 </div>
                 <div className="flex items-baseline justify-between w-full">
                   <div className="flex items-baseline gap-0.5">
-                    <span className="text-base font-bold text-foreground group-hover:text-primary transition-colors font-mono">
+                    <span className="text-base font-bold text-foreground font-mono tabular-nums">
                       {calcResult.maintenanceCalories}
                     </span>
                     <span className="text-[10px] text-muted-foreground">kcal</span>
                   </div>
-                  <span className="text-[10px] text-primary font-medium group-hover:underline">
+                  <span className="text-[10px] text-accent font-medium group-hover:underline">
                     套用 →
                   </span>
                 </div>

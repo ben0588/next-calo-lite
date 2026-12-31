@@ -30,7 +30,8 @@
 | **第四階段** | **第三方社交登入 (Google / LINE) + Upstash Redis 雲端同步**：<br>• [x] Phase 0 前置作業：`/terms` 服務條款頁、`/privacy` 隱私權大更新、計畫書 Body Metrics 資料模型補強<br>• [x] 登入 Dialog 含同意 Checkbox（Opt-in，未勾選禁用按鈕）<br>• [x] 1 年長效滾動 JWT Session，免去密碼與忘記密碼負擔<br>• [x] 多裝置並存不互踢 (Stateless Cookie)<br>• [x] 2 秒操作防抖合併與離場強制 Flush<br>• [x] Header 36px 圓形頭像與「永久刪除雲端資料 (保留本地)」 | ✅ **已驗收完成** | [`docs/plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md`](plans/completed/SYNC_OAUTH_IMPLEMENTATION_PLAN.md) |
 | **第五階段** | **智慧餐別時段聯動與食物即時補全 (Smart Meal Tags & Autocomplete)**：<br>• [x] 早/午/晚/點心 四餐別時間自動推導與切換膠囊 (容量擴增 4 倍，畫面維持 10 顆)<br>• [x] 食物名稱 1 字即時聯想下拉浮層 (Autocomplete)<br>• [x] 標籤列末端次級「＋更多」微型膠囊，喚起分類標籤抽屜 (Drawer)<br>• [x] `CaloEntry` 選填 `mealType` 向下完全相容，零額外設定開關<br>• [x] 今日明細清單微型餐別徽章標記 | ✅ **已驗收完成** | [`docs/plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md`](plans/completed/MEAL_TAGS_AUTOCOMPLETE_PLAN.md) |
 | **第六階段** | **雲端同步註冊名額限制與 Discord Webhook 智能運營**：<br>• [x] Zero-UI 架構：捨棄 `/admin` 頁面與個資負擔，直接以 Upstash Console 結合 Discord Webhook 運營<br>• [x] Redis Lua Script 原子性防競態名額卡控 (O(1) 佔位)<br>• [x] Discord Webhook 三級通知：新用戶加入進度條、額滿被拒警戒、Redis 系統連線異常告警 (帶 5 分鐘冷卻)<br>• [x] 登入 Modal 前置 UX 預警與 `<AuthErrorToast />` 友善提示 | ✅ **已驗收完成** | [`docs/plans/completed/REGISTRATION_QUOTA_PLAN.md`](plans/completed/REGISTRATION_QUOTA_PLAN.md) |
-| **第七階段** | **運動標記日與標籤手動管理 (Workout Day Marking & Tag Management)**：<br>• [ ] **運動標記日功能**：每日 1 次極簡運動打卡，日期導航微橘點與趨勢走勢聯動<br>• [ ] **標籤手動管理與自訂刪除**：常用標籤抽屜管理模式，支援標籤隱藏排除與歷史抹除 | 📋 **規劃建檔中** | [`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`](plans/future/WORKOUT_DAY_MARKING_PLAN.md)<br>[`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/future/TAG_MANAGEMENT_DELETION_PLAN.md) |
+| **第七階段** | **常用標籤隱藏管理 (Tag Management)**：<br>• [x] 常用標籤抽屜管理模式，支援標籤隱藏排除與雲端同步合併<br>• 📦 運動標記日方案已移入歷史封存評估 | ✅ **已驗收完成** | [`docs/plans/completed/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/completed/TAG_MANAGEMENT_DELETION_PLAN.md)<br>[`docs/plans/history/WORKOUT_DAY_MARKING_PLAN.md`](plans/history/WORKOUT_DAY_MARKING_PLAN.md) |
+| **第八階段** | **Design System v2、深色模式、核心操作升級與全站 SEO**：<br>• [x] WCAG 2.2 AA 實測雙層語意色階與 OLED 深色模式 (`ThemeProvider` + Anti-FOUC)<br>• [x] QuickChips 一鍵直記 (`+`)、行內編輯、5 秒刪除 Undo 與全站零抖動 (Zero-Jitter)<br>• [x] 全站公開頁靜態預渲染 (`○ Static`)、獨立 `/tdee/` 著陸頁與 React 19 `<ViewTransition>`<br>• [x] 全站彈窗 Portal 隔離與第三方登入 (LINE/Google) 防卡死復原機制 | ✅ **已驗收完成** | 詳見 [`docs/DESIGN.md`](DESIGN.md) 與 [`docs/CHANGELOG.md`](CHANGELOG.md) |
 | **歷史封存** | • 方案 A：純個人金鑰配對規劃書 (`SYNC_PASSKEY_IMPLEMENTATION_PLAN.md`)<br>• 初版三大同步方案架構評估書 (`SYNC_PLANS.md`) | 📦 **歷史封存** | [`docs/plans/history/`](plans/history/) |
 
 ---
@@ -88,20 +89,13 @@
 
 ---
 
-### 5. 運動標記日與標籤手動管理 (Workout Day Marking & Tag Deletion) — 📋 規格規劃中
+### 5. 常用標籤隱藏管理 (Tag Management) — ✅ 已驗收完成
 
 * **規劃書**：
-  - 運動標記日：[`docs/plans/future/WORKOUT_DAY_MARKING_PLAN.md`](plans/future/WORKOUT_DAY_MARKING_PLAN.md)
-  - 標籤手動刪除：[`docs/plans/future/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/future/TAG_MANAGEMENT_DELETION_PLAN.md)
-* **核心防線與規劃重點**：
-  - [ ] **運動標記日 (Workout Day Marking)**：
-    - 每日至多記錄 1 次運動打卡（`workout_YYYY-MM-DD`），拒絕複雜組數心率等過度工程。
-    - 首頁極簡活力橘膠囊快速切換，日期導航列橙色微標記。
-    - 月度圖表與週走勢 X 軸日期並列呈現運動小圓點，歷史明細整合運動徽章。
-  - [ ] **標籤手動刪除與黑名單管理 (Tag Deletion & Blacklist)**：
-    - 解決錯字食物殘留與過期飲食佔位的痛點，支援使用者自訂排除推薦食物。
-    - 分層管理：常用標籤純隱藏（保留歷史飲食統計） vs 徹底批次抹除歷史。
-    - 抽屜管理模式與長按快捷隱藏，向下相容備份與雲端同步。
+  - 標籤隱藏管理：[`docs/plans/completed/TAG_MANAGEMENT_DELETION_PLAN.md`](plans/completed/TAG_MANAGEMENT_DELETION_PLAN.md)
+  - 運動標記日（歷史封存）：[`docs/plans/history/WORKOUT_DAY_MARKING_PLAN.md`](plans/history/WORKOUT_DAY_MARKING_PLAN.md)
+* **核心防線與交付成果**：
+  - [x] **標籤手動隱藏與黑名單管理**：常用標籤抽屜支援管理模式與一鍵隱藏排除錯字／過期推薦食物，保留歷史飲食統計並向下相容 JSON 備份與雲端 LWW 同步。
 
 ---
 

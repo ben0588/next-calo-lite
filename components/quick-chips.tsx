@@ -18,6 +18,8 @@ interface QuickChipsProps {
   selectedMeal: MealType;
   /** 點選特定食物標籤時之回調函式，自動回填名稱、熱量與蛋白質至輸入表單 */
   onSelect: (name: string, calories: number, protein?: number) => void;
+  /** 點選右側微型「＋」按鈕一鍵直接記錄此食物之回調函式 */
+  onQuickAdd?: (name: string, calories: number, protein?: number) => void;
   /** 點選「＋更多」展開歷史標籤庫抽屜之回調函式 */
   onOpenLibrary?: () => void;
 }
@@ -41,6 +43,33 @@ const RECENT_WEIGHT = 2.5;
  * 超過 14 天之歷史記錄基礎權重
  */
 const BASE_WEIGHT = 1.0;
+
+/**
+ * 冷啟動新手常見外食範例（當使用者尚未有任何歷史紀錄時提供 1 秒上手體驗）
+ */
+const STARTER_FOODS_BY_MEAL: Record<
+  MealType,
+  { name: string; calories: number; protein?: number }[]
+> = {
+  breakfast: [
+    { name: "茶葉蛋", calories: 75, protein: 7 },
+    { name: "無糖拿鐵", calories: 130, protein: 6 },
+    { name: "無糖豆漿", calories: 110, protein: 11 },
+    { name: "原味蛋餅", calories: 280, protein: 10 },
+  ],
+  lunch: [
+    { name: "健康雞胸餐盒", calories: 550, protein: 35 },
+    { name: "超商水煮雞胸", calories: 160, protein: 28 },
+    { name: "外食便當", calories: 720, protein: 26 },
+    { name: "無糖綠茶", calories: 0 },
+  ],
+  dinner: [
+    { name: "自助餐三菜一肉", calories: 600, protein: 28 },
+    { name: "鮭魚健康餐盒", calories: 640, protein: 34 },
+    { name: "燙青菜", calories: 80, protein: 3 },
+    { name: "希臘優格", calories: 140, protein: 12 },
+  ],
+};
 
 /**
  * 頻率統計聚合內部資料結構
@@ -70,6 +99,7 @@ export function QuickChips({
   entries,
   selectedMeal,
   onSelect,
+  onQuickAdd,
   onOpenLibrary,
 }: QuickChipsProps) {
   const { hiddenTagSet, hideTag, unhideTag } = useCalo();
@@ -208,16 +238,67 @@ export function QuickChips({
     }
   }, []);
 
-  // 當無任何紀錄時不渲染標籤區塊
-  if (!entries || entries.length === 0) {
-    return null;
-  }
-
   const mealLabel = MEAL_LABELS[selectedMeal];
 
+  // 冷啟動（尚無任何歷史紀錄）：呈現台灣常見外食範例標籤，協助新手 5 秒完成首次記錄
+  if (!entries || entries.length === 0) {
+    const starterFoods = STARTER_FOODS_BY_MEAL[selectedMeal];
+    return (
+      <div className="relative flex flex-col gap-1 pt-0.5 h-14 w-full min-w-0 max-w-full overflow-hidden">
+        <div className="flex items-center justify-between h-4 shrink-0">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {mealLabel}
+          </span>
+          <span className="text-[10px] text-muted-foreground">
+            點字帶入 / 點 + 直記
+          </span>
+        </div>
+
+        <div
+          ref={scrollRef}
+          className={`flex items-center gap-1.5 h-9 overflow-x-auto no-scrollbar -mx-1 px-1 transition-colors w-full min-w-0 max-w-full ${
+            isDragging ? "cursor-grabbing select-none" : "cursor-grab"
+          }`}
+        >
+          {starterFoods.map((food) => (
+            <div
+              key={food.name}
+              className="inline-flex items-center h-8 rounded-full bg-surface text-foreground border border-dashed border-input-border/70 shadow-2xs shrink-0 transition-[background-color,border-color] duration-150 hover:border-foreground/40"
+            >
+              <button
+                type="button"
+                onClick={() => onSelect(food.name, food.calories, food.protein)}
+                className={`inline-flex items-center gap-1.5 h-full text-xs font-medium hover:bg-surface-subtle transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer select-none active:scale-[0.97] ${
+                  onQuickAdd ? "pl-3 pr-2 rounded-l-full" : "px-3 rounded-full"
+                }`}
+                title="點擊帶入範例數值，可自由微調"
+              >
+                <span>{food.name}</span>
+                <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
+                  {food.calories}
+                </span>
+              </button>
+              {onQuickAdd && food.calories > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onQuickAdd(food.name, food.calories, food.protein)}
+                  title={`一鍵試記「${food.name}」(${food.calories} kcal)`}
+                  aria-label={`一鍵試記 ${food.name} ${food.calories} 大卡`}
+                  className="h-full pl-1.5 pr-2 border-l border-border/80 rounded-r-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-subtle-hover transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.2]" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="relative flex flex-col gap-1 pt-0.5 min-h-13 w-full min-w-0 max-w-full overflow-hidden">
-      <div className="flex items-center justify-between">
+    <div className="relative flex flex-col gap-1 pt-0.5 h-14 w-full min-w-0 max-w-full overflow-hidden">
+      <div className="flex items-center justify-between h-4 shrink-0">
         <span className="text-[11px] font-medium text-muted-foreground">
           常用速選 · {mealLabel}
         </span>
@@ -234,7 +315,7 @@ export function QuickChips({
 
       <div
         ref={scrollRef}
-        className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 transition-colors w-full min-w-0 max-w-full ${
+        className={`flex items-center gap-1.5 h-9 overflow-x-auto no-scrollbar -mx-1 px-1 transition-colors w-full min-w-0 max-w-full ${
           isDragging ? "cursor-grabbing select-none" : "cursor-grab"
         }`}
       >
@@ -243,63 +324,84 @@ export function QuickChips({
 
           return (
             <div key={food.name} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={function handleClick() {
-                  // 若剛結束長按則不觸發選取
-                  if (isLongPressTriggeredRef.current) {
-                    isLongPressTriggeredRef.current = false;
-                    return;
-                  }
-                  onSelect(food.name, food.calories, food.protein);
-                }}
-                onContextMenu={function handleContextMenu(e) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setMenuTarget(food);
-                }}
-                onTouchStart={function handleTouchStart() {
-                  isLongPressTriggeredRef.current = false;
-                  clearLongPress();
-                  longPressTimerRef.current = setTimeout(() => {
-                    isLongPressTriggeredRef.current = true;
-                    if (typeof navigator !== "undefined" && navigator.vibrate) {
-                      navigator.vibrate(30);
-                    }
-                    setMenuTarget(food);
-                  }, 500);
-                }}
-                onTouchEnd={clearLongPress}
-                onTouchMove={clearLongPress}
-                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium bg-white text-foreground border transition-all whitespace-nowrap shadow-xs cursor-pointer select-none active:scale-95 ${
+              <div
+                className={`inline-flex items-center h-8 rounded-full bg-surface text-foreground border shadow-xs transition-[background-color,border-color,box-shadow] duration-150 ${
                   isMenuOpen
-                    ? "ring-2 ring-primary/40 border-primary/50 bg-black/5"
-                    : "border-black/8 hover:bg-black/3"
+                    ? "ring-2 ring-ring/50 border-ring bg-surface-subtle"
+                    : "border-border hover:border-foreground/25"
                 }`}
-                title="長按或右鍵可隱藏此標籤"
               >
-                <span className="font-medium">{food.name}</span>
-                <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
-                  {food.calories}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={function handleClick() {
+                    // 若剛結束長按則不觸發選取
+                    if (isLongPressTriggeredRef.current) {
+                      isLongPressTriggeredRef.current = false;
+                      return;
+                    }
+                    onSelect(food.name, food.calories, food.protein);
+                  }}
+                  onContextMenu={function handleContextMenu(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setMenuTarget(food);
+                  }}
+                  onTouchStart={function handleTouchStart() {
+                    isLongPressTriggeredRef.current = false;
+                    clearLongPress();
+                    longPressTimerRef.current = setTimeout(() => {
+                      isLongPressTriggeredRef.current = true;
+                      if (typeof navigator !== "undefined" && navigator.vibrate) {
+                        navigator.vibrate(30);
+                      }
+                      setMenuTarget(food);
+                    }, 500);
+                  }}
+                  onTouchEnd={clearLongPress}
+                  onTouchMove={clearLongPress}
+                  className={`inline-flex items-center gap-1.5 h-full text-xs font-medium hover:bg-surface-subtle transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer select-none active:scale-[0.97] ${
+                    onQuickAdd ? "pl-3 pr-2 rounded-l-full" : "px-3 rounded-full"
+                  }`}
+                  title="點擊帶入表單；長按或右鍵可隱藏此標籤"
+                >
+                  <span className="font-medium">{food.name}</span>
+                  <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-normal">
+                    {food.calories}
+                  </span>
+                </button>
+
+                {onQuickAdd && (
+                  <button
+                    type="button"
+                    onClick={function handleQuickAddClick(e) {
+                      e.stopPropagation();
+                      onQuickAdd(food.name, food.calories, food.protein);
+                    }}
+                    title={`一鍵直接記錄「${food.name}」(${food.calories} kcal)`}
+                    aria-label={`一鍵直接記錄 ${food.name} ${food.calories} 大卡`}
+                    className="h-full pl-1.5 pr-2 border-l border-border/80 rounded-r-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-subtle-hover transition-[transform,background-color,color] duration-150 active:scale-90 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[2.2]" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
               {/* 懸浮快捷操作選單 */}
               {isMenuOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute left-1/2 -translate-x-1/2 -top-10 z-30 flex items-center shadow-lg rounded-full bg-stone-900 text-white text-[11px] font-medium py-1 px-2.5 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150 border border-white/10"
+                  className="absolute left-1/2 -translate-x-1/2 -top-10 z-30 flex items-center shadow-lg rounded-full bg-primary text-primary-foreground text-[11px] font-medium py-1 px-2.5 whitespace-nowrap origin-bottom animate-popover-enter border border-border"
                 >
                   <button
                     type="button"
                     onClick={() => handleExecuteHide(food)}
-                    className="flex items-center gap-1.5 text-rose-300 hover:text-rose-200 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 hover:opacity-85 transition-opacity cursor-pointer"
                   >
-                    <EyeOff className="w-3 h-3 stroke-[2]" />
+                    <EyeOff className="w-3 h-3 stroke-2" aria-hidden="true" />
                     <span>隱藏此標籤</span>
                   </button>
                   {/* 微型倒三角指示器 */}
-                  <div className="absolute left-1/2 -translate-x-1/2 -bottom-1 border-solid border-t-stone-900 border-t-4 border-x-transparent border-x-4 border-b-0 w-0 h-0" />
+                  <div className="absolute left-1/2 -translate-x-1/2 -bottom-1 border-solid border-t-primary border-t-4 border-x-transparent border-x-4 border-b-0 w-0 h-0" />
                 </div>
               )}
             </div>
@@ -308,7 +410,7 @@ export function QuickChips({
 
         {/* 冷啟動保護提示：若當前餐別尚無紀錄 */}
         {frequentFoods.length === 0 && (
-          <span className="text-xs text-muted-foreground/70 py-1 px-1 whitespace-nowrap">
+          <span className="text-xs text-muted-foreground py-1 px-1 whitespace-nowrap">
             尚無{mealLabel}常用項目，新增紀錄後自動推薦
           </span>
         )}
@@ -318,37 +420,39 @@ export function QuickChips({
           <button
             type="button"
             onClick={onOpenLibrary}
-            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-xs font-medium bg-black/3 text-muted-foreground border border-dashed border-black/10 hover:text-foreground hover:bg-black/6 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-medium bg-surface-subtle text-muted-foreground border border-dashed border-input-border/60 hover:text-foreground hover:bg-surface-subtle-hover active:scale-95 transition-[transform,background-color,color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3 h-3 stroke-2" />
+            <Plus className="w-3 h-3 stroke-2" aria-hidden="true" />
             <span>更多</span>
           </button>
         )}
       </div>
 
       {/* Apple 風格 Toast 復原通知 */}
-      <AnimatePresence>
-        {toastItem && (
-          <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-stone-900/95 text-stone-100 backdrop-blur-md px-4 py-2.5 rounded-full shadow-xl border border-white/10 text-xs select-none"
-          >
-            <span className="truncate max-w-44">已隱藏「{toastItem.name}」</span>
-            <div className="w-px h-3.5 bg-white/20" />
-            <button
-              type="button"
-              onClick={handleExecuteUndo}
-              className="flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold cursor-pointer active:scale-95 transition-all"
+      <div role="status" aria-live="polite">
+        <AnimatePresence>
+          {toastItem && (
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-primary text-primary-foreground px-4 py-2.5 rounded-full shadow-xl border border-border text-xs select-none"
             >
-              <RotateCcw className="w-3 h-3 stroke-[2.2]" />
-              <span>復原</span>
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <span className="truncate max-w-44">已隱藏「{toastItem.name}」</span>
+              <div className="w-px h-3.5 bg-primary-foreground/25" />
+              <button
+                type="button"
+                onClick={handleExecuteUndo}
+                className="flex items-center gap-1 font-semibold underline underline-offset-2 hover:opacity-85 cursor-pointer active:scale-95 transition-[transform,opacity] duration-150"
+              >
+                <RotateCcw className="w-3 h-3 stroke-[2.2]" aria-hidden="true" />
+                <span>復原</span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

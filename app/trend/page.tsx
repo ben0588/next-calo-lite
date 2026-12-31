@@ -8,6 +8,7 @@ import { TrendSummaryCard } from "@/components/trend-summary-card";
 import { TrendNavPills } from "@/components/trend/trend-nav-pills";
 import { MonthlyBarChart } from "@/components/trend/monthly-bar-chart";
 import { YearlyBarChart } from "@/components/trend/yearly-bar-chart";
+import { PageTransition } from "@/components/ui/page-transition";
 import { useTrendTimeframe } from "@/hooks/useTrendTimeframe";
 import {
   aggregateWeeklyTrend,
@@ -145,19 +146,22 @@ export default function TrendPage() {
   // 水合保護：未掛載完成前呈現主體骨架屏
   if (!hasMounted) {
     return (
-      <div className="h-full flex flex-col gap-3 min-h-0 animate-pulse">
-        <div className="h-10 bg-card border border-border rounded-xl shrink-0" />
-        <div className="h-20 bg-card border border-border rounded-xl shrink-0" />
-        <div className="h-44 bg-card border border-border rounded-xl shrink-0" />
-        <div className="flex-1 bg-card/60 border border-border rounded-xl min-h-0" />
-      </div>
+      <PageTransition>
+        <div className="h-full flex flex-col gap-3 min-h-0 animate-pulse">
+          <div className="h-10 bg-card border border-border rounded-xl shrink-0" />
+          <div className="h-20 bg-card border border-border rounded-xl shrink-0" />
+          <div className="h-44 bg-card border border-border rounded-xl shrink-0" />
+          <div className="flex-1 bg-card/60 border border-border rounded-xl min-h-0" />
+        </div>
+      </PageTransition>
     );
   }
 
   const isSelectedDateOver = selectedDayTotalCalories > targetCalories;
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
+    <PageTransition>
+      <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
       {/* 頂部極簡導覽列：左側返回 + 右側週月年切換膠囊 */}
       <TrendNavPills
         mode={mode}
@@ -316,16 +320,16 @@ export default function TrendPage() {
                       >
                         <div className="flex flex-col gap-0.5">
                           <span className="font-medium text-foreground">{item.name}</span>
-                          <span className="text-3xs text-muted-foreground font-mono">
+                          <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                             {itemTime}
                           </span>
                         </div>
                         <div className="flex flex-col items-end">
-                          <span className="font-semibold text-foreground font-mono">
+                          <span className="font-semibold text-foreground font-mono tabular-nums">
                             {item.calories} kcal
                           </span>
                           {typeof item.protein === "number" && item.protein > 0 ? (
-                            <span className="text-[11px] font-medium text-muted-foreground font-mono">
+                            <span className="text-[11px] font-medium text-muted-foreground font-mono tabular-nums">
                               P: {Math.round(item.protein * 10) / 10}g
                             </span>
                           ) : null}
@@ -339,6 +343,7 @@ export default function TrendPage() {
           </>
         )}
       </section>
-    </div>
+      </div>
+    </PageTransition>
   );
 }

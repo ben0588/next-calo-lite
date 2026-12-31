@@ -158,9 +158,9 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
             <button
               type="button"
               onClick={() => setActiveTab("calories")}
-              className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+              className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                 activeTab === "calories"
-                  ? "bg-card text-foreground font-semibold shadow-xs"
+                  ? "bg-surface text-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -171,9 +171,9 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
               <button
                 type="button"
                 onClick={() => setActiveTab("weight")}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "weight"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -185,9 +185,9 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
               <button
                 type="button"
                 onClick={() => setActiveTab("waist")}
-                className={`px-2.5 py-1 text-xs rounded-full transition-all active:scale-95 cursor-pointer select-none ${
+                className={`min-w-17 px-2.5 py-1 text-xs text-center rounded-full transition-[transform,background-color,color] duration-150 active:scale-95 cursor-pointer select-none ${
                   activeTab === "waist"
-                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -322,7 +322,16 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
               return (
                 <g
                   key={bar.monthIndex}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${year} 年 ${bar.monthLabel}，月均 ${bar.avgCalories} 大卡，點擊檢視該月`}
                   onClick={() => onSelectMonth(bar.monthIndex)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectMonth(bar.monthIndex);
+                    }
+                  }}
                   className="cursor-pointer group"
                 >
                   {/* 1. 透明點擊感應熱區 */}
@@ -353,11 +362,11 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
                       width={BAR_WIDTH}
                       height={bar.height}
                       rx={CORNER_RADIUS}
-                      className={`transition-all duration-200 ${
+                      className={`transition-[fill,opacity] duration-150 ${
                         bar.isCurrentMonth
                           ? "fill-foreground"
                           : bar.isOver
-                          ? "fill-danger/90 hover:fill-danger"
+                          ? "fill-danger-fill/90 hover:fill-danger-fill"
                           : "fill-primary/80 hover:fill-primary"
                       }`}
                     />
@@ -466,7 +475,16 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
                   return (
                     <g
                       key={m.monthIndex}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${year} 年 ${m.monthLabel}${typeof m.avgValue === "number" ? `，月均 ${m.avgValue} ${unit}` : "，無紀錄"}，點擊檢視該月`}
                       onClick={() => onSelectMonth(m.monthIndex)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectMonth(m.monthIndex);
+                        }
+                      }}
                       className="cursor-pointer group"
                     >
                       {/* 透明全列觸控熱區 */}
@@ -501,7 +519,7 @@ export function YearlyBarChart(props: YearlyBarChartProps) {
                             fill="var(--color-background)"
                             stroke="var(--color-foreground)"
                             strokeWidth={m.isCurrentMonth ? "2.5" : "1.8"}
-                            className="transition-all"
+                            className="transition-[r,stroke-width]"
                           />
 
                           {/* 圓點上方標註月均數值 */}

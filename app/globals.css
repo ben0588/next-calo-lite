@@ -3,63 +3,126 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
-  /* 預設：淺色模式 (正統 Apple Glassmorphism & HIG：淡雅羊皮畫布 + 水潤毛玻璃卡片 + Apple Ink 墨黑按鈕 + 翡翠健康綠) */
+  /* ============================================================================
+   * 預設：淺色模式 (Apple Parchment + Frosted Glass + WCAG 2.2 AA 實測對比語意色)
+   * ============================================================================ */
   :root {
     color-scheme: light;
-    --color-background: #f5f5f7;        /* Apple Canvas 羊皮淺灰底色 */
-    --color-foreground: #1d1d1f;        /* Apple Ink 曜石墨黑主字 */
 
-    --color-card: rgba(255, 255, 255, 0.85); /* Apple 毛玻璃微透純白卡片 (配合 backdrop-blur) */
-    --color-card-foreground: #1d1d1f;   /* 卡片墨黑文字 */
+    /* 畫布與表面階梯 */
+    --color-background: #f5f5f7;                 /* Apple Parchment 畫布底 */
+    --color-foreground: #1d1d1f;                 /* Apple Ink 曜石墨黑 (16.66:1) */
 
-    --color-muted: #f2f2f7;             /* Apple System Gray 6 極淡乾淨灰 (膠囊槽底色) */
-    --color-muted-foreground: #86868b;  /* Apple 次要灰階 (副標題、單位、輔助文字) */
+    --color-card: rgba(255, 255, 255, 0.88);     /* 毛玻璃懸浮卡片 */
+    --color-card-solid: #ffffff;                 /* 實體白底 (彈窗/下拉選單防透字) */
+    --color-card-foreground: #1d1d1f;
 
-    --color-primary: #1d1d1f;           /* Apple 頂級墨黑主色 (按鈕一律為高雅深墨黑膠囊，杜絕廉價塑膠藍) */
-    --color-primary-foreground: #ffffff;/* 純白按鈕文字 */
+    --color-surface: #ffffff;                    /* 輸入框、膠囊選中態、次級白底鈕 */
+    --color-surface-subtle: rgba(0, 0, 0, 0.045);/* 淺層底槽 (膠囊軌道、微型徽章) */
+    --color-surface-subtle-hover: rgba(0, 0, 0, 0.085);
 
-    --color-accent: #0071e3;            /* Apple Action Blue (僅用於精緻文字連結與焦點光暈) */
+    --color-muted: #ebebf0;                      /* 次級區塊底色 */
+    --color-muted-foreground: #636366;           /* Apple System Gray 2 (5.50:1~5.93:1 通過 AA) */
+
+    /* 主行動與交互強調色 */
+    --color-primary: #1d1d1f;                    /* 唯一主 CTA 墨黑膠囊 */
+    --color-primary-foreground: #ffffff;
+
+    --color-accent: #0066cc;                     /* Apple Action Blue (5.51:1 通過 AA) */
     --color-accent-foreground: #ffffff;
 
-    --color-border: rgba(0, 0, 0, 0.08);/* Apple 精密微描邊 (透明細邊，不濁不厚) */
-    --color-danger: #ff3b30;            /* Apple 珊瑚紅 (警告/超標) */
-    --color-success: #34c759;           /* Apple Health 翡翠健康綠 (圓環進度、達標) */
+    /* 結構線、表單邊界 (WCAG 1.4.11 >= 3:1) 與焦點環 */
+    --color-border: rgba(0, 0, 0, 0.09);         /* 卡片/分隔線微描邊 */
+    --color-input-border: #8e8e93;               /* 表單元件邊界 (3.26:1 通過 1.4.11) */
+    --color-ring: #0066cc;                       /* 鍵盤焦點環 (5.57:1 通過 1.4.11) */
+
+    /* 狀態語意色：區分可讀文字色 (AA >= 4.5:1) 與鮮明圖形填色 */
+    --color-success: #16793b;                    /* 達標/赤字文字 (5.42:1 通過 AA) */
+    --color-success-fill: #30d158;               /* 圓環與進度條翡翠綠填色 */
+
+    --color-danger: #c92017;                     /* 警示/超標文字 (5.62:1 通過 AA) */
+    --color-danger-fill: #ff3b30;                /* 圓環/柱體珊瑚紅填色 */
+    --color-danger-solid: #c92017;               /* 實心危險按鈕 (白字 5.67:1 通過 AA) */
+    --color-danger-foreground: #ffffff;
+
+    --color-warning: #9a5b00;                    /* 代謝重置日/提醒文字 (4.91:1 通過 AA) */
+    --color-warning-fill: #f59e0b;               /* 重置日圖形填色 */
+    --color-warning-solid: #b45309;              /* 實心重置日選中鈕 (白字 5.02:1 通過 AA) */
+    --color-warning-foreground: #ffffff;
+
+    /* 動效緩動曲線 (Emil Design Eng) */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   }
 
-  /* 深色模式：依據 Apple Dark Mode (OLED Pure Black + Frosted Dark Glass) */
+  /* ============================================================================
+   * 深色模式 (Apple OLED Pure Black + Frosted Dark Glass + WCAG 2.2 AA 實測對比)
+   * ============================================================================ */
   [data-theme="dark"] {
-    --color-background: #000000;        /* OLED 純黑底 */
-    --color-foreground: #f5f5f7;        /* 潔淨白字 */
+    color-scheme: dark;
 
-    --color-card: rgba(28, 28, 30, 0.75); /* 深色毛玻璃懸浮卡片 */
+    --color-background: #000000;                 /* OLED 純黑底 */
+    --color-foreground: #f5f5f7;                 /* 潔淨白字 (16.45:1) */
+
+    --color-card: rgba(28, 28, 30, 0.82);        /* 深色毛玻璃懸浮卡片 */
+    --color-card-solid: #1c1c1e;                 /* 實體深灰底 (彈窗/下拉防透字) */
     --color-card-foreground: #f5f5f7;
 
-    --color-muted: rgba(255, 255, 255, 0.06); /* 深色極淡微透底 */
-    --color-muted-foreground: #8e8e93;
+    --color-surface: #2c2c2e;                    /* 深色輸入框與浮起表面 (12.80:1) */
+    --color-surface-subtle: rgba(255, 255, 255, 0.08);
+    --color-surface-subtle-hover: rgba(255, 255, 255, 0.14);
 
-    --color-primary: #ffffff;           /* 深色模式下主按鈕反轉為極致白膠囊 */
-    --color-primary-foreground: #000000;/* 深色按鈕黑字 */
+    --color-muted: #242426;                      /* 深色次級區塊底 */
+    --color-muted-foreground: #a1a1a6;           /* 深色次要灰 (5.42:1~8.16:1 通過 AA) */
 
-    --color-accent: #2997ff;
-    --color-accent-foreground: #ffffff;
+    --color-primary: #f5f5f7;                    /* 深色主按鈕反轉為潔白膠囊 */
+    --color-primary-foreground: #000000;
 
-    --color-border: rgba(255, 255, 255, 0.1); /* 深色精密邊框 */
-    --color-danger: #ff453a;
-    --color-success: #30d158;
+    --color-accent: #4da6ff;                     /* 深色天藍連結 (5.45:1~6.66:1 通過 AA) */
+    --color-accent-foreground: #000000;
+
+    --color-border: rgba(255, 255, 255, 0.12);   /* 深色精密細邊 */
+    --color-input-border: #86868b;               /* 深色表單邊界 (3.85:1 通過 1.4.11) */
+    --color-ring: #4da6ff;                       /* 深色鍵盤焦點環 (5.45:1) */
+
+    --color-success: #32d74b;                    /* 深色翡翠綠文字 (8.88:1 通過 AA) */
+    --color-success-fill: #30d158;
+
+    --color-danger: #ff6961;                     /* 深色珊瑚紅文字 (6.03:1 通過 AA) */
+    --color-danger-fill: #ff453a;
+    --color-danger-solid: #dc2626;               /* 深色實心危險鈕 (白字 4.83:1 通過 AA) */
+    --color-danger-foreground: #ffffff;
+
+    --color-warning: #fbbf24;                    /* 深色琥珀金文字 (7.74:1 通過 AA) */
+    --color-warning-fill: #f59e0b;
+    --color-warning-solid: #f59e0b;              /* 深色實心重置日鈕 (黑字 9.78:1 通過 AA) */
+    --color-warning-foreground: #000000;
+  }
+
+  html {
+    scrollbar-gutter: stable;
   }
 
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    caret-color: var(--color-accent);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    color: var(--color-foreground);
   }
 
   button,
   [role="button"],
   a {
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button:disabled,
@@ -67,9 +130,22 @@
     cursor: not-allowed;
   }
 
-  /* 解決 iOS Safari 聚焦小於 16px 輸入框時畫面強制自動放大 (Auto-Zoom) 的破版問題 */
+  /* 全域鍵盤焦點環保底（確保未覆寫元素具備清晰 3:1 以上焦點提示） */
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  /* Windows 深色模式下原生 <select> 下拉清單底色與字色同步 */
+  select,
+  select option {
+    background-color: var(--color-surface);
+    color: var(--color-foreground);
+  }
+
+  /* 解決 iOS Safari 聚焦小於 16px 可編輯輸入框時畫面強制自動放大 (Auto-Zoom) 的破版問題（排除 readOnly 顯示框避免高度抖動） */
   @media screen and (max-width: 768px) {
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([readonly]),
     select,
     textarea {
       font-size: 16px !important;
@@ -77,12 +153,16 @@
   }
 }
 
-/* 註冊至 Tailwind 樣式系統 */
+/* 註冊至 Tailwind v4 樣式系統 */
 @theme inline {
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
   --color-card: var(--color-card);
+  --color-card-solid: var(--color-card-solid);
   --color-card-foreground: var(--color-card-foreground);
+  --color-surface: var(--color-surface);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-surface-subtle-hover: var(--color-surface-subtle-hover);
   --color-muted: var(--color-muted);
   --color-muted-foreground: var(--color-muted-foreground);
   --color-primary: var(--color-primary);
@@ -90,8 +170,138 @@
   --color-accent: var(--color-accent);
   --color-accent-foreground: var(--color-accent-foreground);
   --color-border: var(--color-border);
+  --color-input-border: var(--color-input-border);
+  --color-ring: var(--color-ring);
   --color-danger: var(--color-danger);
+  --color-danger-fill: var(--color-danger-fill);
+  --color-danger-solid: var(--color-danger-solid);
+  --color-danger-foreground: var(--color-danger-foreground);
   --color-success: var(--color-success);
+  --color-success-fill: var(--color-success-fill);
+  --color-warning: var(--color-warning);
+  --color-warning-fill: var(--color-warning-fill);
+  --color-warning-solid: var(--color-warning-solid);
+  --color-warning-foreground: var(--color-warning-foreground);
+
+  /* GPU-only 互動入場動效 (取代無效的 tailwindcss-animate class) */
+  --animate-fade-in: calo-fade-in 180ms var(--ease-out) both;
+  --animate-overlay-enter: calo-fade-in 160ms var(--ease-out) both;
+  --animate-dialog-enter: calo-dialog-enter 200ms var(--ease-out) both;
+  --animate-popover-enter: calo-popover-enter 160ms var(--ease-out) both;
+
+  @keyframes calo-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes calo-dialog-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes calo-popover-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+}
+
+/* 遵循 prefers-reduced-motion：保留柔和淡入，移除位移與縮放 */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes calo-dialog-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes calo-popover-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Flatpickr 深色模式適配（杜絕夜間模式開啟日曆時出現刺眼白框） */
+[data-theme="dark"] .flatpickr-calendar {
+  background: var(--color-card-solid);
+  border-color: var(--color-border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  color: var(--color-foreground);
+}
+
+[data-theme="dark"] .flatpickr-calendar::before,
+[data-theme="dark"] .flatpickr-calendar::after {
+  border-bottom-color: var(--color-card-solid);
+}
+
+[data-theme="dark"] .flatpickr-months .flatpickr-month,
+[data-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+[data-theme="dark"] .flatpickr-weekdays,
+[data-theme="dark"] span.flatpickr-weekday {
+  background: var(--color-card-solid);
+  color: var(--color-foreground);
+  fill: var(--color-foreground);
+}
+
+[data-theme="dark"] .flatpickr-months .flatpickr-prev-month,
+[data-theme="dark"] .flatpickr-months .flatpickr-next-month {
+  color: var(--color-foreground);
+  fill: var(--color-foreground);
+}
+
+[data-theme="dark"] .flatpickr-day {
+  color: var(--color-foreground);
+}
+
+[data-theme="dark"] .flatpickr-day.flatpickr-disabled,
+[data-theme="dark"] .flatpickr-day.prevMonthDay,
+[data-theme="dark"] .flatpickr-day.nextMonthDay {
+  color: rgba(245, 245, 247, 0.28);
+}
+
+[data-theme="dark"] .flatpickr-day:hover,
+[data-theme="dark"] .flatpickr-day:focus {
+  background: var(--color-surface);
+  border-color: var(--color-surface);
+}
+
+[data-theme="dark"] .flatpickr-day.inRange {
+  background: rgba(77, 166, 255, 0.18);
+  border-color: transparent;
+  box-shadow: -5px 0 0 rgba(77, 166, 255, 0.18), 5px 0 0 rgba(77, 166, 255, 0.18);
+}
+
+[data-theme="dark"] .flatpickr-day.selected,
+[data-theme="dark"] .flatpickr-day.startRange,
+[data-theme="dark"] .flatpickr-day.endRange {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+[data-theme="dark"] .flatpickr-day.today {
+  border-color: var(--color-accent);
 }
 
 /* Apple 毛玻璃卡片與無捲軸工具類 */
@@ -110,4 +320,81 @@
     display: none;
   }
 }
-
+
+/* ============================================================================
+ * 原生 React 19 View Transitions 跨頁微過渡（精準克制、GPU 合成、支援 reduced-motion）
+ * ============================================================================ */
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-slide-x {
+  from {
+    translate: var(--vt-slide-offset, 24px) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* 停用 root 整頁截圖交叉淡出，讓持久 Header / Footer 與互動元素保持流暢不閃爍，且不建立 containing block */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* 預設淡入淡出（瀏覽器前進/後退鍵） */
+::view-transition-old(.vt-fade-out) {
+  animation: 120ms ease-out both vt-fade reverse;
+}
+::view-transition-new(.vt-fade-in) {
+  animation: 160ms var(--ease-out) 40ms both vt-fade;
+}
+
+/* 階層向前（首頁 -> 趨勢 / TDEE / 條款） */
+::view-transition-old(.vt-slide-to-left) {
+  --vt-slide-offset: -20px;
+  animation:
+    130ms ease-out both vt-fade reverse,
+    180ms var(--ease-out) both vt-slide-x reverse;
+}
+::view-transition-new(.vt-slide-from-right) {
+  --vt-slide-offset: 24px;
+  animation:
+    180ms var(--ease-out) 30ms both vt-fade,
+    210ms var(--ease-out) both vt-slide-x;
+}
+
+/* 階層返回（子頁 -> 首頁） */
+::view-transition-old(.vt-slide-to-right) {
+  --vt-slide-offset: 20px;
+  animation:
+    130ms ease-out both vt-fade reverse,
+    180ms var(--ease-out) both vt-slide-x reverse;
+}
+::view-transition-new(.vt-slide-from-left) {
+  --vt-slide-offset: -24px;
+  animation:
+    180ms var(--ease-out) 30ms both vt-fade,
+    210ms var(--ease-out) both vt-slide-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
