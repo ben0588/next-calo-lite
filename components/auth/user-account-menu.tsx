@@ -245,26 +245,26 @@ export function UserAccountMenu() {
             <span className="w-full h-full rounded-full bg-amber-500" />
           )}
           {!isSyncPaused && syncState === "syncing" && (
-            <span className="w-full h-full rounded-full bg-blue-500 animate-ping" />
+            <span className="w-full h-full rounded-full bg-accent animate-ping motion-reduce:animate-none" />
           )}
           {!isSyncPaused && syncState === "synced" && (
-            <span className="w-full h-full rounded-full bg-emerald-500" />
+            <span className="w-full h-full rounded-full bg-success-fill" />
           )}
           {!isSyncPaused && syncState === "error" && (
-            <span className="w-full h-full rounded-full bg-rose-500" />
+            <span className="w-full h-full rounded-full bg-danger-fill" />
           )}
           {!isSyncPaused && syncState === "offline" && (
-            <span className="w-full h-full rounded-full bg-neutral-400" />
+            <span className="w-full h-full rounded-full bg-muted-foreground/60" />
           )}
           {!isSyncPaused && syncState === "idle" && (
-            <span className="w-full h-full rounded-full bg-neutral-300" />
+            <span className="w-full h-full rounded-full bg-muted-foreground/40" />
           )}
         </span>
       </button>
 
-      {/* 展開之浮動卡片選單 (實體純白遮蔽底色，徹底消除底層 2346 kcal 透光疊字) */}
+      {/* 展開之浮動卡片選單 (實體底色防透字，從右上角原點展開) */}
       {isMenuOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-white text-foreground border border-border rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-64 bg-card-solid text-foreground border border-border rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.16)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.55)] p-3 z-50 flex flex-col gap-2.5 origin-top-right animate-popover-enter">
           {/* 使用者資訊摘要：左側官方品牌圓章，右側純淨姓名與信箱 */}
           <div className="flex items-center gap-2.5 px-2 py-1.5 border-b border-border/60">
             {/* 左側：官方品牌圓徽章 (Google 白底四色 / LINE 綠底泡泡，消除與頂部按鈕重複之首字) */}
@@ -292,7 +292,7 @@ export function UserAccountMenu() {
                 return (
                   <div
                     title="已連結 Google 帳號"
-                    className="w-9 h-9 rounded-full bg-white border border-border/80 shadow-2xs flex items-center justify-center shrink-0 select-none overflow-hidden"
+                    className="w-9 h-9 rounded-full bg-surface border border-border shadow-2xs flex items-center justify-center shrink-0 select-none overflow-hidden"
                   >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                       <path
@@ -342,12 +342,12 @@ export function UserAccountMenu() {
           </div>
 
           {/* 同步狀態資訊條 */}
-          <div className="bg-muted/50 rounded-xl p-2.5 flex items-center justify-between text-xs">
+          <div className="bg-muted/70 rounded-xl p-2.5 flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-2">
               {isSyncPaused ? (
                 <>
-                  <Pause className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span className="text-amber-600 font-medium truncate">
+                  <Pause className="w-3.5 h-3.5 text-warning shrink-0" aria-hidden="true" />
+                  <span className="text-warning font-medium truncate">
                     已暫停同步（本機模式）
                   </span>
                 </>
@@ -355,13 +355,13 @@ export function UserAccountMenu() {
                 <>
                   {syncState === "syncing" && (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 text-blue-500 animate-spin shrink-0" />
-                      <span className="text-blue-500 font-medium">雲端同步中...</span>
+                      <RefreshCw className="w-3.5 h-3.5 text-accent animate-spin shrink-0" aria-hidden="true" />
+                      <span className="text-accent font-medium">雲端同步中…</span>
                     </>
                   )}
                   {syncState === "synced" && (
                     <>
-                      <CloudCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CloudCheck className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
                       <span className="text-muted-foreground truncate">
                         同步於 {formatSyncTime(lastSyncedAt)}
                       </span>
@@ -369,21 +369,21 @@ export function UserAccountMenu() {
                   )}
                   {syncState === "error" && (
                     <>
-                      <CloudAlert className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                      <span className="text-rose-500 truncate" title={errorMessage || "同步失敗"}>
+                      <CloudAlert className="w-3.5 h-3.5 text-danger shrink-0" aria-hidden="true" />
+                      <span className="text-danger truncate" title={errorMessage || "同步失敗"}>
                         {errorMessage || "同步異常"}
                       </span>
                     </>
                   )}
                   {syncState === "offline" && (
                     <>
-                      <CloudOff className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                      <span className="text-neutral-400">目前離線</span>
+                      <CloudOff className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                      <span className="text-muted-foreground">目前離線</span>
                     </>
                   )}
                   {syncState === "idle" && (
                     <>
-                      <Cloud className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <Cloud className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                       <span className="text-muted-foreground">已就緒</span>
                     </>
                   )}
@@ -397,20 +397,21 @@ export function UserAccountMenu() {
                 <button
                   type="button"
                   onClick={() => resumeSync()}
-                  className="px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-2xs font-medium transition flex items-center gap-1 active:scale-95"
+                  className="px-2 py-1 rounded-lg bg-accent/12 hover:bg-accent/20 text-accent text-[11px] font-medium transition-colors flex items-center gap-1 active:scale-95"
                   title="恢復雲端同步"
                 >
-                  <Play className="w-3 h-3 fill-current" />
+                  <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                   <span>恢復</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => pauseSync()}
-                  className="p-1 rounded-md hover:bg-background text-muted-foreground hover:text-foreground transition active:scale-95"
+                  className="p-1 rounded-md hover:bg-surface text-muted-foreground hover:text-foreground transition-colors active:scale-95"
                   title="暫停雲端同步（維持登入）"
+                  aria-label="暫停雲端同步"
                 >
-                  <Pause className="w-3.5 h-3.5" />
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -418,12 +419,12 @@ export function UserAccountMenu() {
 
           {/* 同步異常時之安心提示（保證本地資料安全） */}
           {syncState === "error" && (
-            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-950 rounded-xl p-2 text-[11px] leading-relaxed flex flex-col gap-0.5">
-              <div className="font-semibold flex items-center gap-1 text-amber-600">
-                <CloudAlert className="w-3.5 h-3.5 shrink-0" />
+            <div className="bg-warning-fill/12 border border-warning-fill/25 text-foreground rounded-xl p-2 text-[11px] leading-relaxed flex flex-col gap-0.5">
+              <div className="font-semibold flex items-center gap-1 text-warning">
+                <CloudAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>雲端連線異常</span>
               </div>
-              <p className="text-muted-foreground text-2xs">
+              <p className="text-muted-foreground text-[11px]">
                 {errorMessage || "伺服器暫時無法回應"}。請放心，所有紀錄均完整安全地儲存在此裝置中，日常記錄完全不受影響。
               </p>
             </div>
@@ -439,9 +440,9 @@ export function UserAccountMenu() {
                 setIsConfirmOpen(true);
                 setIsMenuOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition text-left"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-danger hover:bg-danger/10 transition-colors text-left"
             >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>註銷並刪除雲端帳號</span>
             </button>
 
@@ -449,9 +450,9 @@ export function UserAccountMenu() {
             <button
               type="button"
               onClick={() => signOut()}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition text-left"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-left"
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>登出帳號</span>
             </button>
           </div>
@@ -465,7 +466,7 @@ export function UserAccountMenu() {
         onConfirm={handleConfirmDelete}
         title="確定註銷並刪除雲端帳號？"
         description="此操作將永久銷毀存放在伺服器上的所有備份快照、釋放您的連線配額名額，並為您登出帳號。您這台裝置上的飲食紀錄與身體指標將 100% 完整保留，轉換為純本機單機模式。"
-        confirmText={isDeleting ? "正在註銷抹除..." : "確定註銷刪除"}
+        confirmText={isDeleting ? "正在註銷抹除…" : "確定註銷刪除"}
         cancelText="取消"
         variant="danger"
         isLoading={isDeleting}

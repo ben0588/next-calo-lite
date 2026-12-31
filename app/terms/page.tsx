@@ -2,20 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollText, Mail, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { createAlternates, getSiteUrl } from "@/lib/alternatesMetadata";
+import { PageTransition } from "@/components/ui/page-transition";
+import {
+  createAlternates,
+  createPageOpenGraph,
+  createPageTwitter,
+  createPageUrl,
+  safeJsonLd,
+} from "@/lib/alternatesMetadata";
+
+const TERMS_DESCRIPTION =
+  "CaloLite 使用者條款說明服務性質、帳號責任、跨裝置同步資料範圍，以及您的資料自主權。";
 
 export const metadata: Metadata = {
   title: "服務條款 (Terms of Service)",
-  description:
-    "CaloLite 使用者條款說明服務性質、帳號責任、跨裝置同步資料範圍，以及您的資料自主權。",
+  description: TERMS_DESCRIPTION,
   alternates: createAlternates("/terms"),
+  openGraph: createPageOpenGraph({
+    title: "服務條款 (Terms of Service) ｜ CaloLite 輕卡日記",
+    description: TERMS_DESCRIPTION,
+    path: "/terms",
+  }),
+  twitter: createPageTwitter({
+    title: "服務條款 (Terms of Service) ｜ CaloLite 輕卡日記",
+    description: TERMS_DESCRIPTION,
+  }),
 };
 
 export default function TermsPage() {
-  const siteUrl = getSiteUrl().replace(/\/$/, "");
-
-  // Schema.org BreadcrumbList 麵包屑導航結構化資料
-  // 提供搜尋引擎解析「首頁 > 服務條款」路徑階層
+  // Schema.org BreadcrumbList 麵包屑導航結構化資料（對齊 trailingSlash: true）
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -24,29 +39,30 @@ export default function TermsPage() {
         "@type": "ListItem",
         position: 1,
         name: "首頁",
-        item: siteUrl,
+        item: createPageUrl("/"),
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "服務條款",
-        item: `${siteUrl}/terms`,
+        item: createPageUrl("/terms"),
       },
     ],
   };
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
+    <PageTransition>
+      <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
       {/* 注入結構化資料 JSON-LD */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <PageHeader
         backHref="/"
         backLabel="返回紀錄"
         rightElement={
-          <span className="text-3xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
+          <span className="text-[11px] font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
             Terms of Service
           </span>
         }
@@ -54,23 +70,23 @@ export default function TermsPage() {
 
       <section className="shrink-0 bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <ScrollText className="w-4.5 h-4.5 text-foreground stroke-[1.8]" />
-          <h2 className="text-sm font-semibold text-foreground tracking-tight">
+          <ScrollText className="w-4.5 h-4.5 text-foreground stroke-[1.8]" aria-hidden="true" />
+          <h1 className="text-sm font-semibold text-foreground tracking-tight">
             使用者條款 (Terms of Service)
-          </h2>
+          </h1>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           歡迎使用 CaloLite (輕卡日記)。使用本服務即代表您同意以下條款。請在使用前詳閱本文件。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-09</p>
+        <p className="text-[11px] text-muted-foreground">最後更新日期：2026-10-09</p>
       </section>
 
       <div className="flex-1 flex flex-col gap-2.5 min-h-0">
         {/* 條款 1：服務性質 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">1</span>
-            <h3 className="text-xs font-semibold text-card-foreground">服務性質與適用範圍</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">1</span>
+            <h2 className="text-xs font-semibold text-card-foreground">服務性質與適用範圍</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
             <p>CaloLite 是一套以 <strong className="text-foreground">本機優先 (Local-First)</strong> 為核心設計的個人飲食熱量記帳與身體指標追蹤工具，提供免費使用。</p>
@@ -81,8 +97,8 @@ export default function TermsPage() {
         {/* 條款 2：帳號與資料責任 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">2</span>
-            <h3 className="text-xs font-semibold text-card-foreground">帳號與資料責任</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">2</span>
+            <h2 className="text-xs font-semibold text-card-foreground">帳號與資料責任</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
             <p>您使用 Google 或 LINE 帳號登入時，須確保您有權使用該帳號，並應妥善保管您的裝置與登入憑證。</p>
@@ -95,8 +111,8 @@ export default function TermsPage() {
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">3</span>
-              <h3 className="text-xs font-semibold text-card-foreground">跨裝置同步（選用功能）</h3>
+              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">3</span>
+              <h2 className="text-xs font-semibold text-card-foreground">跨裝置同步（選用功能）</h2>
             </div>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">Opt-in</span>
           </div>
@@ -114,8 +130,8 @@ export default function TermsPage() {
         {/* 條款 4：禁止行為 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">4</span>
-            <h3 className="text-xs font-semibold text-card-foreground">服務使用規範（禁止行為）</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">4</span>
+            <h2 className="text-xs font-semibold text-card-foreground">服務使用規範（禁止行為）</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
             <p>使用本服務時，您不得：</p>
@@ -125,7 +141,7 @@ export default function TermsPage() {
               <li>上傳包含惡意程式碼的備份檔案</li>
               <li>冒用他人帳號或身份進行操作</li>
             </ul>
-            <p className="text-3xs text-muted-foreground pt-0.5">
+            <p className="text-[11px] text-muted-foreground pt-0.5">
               若使用者蓄意違反上述規範，本服務有權不經事先通知，逕行暫停或終止該帳號之跨裝置同步服務，並得自雲端伺服器中清理其同步備份。
             </p>
           </div>
@@ -134,8 +150,8 @@ export default function TermsPage() {
         {/* 條款 5：智慧財產權 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">5</span>
-            <h3 className="text-xs font-semibold text-card-foreground">智慧財產權</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">5</span>
+            <h2 className="text-xs font-semibold text-card-foreground">智慧財產權</h2>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed pl-7">CaloLite 的程式碼、設計與品牌識別，均為本服務提供者所有。您記錄的個人飲食與身體指標資料的所有權歸屬您個人，本服務不主張對使用者個人資料的所有權。</p>
         </div>
@@ -143,13 +159,13 @@ export default function TermsPage() {
         {/* 條款 6：責任限制與雲端服務免責聲明 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
-            <h3 className="text-xs font-semibold text-card-foreground">責任限制與服務變更（免責聲明）</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">6</span>
+            <h2 className="text-xs font-semibold text-card-foreground">責任限制與服務變更（免責聲明）</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
             <p>CaloLite 是由個人獨立開發與維護的免費極簡工具，所有功能均以「現狀 (AS-IS)」及「現有」基礎提供，不作任何明示或暗示的持續性、可用性或零錯誤保證。</p>
             <p>本服務之跨裝置同步功能仰賴第三方免費雲端基礎設施。若發生包括但不限於：雲端伺服器中斷、免費額度耗盡、服務異動、架構調整或不可抗力之意外事故，導致雲端資料損毀、快照遺失或無法恢復，本服務提供者不負擔任何資料復原、賠償或補償之法律責任。</p>
-            <div className="bg-amber-500/10 text-amber-900 p-2.5 rounded-lg text-2xs leading-relaxed border border-amber-500/20">
+            <div className="bg-warning-fill/12 text-warning p-2.5 rounded-lg text-[11px] leading-relaxed border border-warning-fill/25">
               💡 <strong>重要提醒（本機優先原則）：</strong>CaloLite 採用 Local-First 架構，您的所有歷史紀錄均最先且完整儲存於您個人的瀏覽器中。為確保長期資料安全，建議您定期使用「設定 &gt; 匯出資料」功能，將記錄儲存為 JSON 備份檔妥善保存。
             </div>
             <p>我們保留隨時修改、暫停或終止本服務之權利。修訂後條款自網頁公布日起即時生效，繼續使用本服務即代表您知悉並同意受修訂後條款拘束。</p>
@@ -159,8 +175,8 @@ export default function TermsPage() {
         {/* 條款 7：意見反映與友好協商 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
-            <h3 className="text-xs font-semibold text-card-foreground">意見反映與友好協商</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">7</span>
+            <h2 className="text-xs font-semibold text-card-foreground">意見反映與友好協商</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2">
             <p>CaloLite 是由個人獨立開發與維護的免費極簡工具。若您在使用過程中有任何疑問、功能建議或反饋，我們期盼以最友善的方式，透過專屬電子郵件直接與我們交流討論。若有爭議協商不成，雙方同意以中華民國法律為準據法，並以臺灣臺北地方法院為第一審管轄法院：</p>
@@ -186,6 +202,7 @@ export default function TermsPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   );
 }

@@ -39,7 +39,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={handleReload}
-            className="mt-2 inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-all active:scale-95 shadow-xs cursor-pointer"
+            className="mt-2 inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-[transform,opacity] duration-150 active:scale-95 shadow-xs cursor-pointer"
           >
             <RotateCcw className="w-4 h-4 stroke-[1.8]" />
             <span>重新載入應用程式</span>

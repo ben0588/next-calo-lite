@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { X, Search, EyeOff, RotateCcw } from "lucide-react";
+
+const emptySubscribe = () => () => {};
 import { CaloEntry, useCalo } from "@/components/providers/calo-provider";
 import {
   MealType,
@@ -56,6 +59,7 @@ export function FoodLibraryDrawer({
   onSelect,
 }: FoodLibraryDrawerProps) {
   const { hiddenTags, hiddenTagSet, hideTag, unhideTag } = useCalo();
+  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const [selectedTab, setSelectedTab] = useState<TabType>(defaultMeal);
   const [searchQuery, setSearchQuery] = useState("");
@@ -170,18 +174,18 @@ export function FoodLibraryDrawer({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) {
+  if (!isOpen || !isMounted) {
     return null;
   }
 
   const isHiddenTab = selectedTab === "hidden";
 
-  return (
+  const drawerContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* 背景遮罩 */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-background/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs animate-overlay-enter"
       />
 
       {/* 垂直水平置中對話框容器 */}
@@ -189,10 +193,10 @@ export function FoodLibraryDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="library-modal-title"
-        className="relative w-full max-w-md bg-card border border-border rounded-2xl p-3.5 shadow-2xl z-10 max-h-[85vh] flex flex-col gap-2 animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-md bg-card-solid border border-border rounded-2xl p-3.5 shadow-2xl z-10 max-h-[85vh] flex flex-col gap-2 animate-dialog-enter"
       >
-        {/* 頂部標題列（標題與計數內聯水平排列，釋放垂直空間） */}
-        <div className="flex items-center justify-between pb-0.5">
+        {/* 頂部標題列（固定高度 h-7，切換已隱藏分頁隱藏「管理」鈕時零抖動） */}
+        <div className="flex items-center justify-between h-7 shrink-0">
           <div className="flex items-baseline gap-2 min-w-0">
             <h2 id="library-modal-title" className="text-sm font-semibold text-foreground truncate">
               歷史常用標籤庫
@@ -211,7 +215,7 @@ export function FoodLibraryDrawer({
                 onClick={() => setIsManageMode((prev) => !prev)}
                 className={`text-[11px] font-medium px-2 py-0.5 rounded-md transition-colors active:scale-95 cursor-pointer ${
                   isManageMode
-                    ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold"
+                    ? "bg-danger/12 text-danger font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
@@ -221,9 +225,10 @@ export function FoodLibraryDrawer({
             <button
               type="button"
               onClick={onClose}
+              aria-label="關閉歷史常用標籤庫"
               className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-95"
             >
-              <X className="w-4 h-4 stroke-[1.8]" />
+              <X className="w-4 h-4 stroke-[1.8]" aria-hidden="true" />
               <span className="sr-only">關閉</span>
             </button>
           </div>
@@ -231,20 +236,21 @@ export function FoodLibraryDrawer({
 
         {/* 搜尋框（緊湊高度） */}
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground stroke-[1.8]" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground stroke-[1.8]" aria-hidden="true" />
           <input
             type="text"
+            aria-label={isHiddenTab ? "搜尋已隱藏標籤名稱" : "搜尋歷史食物名稱"}
             value={searchQuery}
             onChange={function handleChange(e) {
               setSearchQuery(e.target.value);
             }}
-            placeholder={isHiddenTab ? "搜尋已隱藏標籤名稱..." : "搜尋歷史食物名稱..."}
-            className="w-full bg-white border border-border text-foreground placeholder:text-muted-foreground rounded-lg pl-8 pr-3 py-1.5 text-xs shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10 transition"
+            placeholder={isHiddenTab ? "搜尋已隱藏標籤名稱…" : "搜尋歷史食物名稱…"}
+            className="w-full bg-surface border border-input-border/75 text-foreground placeholder:text-muted-foreground rounded-lg pl-8 pr-3 py-1.5 text-xs shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 transition-[border-color,box-shadow] duration-150"
           />
         </div>
 
         {/* 分頁膠囊切換列（強制 flex 橫向單排等分，杜絕垂直跑版） */}
-        <div className="flex items-center gap-1 bg-muted/50 p-0.5 rounded-lg border border-border/70 select-none w-full">
+        <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/70 select-none w-full">
           {TAB_OPTIONS.map(function renderTab(tab) {
             const isSelected = selectedTab === tab.id;
             const isHiddenOption = tab.id === "hidden";
@@ -260,13 +266,13 @@ export function FoodLibraryDrawer({
                 }}
                 className={`flex-1 py-1 rounded-md text-[11px] font-medium transition-colors duration-150 active:scale-95 text-center border relative min-w-0 ${
                   isSelected
-                    ? "bg-card text-foreground font-semibold shadow-2xs border-border/60"
+                    ? "bg-surface text-foreground font-semibold shadow-2xs border-border/60"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <span className="truncate">{tab.label}</span>
                 {isHiddenOption && hiddenTags.length > 0 && (
-                  <span className="ml-0.5 text-[9px] px-1 py-0.2 bg-muted text-muted-foreground rounded-full">
+                  <span className="ml-0.5 text-[10px] px-1 bg-muted text-muted-foreground rounded-full font-mono tabular-nums">
                     {hiddenTags.length}
                   </span>
                 )}
@@ -275,8 +281,8 @@ export function FoodLibraryDrawer({
           })}
         </div>
 
-        {/* 食物項目清單 */}
-        <div className="flex-1 overflow-y-auto no-scrollbar -mx-1 px-1 divide-y divide-border/40 min-h-55">
+        {/* 食物項目清單（保留捲動線索並防止捲動穿透背景） */}
+        <div className="flex-1 overflow-y-auto overscroll-contain -mx-1 px-1 divide-y divide-border/50 min-h-55">
           {/* A. 已隱藏分頁 */}
           {isHiddenTab ? (
             filteredHiddenTags.length === 0 ? (
@@ -310,9 +316,9 @@ export function FoodLibraryDrawer({
                     <button
                       type="button"
                       onClick={() => unhideTag(item.normalizedName)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 rounded-md transition-colors active:scale-95 shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-accent bg-accent/10 hover:bg-accent/18 rounded-md transition-colors active:scale-95 shrink-0 cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3 stroke-[2]" />
+                      <RotateCcw className="w-3 h-3 stroke-2" aria-hidden="true" />
                       <span>恢復推薦</span>
                     </button>
                   </div>
@@ -375,10 +381,11 @@ export function FoodLibraryDrawer({
                       <button
                         type="button"
                         onClick={() => hideTag(food.name)}
-                        className="p-1.5 ml-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors active:scale-95 cursor-pointer shrink-0"
+                        className="p-1.5 ml-2 text-danger hover:bg-danger/12 rounded-md transition-colors active:scale-95 cursor-pointer shrink-0"
                         title="自常用標籤中排除此食物"
+                        aria-label={`隱藏 ${food.name}`}
                       >
-                        <EyeOff className="w-3.5 h-3.5 stroke-[2]" />
+                        <EyeOff className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
                         <span className="sr-only">隱藏此食物</span>
                       </button>
                     )}
@@ -391,4 +398,6 @@ export function FoodLibraryDrawer({
       </div>
     </div>
   );
+
+  return createPortal(drawerContent, document.body);
 }

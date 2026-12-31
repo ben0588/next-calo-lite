@@ -1,16 +1,29 @@
 import type { Metadata } from "next";
-import { createAlternates, getSiteUrl } from "@/lib/alternatesMetadata";
+import {
+  createAlternates,
+  createPageOpenGraph,
+  createPageTwitter,
+  createPageUrl,
+  safeJsonLd,
+} from "@/lib/alternatesMetadata";
+
+const TREND_TITLE = "多維度熱量與體態趨勢 (週 / 月 / 年)";
+const TREND_DESCRIPTION =
+  "回顧週、月、年長短期飲食熱量累積、赤字盈餘分析、體重與腰圍體態走勢圖，全方位掌握減重減脂與健康進度。";
 
 export const metadata: Metadata = {
-  title: "多維度熱量與體態趨勢 (週 / 月 / 年)",
-  description:
-    "回顧週、月、年長短期飲食熱量累積、赤字盈餘分析、體重與腰圍體態走勢圖，全方位掌握減重減脂與健康進度。",
+  title: TREND_TITLE,
+  description: TREND_DESCRIPTION,
   alternates: createAlternates("/trend"),
-  openGraph: {
-    title: "多維度熱量與體態趨勢 (週 / 月 / 年) ｜ CaloLite 輕卡日記",
-    description:
-      "回顧週、月、年長短期飲食熱量累積、赤字盈餘分析、體重與腰圍體態走勢圖。",
-  },
+  openGraph: createPageOpenGraph({
+    title: `${TREND_TITLE} ｜ CaloLite 輕卡日記`,
+    description: TREND_DESCRIPTION,
+    path: "/trend",
+  }),
+  twitter: createPageTwitter({
+    title: `${TREND_TITLE} ｜ CaloLite 輕卡日記`,
+    description: TREND_DESCRIPTION,
+  }),
 };
 
 export default function TrendLayout({
@@ -18,10 +31,7 @@ export default function TrendLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const siteUrl = getSiteUrl().replace(/\/$/, "");
-
-  // Schema.org BreadcrumbList 麵包屑導航結構化資料
-  // 提供 Google 搜尋結果呈現「首頁 > 多維度熱量與體態趨勢」之結構化層級路徑
+  // Schema.org BreadcrumbList 麵包屑導航結構化資料（對齊 trailingSlash: true）
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -30,13 +40,13 @@ export default function TrendLayout({
         "@type": "ListItem",
         position: 1,
         name: "首頁",
-        item: siteUrl,
+        item: createPageUrl("/"),
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "多維度熱量與體態趨勢",
-        item: `${siteUrl}/trend`,
+        item: createPageUrl("/trend"),
       },
     ],
   };
@@ -45,8 +55,9 @@ export default function TrendLayout({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
+      <h1 className="sr-only">多維度熱量與體態趨勢分析（週 / 月 / 年）</h1>
       {children}
     </>
   );

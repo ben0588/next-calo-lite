@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { X, AlertTriangle, AlertCircle, Info, Loader2 } from "lucide-react";
+
+const emptySubscribe = () => () => {};
 
 export interface ConfirmDialogProps {
   /** 控制彈窗顯示與否 */
@@ -42,59 +45,68 @@ export function ConfirmDialog({
   variant = "default",
   isLoading = false,
 }: ConfirmDialogProps) {
-  // 監聽鍵盤 ESC 鍵自動關閉
+  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  // 監聽鍵盤 ESC 鍵自動關閉並鎖定背景捲動
   useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen && !isLoading) {
+      if (e.key === "Escape" && !isLoading) {
         onClose();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen, isLoading, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !isMounted) return null;
 
-  // 根據 variant 決定圖示與色彩
+  // 根據 variant 決定圖示與色彩 (全面通過 WCAG 2.2 AA 對比度)
   const getVariantStyles = () => {
     switch (variant) {
       case "danger":
         return {
-          iconBg: "bg-rose-500/10 text-rose-500",
-          icon: <AlertCircle className="w-5 h-5 stroke-2" />,
+          iconBg: "bg-danger/12 text-danger",
+          icon: <AlertCircle className="w-5 h-5 stroke-2" aria-hidden="true" />,
           confirmBtn:
-            "bg-rose-600 hover:bg-rose-700 text-white shadow-xs focus:ring-rose-500/20 active:scale-[0.98]",
+            "bg-danger-solid hover:opacity-90 text-danger-foreground shadow-xs active:scale-[0.98]",
         };
       case "warning":
         return {
-          iconBg: "bg-amber-500/10 text-amber-500",
-          icon: <AlertTriangle className="w-5 h-5 stroke-2" />,
+          iconBg: "bg-warning-fill/12 text-warning",
+          icon: <AlertTriangle className="w-5 h-5 stroke-2" aria-hidden="true" />,
           confirmBtn:
-            "bg-amber-600 hover:bg-amber-700 text-white shadow-xs focus:ring-amber-500/20 active:scale-[0.98]",
+            "bg-warning-solid hover:opacity-90 text-warning-foreground shadow-xs active:scale-[0.98]",
         };
       case "success":
         return {
-          iconBg: "bg-emerald-500/10 text-emerald-500",
-          icon: <Info className="w-5 h-5 stroke-2" />,
+          iconBg: "bg-success/12 text-success",
+          icon: <Info className="w-5 h-5 stroke-2" aria-hidden="true" />,
           confirmBtn:
-            "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs focus:ring-emerald-500/20 active:scale-[0.98]",
+            "bg-primary hover:opacity-90 text-primary-foreground shadow-xs active:scale-[0.98]",
         };
       case "default":
       default:
         return {
           iconBg: "bg-primary/10 text-primary",
-          icon: <Info className="w-5 h-5 stroke-2" />,
+          icon: <Info className="w-5 h-5 stroke-2" aria-hidden="true" />,
           confirmBtn:
-            "bg-foreground text-background hover:bg-foreground/90 shadow-xs focus:ring-foreground/20 active:scale-[0.98]",
+            "bg-primary text-primary-foreground hover:opacity-90 shadow-xs active:scale-[0.98]",
         };
     }
   };
 
   const currentVariant = getVariantStyles();
 
-  return (
+  const dialogContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-overlay-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isLoading) {
           onClose();
@@ -104,7 +116,7 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="relative w-full max-w-sm bg-card text-card-foreground border border-border rounded-2xl shadow-xl p-5 sm:p-6 flex flex-col gap-4 animate-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-sm bg-card-solid text-card-foreground border border-border rounded-2xl shadow-xl p-5 sm:p-6 flex flex-col gap-4 animate-dialog-enter">
         {/* 右上角關閉 X 按鈕 */}
         {!isLoading && (
           <button
@@ -163,4 +175,6 @@ export function ConfirmDialog({
       </div>
     </div>
   );
+
+  return createPortal(dialogContent, document.body);
 }

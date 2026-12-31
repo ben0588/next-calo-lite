@@ -1,7 +1,25 @@
 import type { NextConfig } from "next";
+import os from "node:os";
+
+// 開發環境自動收集本機區域網路 IPv4，避免 DHCP 變更 IP 後被 Next.js 16 allowedDevOrigins 擋住資源載入
+function getLocalDevOrigins(): string[] {
+  const origins = new Set<string>(["192.168.68.54", "192.168.68.60"]);
+  if (process.env.NODE_ENV !== "production") {
+    const interfaces = os.networkInterfaces();
+    for (const group of Object.values(interfaces)) {
+      if (!group) continue;
+      for (const addr of group) {
+        if (addr.family === "IPv4" && !addr.internal) {
+          origins.add(addr.address);
+        }
+      }
+    }
+  }
+  return Array.from(origins);
+}
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ['192.168.68.54'],   // 測試用接受來源 (從手機連)
+  allowedDevOrigins: getLocalDevOrigins(), // 開發環境允許同區網手機/瀏覽器存取 dev 資源
   images: {
     // formats: ["image/avif", "image/webp"], // 原本自動轉換 webp 如果要其他格式打開
     dangerouslyAllowSVG: true,

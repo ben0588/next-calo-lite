@@ -2,20 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, ExternalLink, Cloud, Mail, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { createAlternates, getSiteUrl } from "@/lib/alternatesMetadata";
+import { PageTransition } from "@/components/ui/page-transition";
+import {
+  createAlternates,
+  createPageOpenGraph,
+  createPageTwitter,
+  createPageUrl,
+  safeJsonLd,
+} from "@/lib/alternatesMetadata";
+
+const PRIVACY_DESCRIPTION =
+  "CaloLite 隱私權政策：本機優先儲存、選用雲端同步、Vercel Analytics 匿名統計，完整說明各第三方服務的資料使用方式。";
 
 export const metadata: Metadata = {
   title: "隱私權政策",
-  description:
-    "CaloLite 隱私權政策：本機優先儲存、選用雲端同步、Vercel Analytics 匿名統計，完整說明各第三方服務的資料使用方式。",
+  description: PRIVACY_DESCRIPTION,
   alternates: createAlternates("/privacy"),
+  openGraph: createPageOpenGraph({
+    title: "隱私權政策 ｜ CaloLite 輕卡日記",
+    description: PRIVACY_DESCRIPTION,
+    path: "/privacy",
+  }),
+  twitter: createPageTwitter({
+    title: "隱私權政策 ｜ CaloLite 輕卡日記",
+    description: PRIVACY_DESCRIPTION,
+  }),
 };
 
 export default function PrivacyPage() {
-  const siteUrl = getSiteUrl().replace(/\/$/, "");
-
-  // Schema.org BreadcrumbList 麵包屑導航結構化資料
-  // 提供搜尋引擎解析「首頁 > 隱私權政策」路徑階層
+  // Schema.org BreadcrumbList 麵包屑導航結構化資料（對齊 trailingSlash: true）
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -24,30 +39,31 @@ export default function PrivacyPage() {
         "@type": "ListItem",
         position: 1,
         name: "首頁",
-        item: siteUrl,
+        item: createPageUrl("/"),
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "隱私權政策",
-        item: `${siteUrl}/privacy`,
+        item: createPageUrl("/privacy"),
       },
     ],
   };
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
+    <PageTransition>
+      <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
       {/* 注入結構化資料 JSON-LD */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       {/* 通用頂部返回導覽列 */}
       <PageHeader
         backHref="/"
         backLabel="返回紀錄"
         rightElement={
-          <span className="text-3xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
+          <span className="text-[11px] font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
             Privacy Policy
           </span>
         }
@@ -56,15 +72,15 @@ export default function PrivacyPage() {
       {/* 隱私承諾標題卡片 */}
       <section className="shrink-0 bg-card border border-border rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4.5 h-4.5 text-foreground stroke-[1.8]" />
-          <h2 className="text-sm font-semibold text-foreground tracking-tight">
+          <ShieldCheck className="w-4.5 h-4.5 text-foreground stroke-[1.8]" aria-hidden="true" />
+          <h1 className="text-sm font-semibold text-foreground tracking-tight">
             隱私權政策 (Privacy Policy)
-          </h2>
+          </h1>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           CaloLite 是一套秉持極簡與隱私自主的個人飲食速記工具。我們深信生活數據應完全由您個人掌控。本文件說明本服務涉及的所有資料收集與處理方式。
         </p>
-        <p className="text-3xs text-muted-foreground">最後更新日期：2026-10-09</p>
+        <p className="text-[11px] text-muted-foreground">最後更新日期：2026-10-09</p>
       </section>
 
       {/* 核心條款卡片列表 */}
@@ -72,8 +88,8 @@ export default function PrivacyPage() {
         {/* 條款 1：本機優先與儲存技術 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">1</span>
-            <h3 className="text-xs font-semibold text-card-foreground">本機優先儲存與功能性技術 (Local-First & Storage) — 預設行為</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">1</span>
+            <h2 className="text-xs font-semibold text-card-foreground">本機優先儲存與功能性技術 (Local-First & Storage) — 預設行為</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1.5">
             <p>
@@ -92,8 +108,8 @@ export default function PrivacyPage() {
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">2</span>
-              <h3 className="text-xs font-semibold text-card-foreground">雲端跨裝置同步（選用功能）</h3>
+              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">2</span>
+              <h2 className="text-xs font-semibold text-card-foreground">雲端跨裝置同步（選用功能）</h2>
             </div>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border flex items-center gap-1">
               <Cloud className="w-2.5 h-2.5" />
@@ -133,7 +149,7 @@ export default function PrivacyPage() {
             </div>
 
             {/* Google API Services User Data Policy 合規聲明 (Google OAuth 審核必填) */}
-            <div className="pt-2 border-t border-border/60 text-3xs text-muted-foreground leading-relaxed space-y-1">
+            <div className="pt-2 border-t border-border/60 text-[11px] text-muted-foreground leading-relaxed space-y-1">
               <p>
                 <strong>Google API 政策遵循聲明</strong>：CaloLite 對自 Google API 接收之資訊的使用與向任何其他應用程式的移轉，均恪遵《
                 <a
@@ -154,8 +170,8 @@ export default function PrivacyPage() {
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">3</span>
-              <h3 className="text-xs font-semibold text-card-foreground">匿名造訪人次統計 (Privacy-Friendly Analytics)</h3>
+              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">3</span>
+              <h2 className="text-xs font-semibold text-card-foreground">匿名造訪人次統計 (Privacy-Friendly Analytics)</h2>
             </div>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">Vercel Analytics</span>
           </div>
@@ -167,7 +183,7 @@ export default function PrivacyPage() {
               <li><strong className="text-foreground">24 小時自動捨棄</strong>：訪客工作階段最長僅暫存 24 小時即自動銷毀，不永久儲存。</li>
               <li><strong className="text-foreground">遵循國際隱私標準</strong>：嚴格符合 GDPR 等全球資料保護規範。</li>
             </ul>
-            <p className="text-3xs text-muted-foreground pt-0.5">您的具體飲食生活與個人數值永遠保持 100% 本機私密，絕不包含在任何統計數據中。</p>
+            <p className="text-[11px] text-muted-foreground pt-0.5">您的具體飲食生活與個人數值永遠保持 100% 本機私密，絕不包含在任何統計數據中。</p>
           </div>
           <div className="pl-7 pt-2 border-t border-border/60">
             <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-primary transition-colors">
@@ -180,8 +196,8 @@ export default function PrivacyPage() {
         {/* 條款 4：搜尋引擎診斷與健康監控 (Google Search Console) */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">4</span>
-            <h3 className="text-xs font-semibold text-card-foreground">搜尋引擎診斷與健康監控 (Google Search Console)</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">4</span>
+            <h2 className="text-xs font-semibold text-card-foreground">搜尋引擎診斷與健康監控 (Google Search Console)</h2>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed pl-7">
             本站使用 Google Search Console 等標準工具監控公開網站的檢索健康度、網路安全性與搜尋收錄狀態。此服務僅針對本站公開靜態網頁進行技術診斷，絕不存取、讀取或傳輸您儲存於瀏覽器本地端的任何個人飲食記錄。
@@ -191,8 +207,8 @@ export default function PrivacyPage() {
         {/* 條款 5：完整掌控權 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">5</span>
-            <h3 className="text-xs font-semibold text-card-foreground">完整的資料掌控權 (Data Ownership)</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">5</span>
+            <h2 className="text-xs font-semibold text-card-foreground">完整的資料掌控權 (Data Ownership)</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-1">
             <p>您的數據永遠屬於您。您可以隨時在主頁點擊設定按鈕執行「匯出備份」保存標準 JSON 歷史檔案，或於設定中點擊「<strong className="text-foreground">清空本機資料</strong>」一鍵抹除本地 IndexedDB 紀錄（亦可透過清除瀏覽器快取完成）。</p>
@@ -203,8 +219,8 @@ export default function PrivacyPage() {
         {/* 條款 6：第三方服務隱私政策 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">6</span>
-            <h3 className="text-xs font-semibold text-card-foreground">第三方服務官方隱私政策</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">6</span>
+            <h2 className="text-xs font-semibold text-card-foreground">第三方服務官方隱私政策</h2>
           </div>
           <div className="pl-7 space-y-2">
             <p className="text-xs text-muted-foreground">本服務涉及以下第三方平台，各平台均有其獨立的隱私政策：</p>
@@ -244,7 +260,7 @@ export default function PrivacyPage() {
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-card-foreground">{item.name}</p>
-                    <p className="text-3xs text-muted-foreground">{item.desc}</p>
+                    <p className="text-[11px] text-muted-foreground">{item.desc}</p>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground group-hover:text-primary transition-colors shrink-0 self-start sm:self-auto">
                     <span className="font-medium">{item.label}</span>
@@ -259,11 +275,11 @@ export default function PrivacyPage() {
         {/* 條款 7：隱私問題、未成年人保護與聯絡管道 */}
         <div className="bg-card border border-border rounded-xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-2xs font-bold flex items-center justify-center font-mono">7</span>
-            <h3 className="text-xs font-semibold text-card-foreground">隱私問題、法規遵循與聯絡管道</h3>
+            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center font-mono">7</span>
+            <h2 className="text-xs font-semibold text-card-foreground">隱私問題、法規遵循與聯絡管道</h2>
           </div>
           <div className="text-xs text-muted-foreground leading-relaxed pl-7 space-y-2.5">
-            <div className="space-y-1 bg-muted/40 p-2.5 rounded-lg border border-border/70 text-3xs">
+            <div className="space-y-1 bg-muted/40 p-2.5 rounded-lg border border-border/70 text-[11px]">
               <p><strong className="text-foreground">未成年人隱私保護 (Children&apos;s Privacy)</strong>：本服務面向一般大眾，不主動向未滿 13 歲（或當地法定成年年齡）之兒童收集個人資料。若監護人發現兒童誤傳資訊，請透過下方信箱聯繫，我們將即刻協助自伺服器完全移除。</p>
               <p><strong className="text-foreground">政策修訂公告 (Policy Updates)</strong>：本政策得視服務演進修訂。更新後將即時修改頁面上方之「最後更新日期」並即時生效。若您在修訂後繼續使用本服務，即代表您知悉並同意受修訂後條款約束；若不同意，可隨時停止使用並自本機清除瀏覽紀錄與快取。</p>
             </div>
@@ -292,6 +308,7 @@ export default function PrivacyPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   );
 }

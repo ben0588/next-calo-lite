@@ -22,7 +22,7 @@ export default function NotFound() {
         {/* 返回首頁 CTA 按鈕：Apple HIG 墨黑圓角膠囊按鈕規範 */}
         <Link
           href="/"
-          className="mt-2 inline-flex items-center justify-center gap-2 w-full h-11 px-4 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-all active:scale-95 shadow-sm"
+          className="mt-2 inline-flex items-center justify-center gap-2 w-full h-11 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-[transform,opacity] duration-150 active:scale-95 shadow-sm"
         >
           <ArrowLeft className="w-4 h-4 stroke-[1.8]" />
           <span>返回飲食紀錄</span>

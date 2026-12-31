@@ -43,13 +43,13 @@ export function Accordion(props: AccordionProps) {
 
   return (
     <div
-      className={`shrink-0 border border-border rounded-xl bg-card overflow-hidden transition-all shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${className}`}
+      className={`shrink-0 border border-border rounded-xl bg-card overflow-hidden transition-colors duration-150 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${className}`}
     >
       <button
         type="button"
         onClick={handleToggle}
         aria-expanded={open}
-        className="w-full shrink-0 flex items-center justify-between p-3.5 text-left hover:bg-muted/40 transition active:scale-[0.99] group"
+        className="w-full shrink-0 flex items-center justify-between p-3.5 text-left hover:bg-muted/50 transition-[transform,background-color] duration-150 active:scale-[0.99] group"
       >
         <div className="flex items-center gap-2.5 min-w-0 pr-2">
           {icon && (

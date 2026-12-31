@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Settings,
@@ -19,10 +20,14 @@ import {
   Trash2,
   AlertTriangle,
   AlertCircle,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "motion/react";
 import { useCalo, CaloEntry } from "@/components/providers/calo-provider";
+import { useTheme, ThemePreference } from "@/components/providers/theme-provider";
 import { WaistGuideModal } from "@/components/body-metrics/waist-guide-modal";
 import { TdeeCalculator } from "@/components/tdee-calculator";
 import { Accordion } from "@/components/ui/accordion";
@@ -32,13 +37,18 @@ import { RefeedSettings, getLocalDateString } from "@/lib/refeed";
 import { HiddenTagRecord } from "@/lib/tags";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 
+export type SettingsSection = "tdee" | "refeed" | "metrics" | "pwa" | "backup" | "reset";
+
+const emptySubscribe = () => () => {};
+
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialSection?: SettingsSection | null;
 }
 
 export function SettingsModal(props: SettingsModalProps) {
-  const { isOpen, onClose } = props;
+  const { isOpen, onClose, initialSection = null } = props;
   const {
     entries,
     targetCalories,
@@ -54,12 +64,37 @@ export function SettingsModal(props: SettingsModalProps) {
     clearLocalData,
   } = useCalo();
   const { data: session } = useSession();
+  const { theme, setTheme } = useTheme();
+  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [isConfirmClearOpen, setIsConfirmClearOpen] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const computedTdee = userProfile ? calculateTdee(userProfile)?.tdee : null;
+
+  // Esc 關閉設定視窗並於開啟時鎖定背景捲動
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (isConfirmClearOpen && !isClearing) {
+          setIsConfirmClearOpen(false);
+        } else if (!isConfirmClearOpen && !isWaistGuideOpen) {
+          onClose();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, isConfirmClearOpen, isClearing, isWaistGuideOpen, onClose]);
 
   function showToast(message: string, type: "success" | "error" = "success") {
     setToast({ message, type });
@@ -83,31 +118,41 @@ export function SettingsModal(props: SettingsModalProps) {
     }
   }
 
-  // 手風琴展開狀態：預設全數收合，小螢幕 100% 完整展示無遮擋
-  const [activeSection, setActiveSection] = useState<"tdee" | "refeed" | "metrics" | "pwa" | "backup" | "reset" | null>(null);
-  const [isWaistGuideOpen, setIsWaistGuideOpen] = useState(false);
+  // 手風琴展開狀態：預設全數收合，或依外部快捷入口（如「試算 TDEE」）直接展開對應區塊
+  const [activeSection, setActiveSection] = useState<SettingsSection | null>(initialSection);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setActiveSection(initialSection);
+    }
+  }
   const { status: pwaStatus, promptInstall, justInstalled } = usePwaInstall();
 
-  // 頂部動態 Toast 節點 (Modal 關閉或開啟時皆可流暢過渡)
+  // 頂部動態 Toast 節點 (透過 Portal 掛載於 document.body，永不被任何上層容器裁切)
   const toastNode = (
-    <div className="fixed top-5 left-1/2 -translate-x-1/2 z-70 pointer-events-none">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-5 left-1/2 -translate-x-1/2 z-[80] pointer-events-none"
+    >
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: -24, scale: 0.92 }}
+            initial={{ opacity: 0, y: -24, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.94 }}
+            exit={{ opacity: 0, y: -16, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 28 }}
             className={`flex items-center gap-2.5 px-4.5 py-2.5 rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl border text-xs font-semibold ${
               toast.type === "success"
-                ? "bg-zinc-900/90 dark:bg-zinc-100/95 text-white dark:text-zinc-900 border-white/10 dark:border-black/10"
-                : "bg-rose-950/95 text-white border-rose-500/30"
+                ? "bg-primary text-primary-foreground border-border"
+                : "bg-danger-solid text-danger-foreground border-danger/30"
             }`}
           >
             {toast.type === "success" ? (
-              <CheckCircle className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0 stroke-[2.2]" />
+              <CheckCircle className="w-4 h-4 text-success-fill shrink-0 stroke-[2.2]" aria-hidden="true" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 stroke-[2.2]" />
+              <AlertCircle className="w-4 h-4 text-danger-foreground shrink-0 stroke-[2.2]" aria-hidden="true" />
             )}
             <span>{toast.message}</span>
           </motion.div>
@@ -116,9 +161,11 @@ export function SettingsModal(props: SettingsModalProps) {
     </div>
   );
 
+  if (!isMounted) return null;
+
   if (!isOpen) {
     if (!toast) return null;
-    return toastNode;
+    return createPortal(toastNode, document.body);
   }
 
   function handleToggleTdee() {
@@ -360,25 +407,74 @@ export function SettingsModal(props: SettingsModalProps) {
     updateMetricSettings({ trackWaist: !metricSettings.trackWaist });
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 animate-fade-in">
-      <div className="w-full max-w-md max-h-[92dvh] bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col gap-2.5 sm:gap-3">
+  const themeOptions: { id: ThemePreference; label: string; icon: typeof Monitor }[] = [
+    { id: "system", label: "系統", icon: Monitor },
+    { id: "light", label: "淺色", icon: Sun },
+    { id: "dark", label: "深色", icon: Moon },
+  ];
+
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-overlay-enter"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-modal-title"
+        className="w-full max-w-md max-h-[92dvh] bg-card-solid border border-border rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-2.5 sm:gap-3 animate-dialog-enter"
+      >
         {/* 頂部標題與關閉按鈕：固定 shrink-0 */}
         <div className="flex items-center justify-between border-b border-border pb-2.5 shrink-0">
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Settings className="w-4.5 h-4.5 stroke-[2.2] text-foreground" /> 設定與資料備份
+          <h2 id="settings-modal-title" className="text-base font-bold text-foreground flex items-center gap-2">
+            <Settings className="w-4.5 h-4.5 stroke-[2.2] text-foreground" aria-hidden="true" /> 設定與資料備份
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground text-sm font-medium px-2 py-1 rounded-lg hover:bg-muted transition"
+            aria-label="關閉設定視窗"
+            className="text-muted-foreground hover:text-foreground text-sm font-medium px-2 py-1 rounded-lg hover:bg-muted transition-colors"
           >
             ✕
           </button>
         </div>
 
-        {/* 中間滾動內容區：flex-1 min-h-0 獨立內部捲動，滾動線索清晰可見 */}
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2.5">
+        {/* 外觀主題快速切換列 (跟隨系統 / 淺色 / 深色) */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-muted/60 border border-border shrink-0">
+          <span className="text-xs font-semibold text-foreground">外觀主題</span>
+          <div
+            role="radiogroup"
+            aria-label="選擇外觀主題"
+            className="grid grid-cols-3 p-0.5 rounded-full bg-surface-subtle border border-border gap-0.5"
+          >
+            {themeOptions.map((opt) => {
+              const Icon = opt.icon;
+              const isActive = theme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => setTheme(opt.id)}
+                  className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-[transform,background-color,color,box-shadow] duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? "bg-surface text-foreground font-semibold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 stroke-[1.8]" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 中間滾動內容區：flex-1 min-h-0 獨立內部捲動，防止穿透背景捲動 */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 flex flex-col gap-2.5">
           {/* TDEE / BMR 科學試算模組 (P1) */}
           <TdeeCalculator
             initialProfile={userProfile}
@@ -391,7 +487,7 @@ export function SettingsModal(props: SettingsModalProps) {
           <Accordion
             title="代謝重置日 (Refeed Day)"
             description="計畫性提高熱量，喚醒代謝與釋放壓力"
-            icon={<Star className="w-4 h-4 stroke-[1.8] text-amber-500 fill-amber-500/20" />}
+            icon={<Star className="w-4 h-4 stroke-[1.8] text-warning-fill fill-warning-fill/20" />}
             isOpen={activeSection === "refeed"}
             onToggle={handleToggleRefeed}
           >
@@ -410,18 +506,19 @@ export function SettingsModal(props: SettingsModalProps) {
                   type="button"
                   role="switch"
                   aria-checked={refeedSettings.enabled}
+                  aria-label="啟用代謝重置日循環"
                   onClick={() => updateRefeedSettings({ enabled: !refeedSettings.enabled })}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card-solid ${
                     refeedSettings.enabled
-                      ? "bg-amber-500 border-amber-500"
-                      : "bg-muted/80 border-border shadow-inner"
+                      ? "bg-warning-solid border-warning-solid"
+                      : "bg-muted border-input-border/60 shadow-inner"
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition-transform duration-200 ease-in-out ${
                       refeedSettings.enabled
-                        ? "translate-x-5 bg-white ring-transparent"
-                        : "translate-x-0 bg-background ring-border/50"
+                        ? "translate-x-5 bg-warning-foreground ring-transparent"
+                        : "translate-x-0 bg-surface ring-border"
                     }`}
                   />
                 </button>
@@ -438,10 +535,10 @@ export function SettingsModal(props: SettingsModalProps) {
                           key={days}
                           type="button"
                           onClick={() => updateRefeedSettings({ intervalDays: days })}
-                          className={`px-1 py-1.5 rounded-lg text-xs font-medium transition text-center whitespace-nowrap ${
+                          className={`px-1 py-1.5 rounded-lg text-xs font-medium transition-colors text-center whitespace-nowrap ${
                             refeedSettings.intervalDays === days
-                              ? "bg-amber-500 text-white font-semibold shadow-2xs"
-                              : "bg-muted hover:bg-muted/80 text-muted-foreground"
+                              ? "bg-warning-solid text-warning-foreground font-semibold shadow-2xs"
+                              : "bg-muted hover:bg-surface-subtle-hover text-muted-foreground hover:text-foreground"
                           }`}
                         >
                           {days === 7 ? "7天 (推薦)" : `${days}天`}
@@ -452,25 +549,26 @@ export function SettingsModal(props: SettingsModalProps) {
 
                   {/* 起算基準日 */}
                   <div className="flex items-center justify-between text-xs pt-0.5">
-                    <span className="text-muted-foreground">基準日期：</span>
+                    <label htmlFor="refeed-start-date" className="text-muted-foreground">基準日期：</label>
                     <input
+                      id="refeed-start-date"
                       type="date"
                       value={refeedSettings.startDate || getLocalDateString()}
                       onChange={(e) => updateRefeedSettings({ startDate: e.target.value })}
-                      className="px-3 py-1.5 text-xs bg-white border border-border rounded-xl text-foreground font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      className="px-3 py-1.5 text-xs bg-surface border border-input-border/75 rounded-xl text-foreground font-mono tabular-nums shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
                     />
                   </div>
 
                   {/* TDEE 智慧安全錨定提示卡 */}
-                  <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-2.5 flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 text-amber-600 font-semibold text-xs">
-                      <Sparkles className="w-3.5 h-3.5" />
+                  <div className="rounded-lg bg-warning-fill/12 border border-warning-fill/25 p-2.5 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5 text-warning font-semibold text-xs">
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>TDEE 智慧安全錨定</span>
                     </div>
                     {computedTdee ? (
                       <p className="text-[11px] text-muted-foreground leading-normal">
                         重置日目標將自動錨定在您的維持熱量{" "}
-                        <strong className="text-foreground">{Math.round(computedTdee)} kcal</strong>
+                        <strong className="text-foreground font-mono tabular-nums">{Math.round(computedTdee)} kcal</strong>
                         （赤字歸零），確保<strong>不超出 TDEE、100% 不囤積體脂肪</strong>！
                       </p>
                     ) : (
@@ -481,7 +579,7 @@ export function SettingsModal(props: SettingsModalProps) {
                         <button
                           type="button"
                           onClick={handleToggleTdee}
-                          className="self-start text-[11px] text-amber-600 underline font-medium"
+                          className="self-start text-[11px] text-warning underline font-medium"
                         >
                           前往展開上方 TDEE 計算機 ➔
                         </button>
@@ -549,18 +647,19 @@ export function SettingsModal(props: SettingsModalProps) {
                     type="button"
                     role="switch"
                     aria-checked={metricSettings.trackWeight}
+                    aria-label="啟用體重追蹤"
                     onClick={handleToggleWeightTrack}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card-solid ${
                       metricSettings.trackWeight
                         ? "bg-primary border-primary"
-                        : "bg-muted/80 border-border shadow-inner"
+                        : "bg-muted border-input-border/60 shadow-inner"
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition-transform duration-200 ease-in-out ${
                         metricSettings.trackWeight
                           ? "translate-x-5 bg-primary-foreground ring-transparent"
-                          : "translate-x-0 bg-background ring-border/50"
+                          : "translate-x-0 bg-surface ring-border"
                       }`}
                     />
                   </button>
@@ -574,10 +673,10 @@ export function SettingsModal(props: SettingsModalProps) {
                       <button
                         type="button"
                         onClick={() => setIsWaistGuideOpen(true)}
-                        className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground transition underline-offset-2 hover:underline"
+                        className="inline-flex items-center gap-0.5 text-[11px] text-accent hover:opacity-80 transition-opacity underline-offset-2 hover:underline"
                         title="查看標準測量方式"
                       >
-                        <Info className="w-3 h-3 stroke-[1.8]" />
+                        <Info className="w-3 h-3 stroke-[1.8]" aria-hidden="true" />
                         <span>如何測量？</span>
                       </button>
                     </div>
@@ -587,18 +686,19 @@ export function SettingsModal(props: SettingsModalProps) {
                     type="button"
                     role="switch"
                     aria-checked={metricSettings.trackWaist}
+                    aria-label="啟用腰圍追蹤"
                     onClick={handleToggleWaistTrack}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus:outline-none ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card-solid ${
                       metricSettings.trackWaist
                         ? "bg-primary border-primary"
-                        : "bg-muted/80 border-border shadow-inner"
+                        : "bg-muted border-input-border/60 shadow-inner"
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition duration-200 ease-in-out ${
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm ring-1 transition-transform duration-200 ease-in-out ${
                         metricSettings.trackWaist
                           ? "translate-x-5 bg-primary-foreground ring-transparent"
-                          : "translate-x-0 bg-background ring-border/50"
+                          : "translate-x-0 bg-surface ring-border"
                       }`}
                     />
                   </button>
@@ -607,9 +707,11 @@ export function SettingsModal(props: SettingsModalProps) {
                 {/* 輔助目標體重（若開啟體重追蹤） */}
                 {metricSettings.trackWeight && (
                   <div className="flex items-center justify-between pt-1 text-xs">
-                    <span className="text-muted-foreground">目標體重 (kg)：</span>
+                    <label htmlFor="target-weight-input" className="text-muted-foreground">目標體重 (kg)：</label>
                     <input
+                      id="target-weight-input"
                       type="number"
+                      inputMode="decimal"
                       step="0.1"
                       min="20"
                       max="300"
@@ -619,7 +721,7 @@ export function SettingsModal(props: SettingsModalProps) {
                         const val = e.target.value ? parseFloat(e.target.value) : undefined;
                         updateMetricSettings({ targetWeightKg: val });
                       }}
-                      className="w-24 px-3 py-1.5 text-xs bg-white border border-border rounded-xl text-foreground text-right font-mono shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/10"
+                      className="w-24 px-3 py-1.5 text-xs bg-surface border border-input-border/75 rounded-xl text-foreground text-right font-mono tabular-nums shadow-xs focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
                     />
                   </div>
                 )}
@@ -771,7 +873,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleExportClick}
-                  className="flex-1 bg-white hover:bg-black/5 text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
+                  className="flex-1 bg-surface hover:bg-surface-subtle text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-95 text-center shadow-xs"
                 >
                   匯出備份 (.json)
                 </button>
@@ -779,7 +881,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleTriggerImport}
-                  className="flex-1 bg-white hover:bg-black/5 text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition active:scale-95 text-center shadow-xs"
+                  className="flex-1 bg-surface hover:bg-surface-subtle text-foreground border border-border px-3 py-2.5 rounded-full text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-95 text-center shadow-xs"
                 >
                   匯入還原備份
                 </button>
@@ -805,20 +907,20 @@ export function SettingsModal(props: SettingsModalProps) {
           <Accordion
             title="重置與抹除本機"
             description="銷毀此裝置上的所有紀錄，恢復出廠狀態"
-            icon={<Trash2 className="w-4 h-4 text-rose-500 stroke-[1.8]" />}
+            icon={<Trash2 className="w-4 h-4 text-danger stroke-[1.8]" />}
             isOpen={activeSection === "reset"}
             onToggle={handleToggleReset}
           >
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                  <AlertTriangle className="w-3.5 h-3.5 stroke-[2]" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-danger">
+                  <AlertTriangle className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
                   <span>危險操作 (Danger Zone)</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   點擊下方按鈕將徹底抹除儲存於目前瀏覽器（IndexedDB）中的飲食紀錄、體態歷史、個人檔案與所有目標偏好，還原為初始安裝狀態。
                 </p>
-                <p className="text-[11px] text-muted-foreground/90 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   若您已啟用雲端同步，清空本機後將自動暫停本裝置的同步，避免舊資料再次回填；您的雲端伺服器備份將不受影響。
                 </p>
               </div>
@@ -828,9 +930,9 @@ export function SettingsModal(props: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={() => setIsConfirmClearOpen(true)}
-                  className="shrink-0 inline-flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2 rounded-full text-xs font-semibold transition active:scale-95 shadow-xs"
+                  className="shrink-0 inline-flex items-center gap-1.5 bg-danger-solid hover:opacity-90 text-danger-foreground px-3.5 py-2 rounded-full text-xs font-semibold transition-[transform,opacity] duration-150 active:scale-95 shadow-xs"
                 >
-                  <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
+                  <Trash2 className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
                   <span>清空本機資料</span>
                 </button>
               </div>
@@ -843,7 +945,7 @@ export function SettingsModal(props: SettingsModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full bg-primary text-primary-foreground font-medium rounded-xl py-2 text-xs transition hover:opacity-90 active:scale-[0.98]"
+            className="w-full bg-primary text-primary-foreground font-medium rounded-full py-2.5 text-xs transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98]"
           >
             完成
           </button>
@@ -861,20 +963,30 @@ export function SettingsModal(props: SettingsModalProps) {
 
       {/* 清除本機資料二次確認防呆彈窗 */}
       {isConfirmClearOpen && (
-        <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-card border border-border rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-4">
+        <div
+          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-overlay-enter"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isClearing) setIsConfirmClearOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-clear-title"
+            className="bg-card-solid border border-border rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-4 animate-dialog-enter"
+          >
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
+              <div className="w-9 h-9 rounded-full bg-danger/12 text-danger flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
               </div>
               <div className="flex flex-col gap-1 min-w-0">
-                <h3 className="text-sm font-bold text-foreground">確定要清空本機資料嗎？</h3>
+                <h3 id="confirm-clear-title" className="text-sm font-bold text-foreground">確定要清空本機資料嗎？</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   此動作將立即抹除儲存於此瀏覽器（IndexedDB）中的所有飲食記錄、自訂目標與體態數據。
                   <strong className="text-foreground block mt-1">此操作無法復原。</strong>
                 </p>
                 {session?.user && (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-warning bg-warning-fill/12 border border-warning-fill/25 rounded-lg p-2 mt-1 leading-relaxed">
                     💡 您目前已登入雲端同步。清空本機後將自動為本裝置暫停同步，以確保本機清空狀態不會立刻被雲端資料覆蓋。
                   </p>
                 )}
@@ -889,9 +1001,9 @@ export function SettingsModal(props: SettingsModalProps) {
                   await handleExecuteClear();
                 }}
                 disabled={isClearing}
-                className="w-full bg-white hover:bg-black/5 dark:bg-card dark:hover:bg-white/5 text-foreground border border-border py-2 px-3 rounded-full text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
+                className="w-full bg-surface hover:bg-surface-subtle text-foreground border border-border py-2 px-3 rounded-full text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
               >
-                <Download className="w-3.5 h-3.5 stroke-[2]" />
+                <Download className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
                 <span>先下載備份 (.json) 再清空</span>
               </button>
 
@@ -899,17 +1011,17 @@ export function SettingsModal(props: SettingsModalProps) {
                 type="button"
                 onClick={handleExecuteClear}
                 disabled={isClearing}
-                className="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 px-3 rounded-full text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
+                className="w-full bg-danger-solid hover:opacity-90 text-danger-foreground py-2 px-3 rounded-full text-xs font-semibold transition-[transform,opacity] duration-150 active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
               >
-                <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
-                <span>{isClearing ? "正在清空..." : "不備份，直接清空本機"}</span>
+                <Trash2 className="w-3.5 h-3.5 stroke-2" aria-hidden="true" />
+                <span>{isClearing ? "正在清空…" : "不備份，直接清空本機"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsConfirmClearOpen(false)}
                 disabled={isClearing}
-                className="w-full py-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition text-center"
+                className="w-full py-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors text-center"
               >
                 取消
               </button>
@@ -919,6 +1031,8 @@ export function SettingsModal(props: SettingsModalProps) {
       )}
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }
 
 

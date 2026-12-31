@@ -226,7 +226,7 @@ export function FoodAutocomplete({
       role="listbox"
       id="food-autocomplete-list"
       aria-label="食物名稱歷史記錄建議"
-      className="absolute top-full left-0 right-0 mt-1 z-30 bg-card border border-border rounded-lg shadow-lg overflow-hidden divide-y divide-border/40 animate-in fade-in-50 duration-150"
+      className="absolute top-full left-0 right-0 mt-1 z-30 bg-card-solid border border-border rounded-xl shadow-lg overflow-hidden divide-y divide-border/50 origin-top animate-popover-enter"
     >
       {suggestions.map(function renderItem(item, index) {
         const isFocused = index === activeIndex;

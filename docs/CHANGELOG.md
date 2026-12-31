@@ -38,11 +38,45 @@ graph TD
     E --> E4["2 秒操作防抖與離場強制 Flush"]
     E --> E5["資料自主權: 永久銷毀雲端資料保留本機"]
 
-    F --> F1["四餐別時段自動推導與切換膠囊"]
+    F --> F1["三餐別時段自動推導與切換膠囊"]
     F --> F2["食物名稱即時歷史聯想下拉 Autocomplete"]
     F --> F3["50 項歷史分類常用標籤庫抽屜 Drawer"]
     F --> F4["明細清單流水帳微型餐別徽章"]
+
+    A --> H["第七階段: Design System v2、深色模式與全站 SEO"]
+    H --> H1["WCAG 2.2 AA 雙層語意色階與 OLED 深色模式"]
+    H --> H2["QuickChips 一鍵直記 (+)、行內編輯與 5 秒刪除 Undo"]
+    H --> H3["全站零抖動 (Zero-Jitter) 鎖框與 GPU 動效重構"]
+    H --> H4["技術 SEO 靜態化、/tdee/ 著陸頁與 React 19 ViewTransition"]
+    H --> H5["全站彈窗 Portal 隔離與第三方登入防卡死復原"]
 ```
+
+---
+
+## 最新交付記錄
+
+### 2026-12-31｜Design System v2、OLED 深色模式、核心操作升級與全站 SEO — ✅ 已完成驗收
+
+#### 1. 視覺系統與 OLED 深色模式 (`docs/DESIGN.md` v2.0)
+- [x] **WCAG 2.2 AA 實測合規色階**：拆分文字可讀色（`--color-success` / `--color-danger` / `--color-warning`）與圖形填色（`*-fill`），31 組淺／深色對比度全數達標（文字 ≥ 4.5:1、表單邊界與焦點環 ≥ 3:1）。
+- [x] **完整深色模式與防閃爍**：新增 `ThemeProvider`（系統／淺色／深色三段切換，持久化 `calo_theme`）、`<head>` 防白屏腳本（Anti-FOUC）、Flatpickr 深色日曆覆寫，全站 `bg-white` 與 `border-black` 歸零並全面語意化。
+- [x] **GPU 動效與無障礙**：移除 20 處無效動畫 class 與 44 處 `transition-all`，改為 GPU `@keyframes` 與 `scaleX` 進度條；根層導入 `<MotionConfig reducedMotion="user">`，升級 `motion` 至 `15.0.4`；恢復全站 `:focus-visible` 焦點環、Modal `overscroll-contain` 與 SVG 圖表鍵盤操作。
+
+#### 2. 核心 3 秒速記體驗與零抖動（Zero-Jitter）升級
+- [x] **QuickChips 一鍵直記 (`+`) 與冷啟動範例**：保留點擊標籤帶入表單，右側新增微型 `+` 鍵一鍵直接記錄；無歷史紀錄時自動提供依餐別切換之台灣常見外食範例標籤。
+- [x] **紀錄防誤刪與彈性編輯**：刪除飲食提供 5 秒 Undo 復原 Toast；每筆紀錄新增「行內編輯（修改餐別／名稱／熱量／蛋白質）」與「`+1` 再記一筆」快捷鍵。
+- [x] **全站零抖動鎖框**：鎖定每日目標編輯列 (`h-8`)、體態速記列 (`h-9`)、QuickChips (`h-14`)、趨勢成果卡 (`min-h-29`) 與分頁等寬按鈕；加入 `scrollbar-gutter: stable` 消除桌機捲軸橫移；空紀錄區塊自動撐滿剩餘高度。
+- [x] **區網開發與 IDB 載入防護**：`next.config.ts` 開發環境自動允許本機區網 IPv4；`CaloProvider` 加入 2.5 秒安全超時防呆。
+
+#### 3. 全站技術 SEO、靜態預渲染與原生轉場
+- [x] **技術 SEO 全面修正**：移除 `robots.ts` 對 `/_next/` 的封鎖；統一 `trailingSlash: true` 於 Canonical、Sitemap、OpenGraph 與 BreadcrumbList；壓縮社群分享圖為 `public/og-image.jpg`（`87.5 KB`，減重 91%）；子頁補齊完整 OG/Twitter 與獨立語意 `<h1>`。
+- [x] **全站公開路由靜態化 (`○ Static`)**：移除 `RootLayout` 阻塞式 `await auth()`；首頁拆為 Server Component + `HomeClient`，並將 `WebApplication` + `FAQPage` JSON-LD 移至首頁搭配可見 `<details>` 常見問題區塊。
+- [x] **獨立 `/tdee/` 計算機 SEO 著陸頁**：建立靜態預渲染的 `/tdee/` 頁面（含互動計算機、一鍵套用導回首頁、公式／PAL 係數對照表、可見 FAQ 與三合一 JSON-LD），並串聯 Sitemap 與 Footer 內連。
+- [x] **趨勢頁 URL 狀態同步與跨頁 View Transition**：`/trend/` 支援 `?mode=...&date=...` 查詢參數與瀏覽器返回鍵 (`popstate`)；各頁導入原生 React 19 `<ViewTransition>` 方向性微過渡並支援 `prefers-reduced-motion`。
+
+#### 4. 全站彈窗 Portal 架構與第三方登入防卡死修復
+- [x] **全站彈窗統一 Portal 至 `document.body`**：移除 `<Header>` / `<Footer>` 上會建立 `fixed` containing block 的 `view-transition-name`，並將 `SettingsModal`、`LoginDialog`、`ConfirmDialog`、`FoodLibraryDrawer`、`AuthErrorToast` 與 `WaistGuideModal` 統一以 `createPortal(..., document.body)` 掛載，解決彈窗被標頭裁切與層級異常問題；同步修正 `SettingsModal` Hooks 宣告順序與 `AuthErrorToast` 清網址後自毀問題。
+- [x] **LINE / Google 登入防卡死復原機制 (`LoginDialog`)**：新增 `window.focus`、`document.visibilitychange`、`pageshow` (`bfcache`) 自動解鎖監聽，以及彈窗開關／取消勾選條款／`Esc` 關閉／「取消等待，改用其他登入方式」按鈕與 8 秒安全超時保底；搭配 `signIn(..., { redirect: false })` + `attemptIdRef` 防止晚到回應劫持頁面，徹底解決關閉外部 LINE 分頁返回後永久卡在「連線驗證中…」的問題。
 
 ---
 

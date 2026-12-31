@@ -1,37 +1,43 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl } from "@/lib/alternatesMetadata";
+import { createPageUrl } from "@/lib/alternatesMetadata";
 
 /**
  * Next.js 16 官方標準 Sitemap.xml 動態生成器
  * 存取路徑：/sitemap.xml
+ *
+ * 1. 所有網址均對齊 next.config.ts `trailingSlash: true`，避免 308 轉址。
+ * 2. 使用真實內容修訂日期作為 lastModified，避免每次請求變動導致搜尋引擎忽略。
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = getSiteUrl();
-  const currentDate = new Date();
-
   return [
     {
-      url: baseUrl,
-      lastModified: currentDate,
-      changeFrequency: "daily",
+      url: createPageUrl("/"),
+      lastModified: new Date("2026-12-31T00:00:00.000Z"),
+      changeFrequency: "weekly",
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/trend`,
-      lastModified: currentDate,
+      url: createPageUrl("/tdee"),
+      lastModified: new Date("2026-12-31T00:00:00.000Z"),
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: createPageUrl("/trend"),
+      lastModified: new Date("2026-12-31T00:00:00.000Z"),
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/privacy`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
+      url: createPageUrl("/privacy"),
+      lastModified: new Date("2026-10-09T00:00:00.000Z"),
+      changeFrequency: "yearly",
       priority: 0.3,
     },
     {
-      url: `${baseUrl}/terms`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
+      url: createPageUrl("/terms"),
+      lastModified: new Date("2026-10-09T00:00:00.000Z"),
+      changeFrequency: "yearly",
       priority: 0.3,
     },
   ];
